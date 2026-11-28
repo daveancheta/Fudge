@@ -166,11 +166,18 @@ export default function Island() {
 
 
   useEffect(() => {
-    void placeWindow(COLLAPSED.w, COLLAPSED.h);
     const win = getCurrentWindow();
-    let saveTimer: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
+    let saveTimer: ReturnType<typeof setTimeout> | null = null;
     let unlisten: (() => void) | undefined;
+
+    void (async () => {
+      try {
+        await placeWindow(COLLAPSED.w, COLLAPSED.h);
+      } finally {
+        if (!disposed) await win.show();
+      }
+    })();
 
     void win.onMoved(({ payload }) => {
       if (saveTimer) clearTimeout(saveTimer);
