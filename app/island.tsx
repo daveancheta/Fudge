@@ -11,7 +11,7 @@ import { useChatHistory } from "@/lib/use-chat-history";
 
 const COLLAPSED = { w: 176, h: 34 };
 const PLAYING = { w: 220, h: 40 };
-const CLASSIC_WINDOW = { w: 176, h: 36 };
+const CLASSIC_WINDOW = { w: 206, h: 36 };
 const CLASSIC_EXPANDED = { w: 840, h: 315 };
 const EXPANDED = { w: 560, h: 360 };
 const FLOATING_TOP_GAP = 5;
@@ -190,8 +190,8 @@ export default function Island() {
   return (
     <main className="flex h-screen w-screen justify-center bg-transparent">
       <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onClick={!expanded && !floating ? () => void expand() : undefined} onKeyDown={!expanded && !floating ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
-        className={`relative flex shrink-0 flex-col select-none overflow-hidden ${floating ? "border border-white/[0.16]" : "border-0"} text-[#f5f1e9] ${expanded ? "" : "cursor-pointer"}`}
-        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : 120, height: expanded ? expandedSize.h : floating ? compactSize.h : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : 30) : floating ? 9999 : "0 0 11px 11px",
+        className={`relative top-0 flex shrink-0 flex-col select-none ${floating || expanded ? "overflow-hidden" : "overflow-visible"} ${floating ? "border border-white/[0.16]" : "border-0"} text-[#f5f1e9] ${expanded ? "" : "cursor-pointer"} ${!floating && !expanded ? "[--f:24px] before:content-[''] before:absolute before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : ""}`}
+        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : 150, height: expanded ? expandedSize.h : floating ? compactSize.h : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : 30) : floating ? 9999 : "0 0 11px 11px",
           backgroundColor: "#050505",
           boxShadow: floating ? "0 16px 48px rgba(0,0,0,.34), 0 2px 8px rgba(0,0,0,.2)" : "none",
           backdropFilter: floating ? "blur(20px) saturate(135%)" : "none",
