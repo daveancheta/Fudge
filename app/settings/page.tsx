@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
 
@@ -14,7 +14,7 @@ export default function SettingsPage() {
       <section className="space-y-5">
         <div>
           <h2 className="text-sm font-medium">Island style</h2>
-          <p className="mt-1 text-xs text-white/45">Classic follows the Mac-style music island. Floating keeps the full desktop panel.</p>
+          <p className="mt-1 text-xs text-white/45">Classic is a compact bot face attached to the top edge. Floating opens as a desktop panel below it.</p>
           <div role="group" aria-label="Island style" className="mt-3 grid grid-cols-2 rounded-xl border border-white/10 bg-white/[0.03] p-1">
             {(["classic", "floating"] as const).map((style) => (
               <button key={style} type="button" aria-pressed={settings.islandStyle === style} onClick={() => saveSettings({ ...settings, islandStyle: style })}
@@ -23,13 +23,12 @@ export default function SettingsPage() {
               </button>
             ))}
           </div>
-          <div aria-hidden="true" className="mt-3 flex h-20 items-center justify-center rounded-xl border border-white/[0.06] bg-black/20">
-            {settings.islandStyle === "classic" ? <span className="relative flex h-12 w-72 items-center gap-2 rounded-[24px] border border-white/15 bg-[#050505] px-2.5 shadow-[0_8px_22px_rgba(0,0,0,.3)]">
-              <span className="size-8 rounded-lg bg-gradient-to-br from-[#d99476]/70 to-[#51423b]" />
-              <span className="flex flex-col gap-1"><span className="h-1.5 w-14 rounded-full bg-white/65" /><span className="h-1 w-10 rounded-full bg-white/30" /><span className="mt-0.5 h-1 w-16 rounded-full bg-white/50" /></span>
-              <span className="ml-auto size-8 rounded-full border border-white/15 bg-white/[0.08]" />
-              <span className="absolute left-1/2 top-1 size-1.5 -translate-x-1/2 rounded-full bg-[#35d05b]" />
-            </span> : <span className="block h-14 w-64 rounded-2xl border border-white/20 bg-white/[0.10] shadow-[0_8px_22px_rgba(0,0,0,.35)] backdrop-blur-md" />}
+          <div aria-hidden="true" className="mt-3 flex h-20 items-start justify-center rounded-xl border border-white/[0.06] bg-[#0b0b0c]">
+            {settings.islandStyle === "classic" ? <span className="relative top-0 flex h-9 w-[150px] items-center justify-center rounded-b-[11px] bg-[#050505] [--f:24px] before:content-[''] before:absolute before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]">
+              <span className="flex flex-col items-center gap-[3px]"><span className="flex items-center gap-[9px]"><span className="size-[3px] rounded-full bg-white/90" /><span className="size-[3px] rounded-full bg-white/90" /></span><span className="flex h-[9px] items-center gap-[2px]">{[3, 5, 8, 6, 4].map((height) => <span key={height} className="music-bar-still w-[2px] rounded-full bg-white/85" style={{ height }} />)}</span></span>
+            </span> : <span className="relative mt-[5px] flex h-[34px] w-44 items-center justify-center rounded-full bg-[#050505] shadow-[0_8px_22px_rgba(0,0,0,.35)]">
+              <span className="flex flex-col items-center gap-[3px]"><span className="flex items-center gap-[9px]"><span className="size-[3px] rounded-full bg-white/90" /><span className="size-[3px] rounded-full bg-white/90" /></span><span className="flex h-[9px] items-center gap-[2px]">{[3, 5, 8, 6, 4].map((height) => <span key={height} className="music-bar-still w-[2px] rounded-full bg-white/85" style={{ height }} />)}</span></span>
+            </span>}
           </div>
         </div>
         <div>
