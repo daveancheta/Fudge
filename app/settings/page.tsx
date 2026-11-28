@@ -1,26 +1,6 @@
 "use client";
 
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
-import { invoke } from "@tauri-apps/api/core";
-import { primaryMonitor } from "@tauri-apps/api/window";
-
-const POSITION_STORAGE_KEY = "fudge-island-position";
-const TOP_MARGIN = 6;
-
-async function resetIslandPosition() {
-  const monitor = await primaryMonitor();
-  if (!monitor) return;
-
-  const scale = monitor.scaleFactor;
-  const screenWidth = monitor.size.width / scale;
-  const screenLeft = monitor.position.x / scale;
-  const screenTop = monitor.position.y / scale;
-  const centerX = screenLeft + screenWidth / 2;
-  const topY = screenTop + TOP_MARGIN;
-
-  localStorage.removeItem(POSITION_STORAGE_KEY);
-  await invoke("reset_island_position", { centerX, topY });
-}
 
 export default function SettingsPage() {
   const { settings, saveSettings } = useFudgeSettings();
@@ -33,12 +13,24 @@ export default function SettingsPage() {
       </header>
       <section className="space-y-5">
         <div>
-          <h2 className="text-sm font-medium">Position</h2>
-          <p className="mt-1 text-xs text-white/45">Move the island back to the top center of your screen.</p>
-        </div>
-        <div className="flex items-center justify-between rounded-xl border border-white/10 px-4 py-3">
-          <span className="text-sm">Island position</span>
-          <button type="button" onClick={() => void resetIslandPosition()} className="rounded-lg border border-white/15 px-3 py-2 text-xs hover:bg-white/10">Reset to top center</button>
+          <h2 className="text-sm font-medium">Island style</h2>
+          <p className="mt-1 text-xs text-white/45">Classic follows the Mac-style music island. Floating keeps the full desktop panel.</p>
+          <div role="group" aria-label="Island style" className="mt-3 grid grid-cols-2 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+            {(["classic", "floating"] as const).map((style) => (
+              <button key={style} type="button" aria-pressed={settings.islandStyle === style} onClick={() => saveSettings({ ...settings, islandStyle: style })}
+                className={`rounded-lg px-3 py-2.5 text-xs font-medium capitalize transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d99476] ${settings.islandStyle === style ? "bg-white/[0.12] text-white shadow-sm" : "text-white/45 hover:text-white/80"}`}>
+                {style}
+              </button>
+            ))}
+          </div>
+          <div aria-hidden="true" className="mt-3 flex h-20 items-center justify-center rounded-xl border border-white/[0.06] bg-black/20">
+            {settings.islandStyle === "classic" ? <span className="relative flex h-12 w-72 items-center gap-2 rounded-[24px] border border-white/15 bg-[#050505] px-2.5 shadow-[0_8px_22px_rgba(0,0,0,.3)]">
+              <span className="size-8 rounded-lg bg-gradient-to-br from-[#d99476]/70 to-[#51423b]" />
+              <span className="flex flex-col gap-1"><span className="h-1.5 w-14 rounded-full bg-white/65" /><span className="h-1 w-10 rounded-full bg-white/30" /><span className="mt-0.5 h-1 w-16 rounded-full bg-white/50" /></span>
+              <span className="ml-auto size-8 rounded-full border border-white/15 bg-white/[0.08]" />
+              <span className="absolute left-1/2 top-1 size-1.5 -translate-x-1/2 rounded-full bg-[#35d05b]" />
+            </span> : <span className="block h-14 w-64 rounded-2xl border border-white/20 bg-white/[0.10] shadow-[0_8px_22px_rgba(0,0,0,.35)] backdrop-blur-md" />}
+          </div>
         </div>
         <div>
           <h2 className="text-sm font-medium">Voice feedback</h2>

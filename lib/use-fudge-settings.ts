@@ -10,7 +10,7 @@ function readSettings(): FudgeSettings {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") as Partial<FudgeSettings> | null;
     if (value && typeof value.waveColor === "string" && /^#[\da-f]{6}$/i.test(value.waveColor)
       && typeof value.randomWaveColor === "boolean" && typeof value.animateWave === "boolean") {
-      return { ...DEFAULT_FUDGE_SETTINGS, ...value };
+      return { ...DEFAULT_FUDGE_SETTINGS, ...value, islandStyle: value.islandStyle === "floating" ? "floating" : "classic" };
     }
   } catch { /* Use defaults when storage is unavailable or invalid. */ }
   return DEFAULT_FUDGE_SETTINGS;

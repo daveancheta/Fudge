@@ -1,19 +1,14 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ArrowUp, AudioLines, Folder, Pause, Play, Search, Settings2, Signal, SkipBack, SkipForward, Volume2 } from "lucide-react";
 
 type ChatLine = { from: "user" | "assistant"; text: string };
-type IslandPosition = { left: number; top: number };
 export default function AppPreview() {
   const [expanded, setExpanded] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<ChatLine[]>([]);
-  const [position, setPosition] = useState<IslandPosition | null>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const dragStart = useRef<{ x: number; y: number; left: number; top: number; dragging: boolean } | null>(null);
-  const suppressClick = useRef(false);
   const audioRef = useRef<HTMLAudioElement>(null);
 
   function togglePlayback() {
@@ -21,46 +16,6 @@ export default function AppPreview() {
     if (!audio) return;
     if (audio.paused) void audio.play().catch(() => setPlaying(false));
     else audio.pause();
-  }
-
-  function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
-    if (event.button !== 0) return;
-    const target = event.target;
-    if (target instanceof Element && (target.closest("button, input") || (expanded && !target.closest("[data-drag-handle]")))) return;
-    const stage = stageRef.current;
-    if (!stage) return;
-    const islandRect = event.currentTarget.getBoundingClientRect();
-    const stageRect = stage.getBoundingClientRect();
-    dragStart.current = {
-      x: event.clientX,
-      y: event.clientY,
-      left: islandRect.left - stageRect.left,
-      top: islandRect.top - stageRect.top,
-      dragging: false,
-    };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-
-  function moveDrag(event: ReactPointerEvent<HTMLDivElement>) {
-    const start = dragStart.current;
-    const stage = stageRef.current;
-    if (!start || !stage) return;
-    if (!start.dragging) {
-      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 5) return;
-      start.dragging = true;
-    }
-    const maxLeft = Math.max(0, stage.clientWidth - event.currentTarget.offsetWidth);
-    const maxTop = Math.max(0, stage.clientHeight - event.currentTarget.offsetHeight);
-    setPosition({
-      left: Math.max(0, Math.min(maxLeft, start.left + event.clientX - start.x)),
-      top: Math.max(0, Math.min(maxTop, start.top + event.clientY - start.y)),
-    });
-  }
-
-  function endDrag() {
-    suppressClick.current = dragStart.current?.dragging ?? false;
-    dragStart.current = null;
-    if (suppressClick.current) setTimeout(() => { suppressClick.current = false; }, 0);
   }
 
   function sendMessage(event: FormEvent<HTMLFormElement>) {
@@ -89,29 +44,17 @@ export default function AppPreview() {
           <div className="relative overflow-hidden rounded-[12px] bg-cover bg-center px-3 pb-7 pt-5 sm:rounded-[16px] sm:px-6 sm:pb-9 sm:pt-7 md:px-9" style={{ backgroundImage: "url('/wallpaper.jpg')" }}>
             <span aria-hidden="true" className="absolute left-1/2 top-2 size-1 -translate-x-1/2 rounded-full bg-[#58625c]/45 sm:top-2.5" />
             <div aria-hidden="true" className="absolute inset-0 opacity-[.12]" style={{ backgroundImage: "radial-gradient(#fff 0.7px, transparent 0.7px)", backgroundSize: "5px 5px" }} />
-            <div ref={stageRef} className="relative mx-auto min-h-[350px] max-w-[730px] px-0 pb-4 sm:min-h-[460px] sm:px-4 sm:pb-3">
+            <div className="relative mx-auto min-h-[350px] max-w-[730px] px-0 pb-4 sm:min-h-[460px] sm:px-4 sm:pb-3">
               <div
                 aria-label={expanded ? "Expanded Dynamic Island preview" : "Collapsed Dynamic Island preview"}
-                onPointerDown={startDrag}
-                onPointerMove={moveDrag}
-                onPointerUp={endDrag}
-                onPointerCancel={endDrag}
                 onClick={() => {
                   if (expanded) return;
-                  if (suppressClick.current) {
-                    suppressClick.current = false;
-                    return;
-                  }
-                  setPosition(null);
                   setExpanded(true);
                 }}
-                className={`absolute z-10 flex select-none flex-col overflow-hidden border border-white/[.11] bg-[#171615] text-[#f5f1e9] shadow-[0_20px_55px_rgba(25,23,20,.35)] ${expanded ? "" : "cursor-grab active:cursor-grabbing"}`}
+                className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 select-none flex-col overflow-hidden border border-white/[.11] bg-[#171615] text-[#f5f1e9] shadow-[0_20px_55px_rgba(25,23,20,.35)]"
                 style={{
                   width: expanded ? "min(560px, 100%)" : "min(250px, 100%)",
                   height: expanded ? "min(360px, calc(100vw - 48px))" : 44,
-                  left: position?.left ?? "50%",
-                  top: position?.top ?? 12,
-                  transform: position ? undefined : "translateX(-50%)",
                   borderRadius: expanded ? 32 : 9999,
                   transition: expanded
                     ? "width 280ms cubic-bezier(0.32,0.72,0,1), height 320ms 280ms cubic-bezier(0.32,0.72,0,1), border-radius 500ms cubic-bezier(0.32,0.72,0,1)"
@@ -120,7 +63,7 @@ export default function AppPreview() {
               >
                 {expanded ? (
                   <>
-                    <header data-drag-handle className="flex shrink-0 cursor-grab items-center justify-between border-b border-white/[.08] px-4 py-3.5 active:cursor-grabbing sm:px-5">
+                    <header className="flex shrink-0 items-center justify-between border-b border-white/[.08] px-4 py-3.5 sm:px-5">
                       <div className="flex items-center gap-3">
                         <img src="/icon.svg" alt="" width="32" height="32" className="size-8 rounded-[9px]" />
                         <span className="flex flex-col gap-0.5"><span className="text-[11px] font-semibold tracking-[.01em] text-white/90">Fudge</span></span>
@@ -155,7 +98,7 @@ export default function AppPreview() {
                     <button type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={() => setExpanded(false)} className="absolute right-2 top-2 z-20 grid size-6 place-items-center rounded-full transition hover:bg-white/[.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60"><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>
                   </>
                 ) : (
-                  <div role="button" tabIndex={0} aria-label="Expand Dynamic Island" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setPosition(null); setExpanded(true); } }} className="flex h-full w-full items-center justify-between gap-2 px-3 text-left">
+                  <div role="button" tabIndex={0} aria-label="Expand Dynamic Island" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setExpanded(true); } }} className="flex h-full w-full items-center justify-between gap-2 px-3 text-left">
                       <span className="flex min-w-0 items-center gap-2">
                       <span aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${playing ? "music-bar" : "music-bar-still"} w-[3px] rounded-full bg-[#d99476] ${height}`} style={{ animationDelay: `${index * 90}ms` }} />)}</span>
                       <span className="flex min-w-0 flex-col text-left"><span className="truncate text-[10px] font-medium text-white/90">What If I Call</span><span className="truncate text-[9px] text-white/45">Alex Crichton</span></span>

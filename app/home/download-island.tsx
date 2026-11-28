@@ -6,12 +6,9 @@ import { ArrowUp, AudioLines, Pause, Play, SkipBack, SkipForward } from 'lucide-
 export default function DownloadIsland() {
   const [expanded, setExpanded] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
   const [message, setMessage] = useState("");
   const [sentMessages, setSentMessages] = useState<string[]>([]);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const pointerStart = useRef<{ x: number; y: number; left: number; top: number; dragging: boolean } | null>(null);
-  const suppressClick = useRef(false);
   const chatListRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -19,72 +16,16 @@ export default function DownloadIsland() {
     if (expanded && list) list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   }, [expanded, sentMessages]);
 
-  useEffect(() => {
-    if (!expanded || !position) return;
-    const island = document.querySelector<HTMLElement>("[data-download-island]");
-    if (!island) return;
-    const width = island.offsetWidth;
-    const height = island.offsetHeight;
-    setPosition((current) => current && ({
-      left: Math.max(8, Math.min(window.innerWidth - width - 8, current.left)),
-      top: Math.max(8, Math.min(window.innerHeight - height - 8, current.top)),
-    }));
-  }, [expanded]);
-
   return (
     <div
-      aria-label="Draggable Dynamic Island preview"
+      aria-label="Dynamic Island preview"
       data-download-island
-      className={`fixed z-50 touch-none ${expanded ? "cursor-default" : "cursor-pointer"} select-none`}
-      onPointerDown={(event) => {
-        if (event.button !== 0) return;
-        if (event.target instanceof Element && event.target.closest("input, button")) return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        pointerStart.current = {
-          x: event.clientX,
-          y: event.clientY,
-          left: rect.left,
-          top: rect.top,
-          dragging: false,
-        };
-        event.currentTarget.setPointerCapture(event.pointerId);
-        setPosition({ left: rect.left, top: rect.top });
-      }}
-      onPointerMove={(event) => {
-        const start = pointerStart.current;
-        if (!start) return;
-        if (!start.dragging) {
-          if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 7) return;
-          start.dragging = true;
-        }
-        const width = event.currentTarget.offsetWidth;
-        const height = event.currentTarget.offsetHeight;
-        setPosition({
-          left: Math.max(8, Math.min(window.innerWidth - width - 8, start.left + event.clientX - start.x)),
-          top: Math.max(8, Math.min(window.innerHeight - height - 8, start.top + event.clientY - start.y)),
-        });
-      }}
-      onPointerUp={() => {
-        suppressClick.current = pointerStart.current?.dragging ?? false;
-        pointerStart.current = null;
-        if (suppressClick.current) setTimeout(() => { suppressClick.current = false; }, 0);
-      }}
-      onPointerCancel={() => {
-        pointerStart.current = null;
-        suppressClick.current = true;
-        setTimeout(() => { suppressClick.current = false; }, 0);
-      }}
-      onClick={() => {
-        if (expanded || suppressClick.current) {
-          suppressClick.current = false;
-          return;
-        }
-        setExpanded(true);
-      }}
+      className={`fixed left-1/2 top-2 z-50 -translate-x-1/2 select-none ${expanded ? "cursor-default" : "cursor-pointer"}`}
+      onClick={() => { if (!expanded) setExpanded(true); }}
       style={{
-        left: position?.left ?? "50%",
-        top: position?.top ?? 10,
-        transform: position ? undefined : "translateX(-50%)",
+        left: "50%",
+        top: 8,
+        transform: "translateX(-50%)",
       }}
     >
       <audio
