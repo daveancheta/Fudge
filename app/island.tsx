@@ -14,6 +14,7 @@ const PLAYING = { w: 220, h: 40 };
 const CLASSIC_WINDOW = { w: 206, h: 36 };
 const CLASSIC_PLAYING_WINDOW = { w: 276, h: 40 };
 const EXPANDED = { w: 560, h: 360 };
+const CLASSIC_EXPANDED_WINDOW = { w: 632, h: 360 };
 const FLOATING_TOP_GAP = 5;
 const SCREEN_GAP = 8;
 type InstalledApp = { id: string; name: string };
@@ -60,6 +61,7 @@ export default function Island() {
   const { messages, addMessage } = useChatHistory();
   const floating = settings.islandStyle === "floating";
   const expandedSize = EXPANDED;
+  const expandedWindowSize = floating ? expandedSize : CLASSIC_EXPANDED_WINDOW;
   const compactWindowSize = floating ? (mediaPlayback ? PLAYING : COLLAPSED) : mediaPlayback ? CLASSIC_PLAYING_WINDOW : CLASSIC_WINDOW;
   const waveColor = mediaPlayback && settings.randomWaveColor
     ? `hsl(${trackHue(`${mediaPlayback.title}:${mediaPlayback.artist}`)} 90% 65%)`
@@ -119,15 +121,15 @@ export default function Island() {
   }, [focusStartedAt]);
 
   useEffect(() => {
-    const size = expandedRef.current ? expandedSize : compactWindowSize;
+    const size = expandedRef.current ? expandedWindowSize : compactWindowSize;
     void placeWindow(size.w, size.h, settings.islandStyle);
-  }, [compactWindowSize.w, compactWindowSize.h, expandedSize.w, expandedSize.h, settings.islandStyle]);
+  }, [compactWindowSize.w, compactWindowSize.h, expandedWindowSize.w, expandedWindowSize.h, settings.islandStyle]);
 
   const expand = async () => {
     if (timer.current) clearTimeout(timer.current);
     expandedRef.current = true;
     setExpanded(true);
-    await placeWindow(expandedSize.w, expandedSize.h, settings.islandStyle);
+    await placeWindow(expandedWindowSize.w, expandedWindowSize.h, settings.islandStyle);
   };
   const collapse = () => {
     setExpanded(false);
@@ -201,15 +203,15 @@ export default function Island() {
   const compactSize = compactWindowSize;
   return (
     <main className="flex h-screen w-screen justify-center bg-transparent">
-      <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onClick={!expanded && !mediaPlayback ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
-        className={`relative top-0 flex shrink-0 flex-col select-none ${floating || expanded ? "overflow-hidden" : "overflow-visible"} border-0 text-[#f5f1e9] ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""} ${!floating && !expanded ? "[--f:24px] before:content-[''] before:absolute before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : ""}`}
-        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : mediaPlayback ? 220 : 150, height: expanded ? expandedSize.h : floating ? compactSize.h : mediaPlayback ? CLASSIC_PLAYING_WINDOW.h : CLASSIC_WINDOW.h, borderRadius: expanded ? 28 : floating ? 9999 : "0 0 11px 11px",
+      <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onMouseEnter={() => { if (!expanded) void expand(); }} onMouseLeave={() => { if (expanded) collapse(); }} onClick={!expanded && !mediaPlayback ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
+        className={`relative top-0 flex shrink-0 flex-col select-none ${floating ? "overflow-hidden" : "overflow-visible"} border-0 text-[#f5f1e9] ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""} ${!floating ? "[--f:24px] before:content-[''] before:absolute before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : ""}`}
+        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : mediaPlayback ? 220 : 150, height: expanded ? expandedSize.h : floating ? compactSize.h : mediaPlayback ? CLASSIC_PLAYING_WINDOW.h : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
           backgroundColor: "#050505",
           boxShadow: "none",
           backdropFilter: "none",
           WebkitBackdropFilter: "none",
-          transition: `${expanded ? "width 280ms cubic-bezier(0.32,0.72,0,1), height 320ms 280ms cubic-bezier(0.32,0.72,0,1), border-radius 500ms cubic-bezier(0.32,0.72,0,1)" : "height 280ms cubic-bezier(0.32,0.72,0,1), width 320ms 280ms cubic-bezier(0.32,0.72,0,1), border-radius 500ms cubic-bezier(0.32,0.72,0,1)"}, background-color 220ms ease, box-shadow 220ms ease, border-color 220ms ease` }}>
-        {expanded ? <>
+          transition: "width 420ms cubic-bezier(0.22,1,0.36,1), height 420ms cubic-bezier(0.22,1,0.36,1), border-radius 420ms cubic-bezier(0.22,1,0.36,1), box-shadow 240ms ease" }}>
+        {expanded ? <div className="island-expanded-content flex h-full w-full flex-col">
           <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-3.5">
             <div className="flex items-center gap-3"><img src="/icon.svg" alt="" width="32" height="32" className="size-8 rounded-[9px]" /><span className="text-[11px] font-semibold text-white/90">Fudge</span>
               {focusStartedAt !== null && <span aria-label={`Focus time ${formatFocusTime(focusElapsedSeconds)}`} className="flex items-center gap-1.5 rounded-full border border-[#d99476]/25 bg-[#d99476]/10 px-2 py-1 font-mono text-[10px] tabular-nums text-white/85"><span className="size-1.5 rounded-full bg-[#d99476]" /><span className="font-sans text-[9px] font-semibold tracking-wide text-[#e3a58a]">FOCUS</span>{formatFocusTime(focusElapsedSeconds)}</span>}
@@ -230,14 +232,14 @@ export default function Island() {
             <Input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} onFocus={() => { if (timer.current) clearTimeout(timer.current); }} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 cursor-text select-text border-0 bg-transparent px-0 text-[11px] text-white placeholder:text-white/30 shadow-none focus-visible:ring-0" />
             <Button type="submit" disabled={!message.trim()} size="icon-sm" aria-label="Run command" className="size-8 rounded-lg bg-[#d99476] text-[#211e1a] shadow-none hover:bg-[#e3a58a] disabled:bg-white/[0.07] disabled:text-white/25"><ArrowUp className="size-4" /></Button>
           </div><p className="mt-2 text-center text-[9px] text-white/25">“start focus mode” · “open [app name]” · “list apps”</p></form>
-        </> : mediaPlayback ? <p aria-label={`Now playing ${mediaPlayback.title} by ${mediaPlayback.artist} in ${mediaPlayback.appName}`} onClick={() => void expand()} className="flex h-full cursor-pointer items-center justify-between gap-2 px-3">
+        </div> : mediaPlayback ? <p aria-label={`Now playing ${mediaPlayback.title} by ${mediaPlayback.artist} in ${mediaPlayback.appName}`} onClick={() => void expand()} className="island-compact-content flex h-full cursor-pointer items-center justify-between gap-2 px-3">
           <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${mediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span><span className="flex min-w-0 flex-col text-left"><span className="truncate text-[10px] font-medium text-white/90">{limitText(mediaPlayback.title, 14)}</span><span className="truncate text-[9px] text-white/45">{limitText(mediaPlayback.artist, 14)} · {mediaPlayback.appName}</span></span></span>
           <span className="size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={mediaPlayback.artwork ? { backgroundImage: `url(${mediaPlayback.artwork})` } : undefined} />
-        </p> : <div aria-label="Fudge bot face" className="flex h-full w-full flex-col items-center justify-center gap-[3px]">
+        </p> : <div aria-label="Fudge bot face" className="island-compact-content flex h-full w-full flex-col items-center justify-center gap-[3px]">
           <span aria-hidden="true" className="flex items-center gap-[9px]"><span className="size-[3px] rounded-full bg-white/90" /><span className="size-[3px] rounded-full bg-white/90" /></span>
           <span aria-hidden="true" className="flex h-[9px] items-center gap-[2px]">{[3, 5, 8, 6, 4].map((height, index) => <span key={index} className="music-bar-still w-[2px] rounded-full bg-white/85" style={{ height }} />)}</span>
         </div>}
-        {expanded && <button type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={collapse} onContextMenu={(event) => event.preventDefault()} className="absolute z-20 flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60" style={{ left: floating ? 520 : 752, top: 8 }}><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>}
+        {expanded && <button type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={collapse} onContextMenu={(event) => event.preventDefault()} className="absolute z-20 flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60" style={{ left: 520, top: 8 }}><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>}
       </section>
     </main>
   );
