@@ -10,9 +10,9 @@ import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { useChatHistory } from "@/lib/use-chat-history";
 
 const COLLAPSED = { w: 176, h: 34 };
-const PLAYING = { w: 260, h: 40 };
+const PLAYING = { w: 220, h: 40 };
 const CLASSIC_WINDOW = { w: 206, h: 36 };
-const CLASSIC_PLAYING_WINDOW = { w: 316, h: 40 };
+const CLASSIC_PLAYING_WINDOW = { w: 276, h: 40 };
 const EXPANDED = { w: 560, h: 360 };
 const CLASSIC_EXPANDED_WINDOW = { w: 632, h: 360 };
 const FLOATING_TOP_GAP = 5;
@@ -210,8 +210,8 @@ export default function Island() {
   return (
     <main className="flex h-screen w-screen justify-center bg-transparent">
       <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onMouseEnter={() => { if (!expanded) void expand(); }} onMouseLeave={() => { if (expanded) collapse(); }} onClick={!expanded && !mediaPlayback ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
-        className={`relative top-0 flex shrink-0 flex-col select-none ${floating ? "overflow-hidden" : "overflow-visible"} border-0 text-white ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""} ${!floating ? "[--f:24px] before:content-[''] before:absolute before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : ""}`}
-        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : mediaPlayback ? CLASSIC_PLAYING_WINDOW.w : 150, height: expanded ? expandedSize.h : floating ? compactSize.h : mediaPlayback ? CLASSIC_PLAYING_WINDOW.h : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
+        className={`relative top-0 flex shrink-0 flex-col select-none ${floating ? "overflow-hidden" : "overflow-visible"} border-0 text-white ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""} ${!floating ? "[--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : ""}`}
+        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : mediaPlayback ? 220 : 150, height: expanded ? expandedSize.h : floating ? compactSize.h : mediaPlayback ? CLASSIC_PLAYING_WINDOW.h : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
           backgroundColor: "#050505",
           boxShadow: "none",
           backdropFilter: "none",
@@ -239,10 +239,9 @@ export default function Island() {
             <Button type="submit" disabled={!message.trim()} size="icon-sm" aria-label="Run command" className="size-8 rounded-lg bg-white text-black shadow-none hover:bg-white/85 disabled:bg-white/[0.07] disabled:text-white/25"><ArrowUp className="size-4" /></Button>
           </div><p className="mt-2 text-center text-[9px] text-white/25">“start focus mode” · “open [app name]” · “list apps”</p></form>
         </div> : mediaPlayback ? <p aria-label={`Now playing ${mediaPlayback.title} by ${mediaPlayback.artist} in ${mediaPlayback.appName}`} onClick={() => void expand()} className="island-compact-content flex h-full cursor-pointer items-center gap-2 px-3">
-          <time className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time>
-          <span className="flex min-w-0 flex-1 items-center justify-center gap-2"><span aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${mediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span><span className="flex min-w-0 flex-col text-left"><span className="truncate text-[10px] font-medium text-white/90">{limitText(mediaPlayback.title, 14)}</span><span className="truncate text-[9px] text-white/45">{limitText(mediaPlayback.artist, 14)} · {mediaPlayback.appName}</span></span></span>
+          <span aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${mediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>
+          <time className="flex-1 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time>
           <span className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={mediaPlayback.artwork ? { backgroundImage: `url(${mediaPlayback.artwork})` } : undefined} />
-          <IslandFace />
         </p> : <div className="island-compact-content flex h-full w-full items-center justify-between px-3">
           <time className="font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time>
           <IslandFace />
@@ -265,4 +264,3 @@ function IslandFace() {
 function trackHue(value: string) { let hash = 0; for (let i = 0; i < value.length; i += 1) hash = (hash * 31 + value.charCodeAt(i)) >>> 0; return hash % 360; }
 function formatClockTime(date: Date) { return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
 function formatFocusTime(totalSeconds: number) { const hours = Math.floor(totalSeconds / 3600); const minutes = Math.floor((totalSeconds % 3600) / 60); const seconds = totalSeconds % 60; const clock = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`; return hours ? `${String(hours).padStart(2, "0")}:${clock}` : clock; }
-function limitText(value: string, maxLength: number) { return value.length > maxLength ? `${value.slice(0, maxLength)}…` : value; }
