@@ -72,7 +72,7 @@ export default function AppPreview() {
                     </header>
 
                     <div className="mx-3 mt-2 flex min-w-0 items-center gap-2 rounded-xl border border-white/[.06] bg-white/[.04] px-2 py-1.5">
-                      <span aria-hidden="true" className="size-8 shrink-0 rounded-lg bg-cover bg-center" style={{ backgroundImage: "url('/alex_crichton.jpg')" }} />
+                      <span className="relative size-8 shrink-0 rounded-lg bg-cover bg-center" style={{ backgroundImage: "url('/alex_crichton.jpg')" }} />
                       <span className="flex min-w-0 flex-col"><span className="truncate text-[11px] font-medium text-white/90">What If I Call (Merry Christmas, I Miss You)</span><span className="truncate text-[10px] text-white/50">Alex Crichton · Music</span></span>
                       <div className="ml-auto flex shrink-0 items-center gap-0.5">
                         <button type="button" aria-label="Previous track unavailable in preview" disabled className="grid size-6 place-items-center rounded-md text-white/25"><SkipBack aria-hidden="true" className="size-3" /></button>
@@ -103,7 +103,7 @@ export default function AppPreview() {
                       <span aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${playing ? "music-bar" : "music-bar-still"} w-[3px] rounded-full bg-[#d99476] ${height}`} style={{ animationDelay: `${index * 90}ms` }} />)}</span>
                       <span className="flex min-w-0 flex-col text-left"><span className="truncate text-[10px] font-medium text-white/90">What If I Call</span><span className="truncate text-[9px] text-white/45">Alex Crichton</span></span>
                     </span>
-                    <span aria-hidden="true" className="size-8 shrink-0 rounded-full bg-cover bg-center" style={{ backgroundImage: "url('/alex_crichton.jpg')" }} />
+                    <span className="relative size-8 shrink-0 rounded-full bg-cover bg-center" style={{ backgroundImage: "url('/alex_crichton.jpg')" }} />
                   </div>
                 )}
               </div>
