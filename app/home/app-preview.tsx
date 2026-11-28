@@ -1,14 +1,13 @@
 "use client";
 
 import { useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { ArrowUp, AudioLines, Folder, Mic, Pause, Play, Search, Settings2, Signal, SkipBack, SkipForward, Volume2 } from "lucide-react";
+import { ArrowUp, AudioLines, Folder, Pause, Play, Search, Settings2, Signal, SkipBack, SkipForward, Volume2 } from "lucide-react";
 
 type ChatLine = { from: "user" | "assistant"; text: string };
 type IslandPosition = { left: number; top: number };
 export default function AppPreview() {
   const [expanded, setExpanded] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [listening, setListening] = useState(false);
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<ChatLine[]>([]);
   const [position, setPosition] = useState<IslandPosition | null>(null);
@@ -68,7 +67,8 @@ export default function AppPreview() {
     event.preventDefault();
     const text = message.trim();
     if (!text) return;
-    setMessages((current) => [...current, { from: "user", text }, { from: "assistant", text: "Got it. Let’s take it one step at a time." }]);
+    const localReply = /focus/i.test(text) ? "Focus timer started. It runs locally on this device." : "This preview simulates local shortcuts and the focus timer.";
+    setMessages((current) => [...current, { from: "user", text }, { from: "assistant", text: localReply }]);
     setMessage("");
   }
 
@@ -140,17 +140,16 @@ export default function AppPreview() {
                     </div>
 
                     <ol aria-live="polite" className="scrollable-div flex min-h-0 flex-1 list-none flex-col gap-3 overflow-y-auto px-4 py-3 text-xs sm:px-5">
-                      <li className="flex max-w-[92%] items-end self-start"><div className="rounded-2xl rounded-bl-md border border-white/[.08] bg-white/[.035] px-3.5 py-3 text-[11px] leading-[1.65] text-white/55"><p className="mb-1.5 text-[15px] font-medium tracking-[-.03em] text-white/90">What can I help with?</p>Ask a question, search the web, read your screen, or open an app like <span className="rounded-md bg-white/[.08] px-1 py-0.5 font-medium text-white/85">“open Chrome”</span>.</div></li>
+                      <li className="flex max-w-[92%] items-end self-start"><div className="rounded-2xl rounded-bl-md border border-white/[.08] bg-white/[.035] px-3.5 py-3 text-[11px] leading-[1.65] text-white/55"><p className="mb-1.5 text-[15px] font-medium tracking-[-.03em] text-white/90">Your offline companion</p>Start a local focus timer or use a shortcut like <span className="rounded-md bg-white/[.08] px-1 py-0.5 font-medium text-white/85">“open Chrome”</span>.</div></li>
                       {messages.map((item, index) => <li key={`${index}-${item.text}`} className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 text-[11px] leading-[1.6] ${item.from === "user" ? "self-end rounded-br-md bg-[#d99476] text-[#211e1a]" : "self-start rounded-bl-md border border-white/[.08] bg-white/[.045] text-white/75"}`}>{item.text}</li>)}
                     </ol>
 
                     <form onSubmit={sendMessage} className="shrink-0 border-t border-white/[.08] px-3.5 pb-3 pt-2.5 sm:px-4">
                       <div className="flex items-center gap-2 rounded-xl border border-white/[.12] bg-[#211f1d] p-1.5 pl-3.5 focus-within:border-[#d99476]/60">
-                        <input aria-label="Chat message" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Message Fudge…" className="h-8 min-w-0 flex-1 bg-transparent text-[11px] text-white outline-none placeholder:text-white/30" />
-                        <button type="button" aria-label={listening ? "Stop voice preview" : "Start voice preview"} onClick={() => setListening((value) => !value)} className={`grid size-8 place-items-center rounded-lg transition ${listening ? "bg-[#d99476]/20 text-[#e3a58a]" : "text-white/45 hover:bg-white/[.08]"}`}><Mic aria-hidden="true" className="size-4" /></button>
+                        <input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 bg-transparent text-[11px] text-white outline-none placeholder:text-white/30" />
                         <button type="submit" disabled={!message.trim()} aria-label="Send message" className="grid size-8 place-items-center rounded-lg bg-[#d99476] text-[#211e1a] transition hover:bg-[#e3a58a] disabled:bg-white/[.07] disabled:text-white/25"><ArrowUp aria-hidden="true" className="size-4" /></button>
                       </div>
-                      <p className="mt-2 text-center text-[9px] text-white/25">{listening ? "Voice preview is listening" : "Try ‘open [app name]’ · ‘what can you do?’"}</p>
+                      <p className="mt-2 text-center text-[9px] text-white/25">Try “start focus mode” · “open [app name]”</p>
                     </form>
 
                     <button type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={() => setExpanded(false)} className="absolute right-2 top-2 z-20 grid size-6 place-items-center rounded-full transition hover:bg-white/[.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60"><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>

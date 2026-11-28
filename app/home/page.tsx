@@ -60,7 +60,7 @@ export default function DownloadPage() {
           in your <span className="italic text-[#b8785d]">flow.</span>
         </h1>
         <p className="mt-6 max-w-lg text-[14px] leading-7 text-[#777168] sm:text-[16px]">
-          A small Windows companion for focus sessions, everyday questions, and the things you keep close while you work.
+          A small offline Windows companion for focus timers, local app shortcuts, and the things you keep close while you work.
         </p>
 
         <div className="mt-11 grid w-full max-w-[760px] gap-3 text-left sm:mt-14 sm:grid-cols-2 sm:gap-4">
@@ -120,7 +120,7 @@ export default function DownloadPage() {
           </div>
           <div className="max-w-2xl text-[14px] leading-7 text-[#777168] sm:text-[15px]">
             <p>Fudge is a Windows desktop companion built around one simple idea: make it easier to return to what you meant to be doing. It lives in a small island above your other windows, ready when you need it.</p>
-            <p className="mt-4">Focus Mode is the heart of Fudge. Set a task, get a short plan, and work at your own pace. If you opt in, Fudge can check camera and shared-screen snapshots for clear signs of distraction and offer a gentle reminder. You choose when to begin and end, and whether to share your screen.</p>
+            <p className="mt-4">Focus Mode is a simple local timer. Set a task for yourself, work at your own pace, and keep the timer nearby. Fudge does not capture your camera or screen, and your session stays on this device.</p>
           </div>
         </div>
       </section>
@@ -145,9 +145,9 @@ export default function DownloadPage() {
             </div>
             <ol className="divide-y divide-white/10 px-6 sm:px-9">
               {[
-                ["Set a clear task", "Fudge checks that your focus task is specific, then helps turn it into a short plan."],
-                ["Stay gently accountable", "The session timer stays in the island. If you opt in, camera and screen snapshots can inform occasional distraction reminders."],
-                ["Choose your level of sharing", "Camera checks run during a session. Screen checks are optional, use the Windows picker, and can be ended at any time."],
+                ["Set your intention", "Choose the task you want to work on and start a local timer."],
+                ["Keep your time visible", "The session timer stays in the island while you work."],
+                ["Private by design", "No camera, screen capture, account, or cloud connection is used."],
               ].map(([title, text], index) => (
                 <li key={title} className="grid gap-2 py-6 sm:grid-cols-[34px_1fr] sm:gap-4 sm:py-7">
                   <span className="pt-0.5 font-mono text-[11px] text-[#d9aa8e]">0{index + 1}</span>
@@ -160,12 +160,12 @@ export default function DownloadPage() {
 
         <div className="mt-14 grid gap-10 md:grid-cols-2 md:gap-16">
           <div>
-            <p className="text-[10px] font-semibold tracking-[.16em] text-[#a8775c]">02 / TALK IT THROUGH</p>
+            <p className="text-[10px] font-semibold tracking-[.16em] text-[#a8775c]">02 / LOCAL CONTROLS</p>
             <ul className="mt-5 divide-y divide-[#e7e0d7] border-y border-[#e7e0d7]">
               {[
-                ["Voice and chat", "Speak with push-to-talk or type; turn spoken replies on in Settings."],
-                ["Questions and web search", "Ask general questions or search the web, including current news."],
-                ["Read a selected screen", "Request a one-time screen reading using the Windows system picker."],
+                ["App shortcuts", "List installed apps, then open or close one by name."],
+                ["Spoken replies", "Optionally use your system speech engine to hear local command confirmations."],
+                ["Local settings", "Choose appearance and music visualizer options on this device."],
               ].map(([title, text]) => <li key={title} className="py-4"><h3 className="text-[13px] font-semibold">{title}</h3><p className="mt-1 text-[12px] leading-5 text-[#817a70]">{text}</p></li>)}
             </ul>
           </div>
@@ -173,14 +173,14 @@ export default function DownloadPage() {
             <p className="text-[10px] font-semibold tracking-[.16em] text-[#a8775c]">03 / KEEP IT CLOSE</p>
             <ul className="mt-5 divide-y divide-[#e7e0d7] border-y border-[#e7e0d7]">
               {[
-                ["Task visuals", "Generate a wordless image related to your focus task, with a short spoken cue."],
+                ["Focus timer", "Start and stop a simple timer without sending your task anywhere."],
                 ["App shortcuts", "Find installed Windows apps, then ask Fudge to open or close one."],
                 ["Media controls", "See supported Windows media sessions and adjust the music visualizer in Settings."],
               ].map(([title, text]) => <li key={title} className="py-4"><h3 className="text-[13px] font-semibold">{title}</h3><p className="mt-1 text-[12px] leading-5 text-[#817a70]">{text}</p></li>)}
             </ul>
           </div>
         </div>
-        <p className="mx-auto mt-12 max-w-3xl border-t border-[#e7e0d7] pt-5 text-center text-[11px] leading-6 text-[#9a9388]">Fudge is a lightweight focus aid, not a medical tool, time tracker, or employee monitoring system. Focus checks depend on permissions, camera availability, internet access, and the hosted AI service.</p>
+        <p className="mx-auto mt-12 max-w-3xl border-t border-[#e7e0d7] pt-5 text-center text-[11px] leading-6 text-[#9a9388]">Fudge is a lightweight focus aid, not a medical tool, time tracker, or employee monitoring system. The focus timer and app shortcuts run locally on your device.</p>
       </section>
 
       <footer className="mx-auto flex w-full max-w-6xl items-center justify-between border-t border-[#e7e0d7] px-5 py-5 text-[10px] text-[#a19a90] sm:px-9">

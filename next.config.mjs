@@ -5,8 +5,7 @@ const internalHost = process.env.TAURI_DEV_HOST || 'localhost';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // The static Tauri build removes request-time routes; stale development
-  // validators must not re-import those removed routes during type checking.
+  // The desktop app ships a static frontend bundle.
   ...(isTauriBuild ? { typescript: { tsconfigPath: "tsconfig.tauri.json" } } : {}),
   // The desktop bundle needs static files.
   output: isTauriBuild ? 'export' : undefined,

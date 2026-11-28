@@ -42,7 +42,7 @@ export default function SettingsPage() {
         </div>
         <div>
           <h2 className="text-sm font-medium">Voice feedback</h2>
-          <p className="mt-1 text-xs text-white/45">Choose whether Fudge speaks replies to voice commands.</p>
+          <p className="mt-1 text-xs text-white/45">Choose whether Fudge speaks local command confirmations.</p>
         </div>
         <label className="flex items-center justify-between rounded-xl border border-white/10 px-4 py-3">
           <span><span className="block text-sm">Speak replies</span><span className="mt-1 block text-xs text-white/45">Turn spoken responses on or off</span></span>

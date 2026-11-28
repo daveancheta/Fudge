@@ -12,7 +12,6 @@
     "core:window:allow-set-position",
     "core:window:allow-show",
     "core:window:allow-primary-monitor",
-    "core:window:allow-start-dragging",
-    "opener:allow-default-urls"
+    "core:window:allow-start-dragging"
   ]
 }
