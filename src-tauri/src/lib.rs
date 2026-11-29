@@ -233,6 +233,71 @@ fn control_media_session(source_id: String, action: String) -> Result<(), String
 }
 
 #[tauri::command]
+fn adjust_system_volume(direction: String) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::Input::KeyboardAndMouse::{
+            keybd_event, KEYEVENTF_KEYUP, VK_VOLUME_DOWN, VK_VOLUME_UP,
+        };
+
+        let key = match direction.as_str() {
+            "up" => VK_VOLUME_UP,
+            "down" => VK_VOLUME_DOWN,
+            _ => return Err("Unknown volume direction.".into()),
+        };
+        unsafe {
+            keybd_event(key.0 as u8, 0, Default::default(), 0);
+            keybd_event(key.0 as u8, 0, KEYEVENTF_KEYUP, 0);
+        }
+        return Ok(());
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    Err("System volume controls are currently available on Windows.".into())
+}
+
+#[tauri::command]
+fn get_system_volume() -> Result<f32, String> {
+    #[cfg(target_os = "windows")]
+    {
+        return std::thread::spawn(|| unsafe {
+            use windows::Win32::Media::Audio::{
+                eMultimedia, eRender, IMMDeviceEnumerator, MMDeviceEnumerator,
+            };
+            use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
+            use windows::Win32::System::Com::{
+                CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL,
+                COINIT_MULTITHREADED,
+            };
+
+            CoInitializeEx(None, COINIT_MULTITHREADED)
+                .ok()
+                .map_err(|error| format!("Could not initialize audio access: {error}"))?;
+            struct ComApartment;
+            impl Drop for ComApartment {
+                fn drop(&mut self) { unsafe { CoUninitialize(); } }
+            }
+            let _apartment = ComApartment;
+            let enumerator: IMMDeviceEnumerator = CoCreateInstance(
+                &MMDeviceEnumerator,
+                None,
+                CLSCTX_ALL,
+            ).map_err(|error| format!("Could not find the audio device: {error}"))?;
+            let device = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia)
+                .map_err(|error| format!("Could not read the default audio device: {error}"))?;
+            let endpoint: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None)
+                .map_err(|error| format!("Could not access the default audio device: {error}"))?;
+            endpoint.GetMasterVolumeLevelScalar()
+                .map(|level| (level * 100.0).round())
+                .map_err(|error| format!("Could not read the device volume: {error}"))
+        }).join().map_err(|_| "Audio volume detection stopped unexpectedly.".to_owned())?;
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    Err("System volume detection is currently available on Windows.".into())
+}
+
+#[tauri::command]
 fn list_installed_apps() -> Result<Vec<InstalledApp>, String> {
     #[cfg(target_os = "windows")]
     {
@@ -419,6 +484,8 @@ pub fn run() {
             close_installed_app,
             get_media_playback,
             control_media_session,
+            adjust_system_volume,
+            get_system_volume,
             open_settings
         ])
         .run(tauri::generate_context!())

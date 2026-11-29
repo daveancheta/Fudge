@@ -233,6 +233,12 @@ body {
   animation: island-content-in 260ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
 }
 
+.island-volume-slider {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  outline: none;
+}
+
 .island-compact-content {
   animation: island-content-in 180ms ease-out both;
 }
