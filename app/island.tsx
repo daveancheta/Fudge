@@ -92,6 +92,7 @@ export default function Island() {
   const [styleTransitioning, setStyleTransitioning] = useState(false);
   const chatListRef = useRef<HTMLOListElement>(null);
   const { messages, addMessage } = useChatHistory();
+  const supportedMediaPlayback = mediaPlayback && isSupportedMusicApp(mediaPlayback) ? mediaPlayback : null;
   const floating = settings.islandStyle === "floating";
   const collapsedContents = normalizeCollapsedContent(settings.collapsedContent);
   const musicContents = normalizeMusicContent(settings.musicContent);
@@ -102,11 +103,11 @@ export default function Island() {
   const classicCompactDisplayWidth = Math.max(CLASSIC_WINDOW.w, compactDisplayWidth);
   const classicMusicDisplayWidth = Math.max(CLASSIC_WINDOW.w, musicDisplayWidth);
   const showPomodoroInCollapsed = activeTool === "pomodoro" && pomodoroTimer.hasStarted;
-  const compactWindowSize = mediaPlayback
+  const compactWindowSize = supportedMediaPlayback
     ? floating ? { w: showPomodoroInCollapsed ? Math.max(classicMusicDisplayWidth, 150) : classicMusicDisplayWidth, h: PLAYING_HEIGHT } : { w: showPomodoroInCollapsed ? Math.max(classicMusicDisplayWidth, CLASSIC_WINDOW.w) + 56 : classicMusicDisplayWidth + 56, h: PLAYING_HEIGHT }
     : floating ? { w: showPomodoroInCollapsed ? Math.max(classicCompactDisplayWidth, 150) : classicCompactDisplayWidth, h: COLLAPSED.h } : { w: classicCompactDisplayWidth + 56, h: CLASSIC_WINDOW.h };
-  const waveColor = mediaPlayback && settings.randomWaveColor
-    ? `hsl(${trackHue(`${mediaPlayback.title}:${mediaPlayback.artist}`)} 90% 65%)`
+  const waveColor = supportedMediaPlayback && settings.randomWaveColor
+    ? `hsl(${trackHue(`${supportedMediaPlayback.title}:${supportedMediaPlayback.artist}`)} 90% 65%)`
     : settings.waveColor;
 
   useEffect(() => {
@@ -143,7 +144,8 @@ export default function Island() {
     const refresh = async () => {
       try {
         const next = await invoke<MediaPlayback | null>("get_media_playback");
-        if (active) setMediaPlayback((current) => JSON.stringify(current) === JSON.stringify(next) ? current : next);
+        const supportedPlayback = next && isSupportedMusicApp(next) ? next : null;
+        if (active) setMediaPlayback((current) => JSON.stringify(current) === JSON.stringify(supportedPlayback) ? current : supportedPlayback);
       } catch { if (active) setMediaPlayback(null); }
     };
     void refresh();
@@ -333,7 +335,7 @@ export default function Island() {
     <main className="flex h-screen w-screen justify-center bg-transparent">
       <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onTransitionEnd={finishIslandTransition} onClick={!expanded ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
         className={`relative top-0 flex shrink-0 flex-col select-none overflow-visible border-0 text-white ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""} ${!floating ? "[--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : ""}`}
-        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : showPomodoroInCollapsed ? Math.max(CLASSIC_WINDOW.w, classicCompactDisplayWidth) : mediaPlayback ? classicMusicDisplayWidth : classicCompactDisplayWidth, height: expanded ? expandedSize.h : floating ? compactSize.h : mediaPlayback ? PLAYING_HEIGHT : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
+        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : showPomodoroInCollapsed ? Math.max(CLASSIC_WINDOW.w, classicCompactDisplayWidth) : supportedMediaPlayback ? classicMusicDisplayWidth : classicCompactDisplayWidth, height: expanded ? expandedSize.h : floating ? compactSize.h : supportedMediaPlayback ? PLAYING_HEIGHT : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
           backgroundColor: "#050505",
           boxShadow: "none",
           backdropFilter: "none",
@@ -348,11 +350,11 @@ export default function Island() {
             <button type="button" aria-pressed={activeTool === "chat"} onClick={() => setActiveTool("chat")} className={`rounded-md px-2.5 py-1.5 text-[11px] transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${activeTool === "chat" ? "bg-white text-black" : "text-white/55 hover:bg-white/[0.06] hover:text-white"}`}>Chat</button>
             {activeToolDetails && ActiveToolIcon && <span className="flex items-center gap-2 text-[11px] text-white/70"><ActiveToolIcon aria-hidden="true" className="size-3.5 text-white/45" />{activeToolDetails.label}</span>}
           </nav>
-          {mediaPlayback && activeTool === "chat" && <div className="mx-5 mt-3 flex min-w-0 items-center gap-2.5 border-b border-white/[0.08] pb-3">
-            <span className="relative size-9 shrink-0 rounded-md bg-white/[0.08] bg-cover bg-center" style={mediaPlayback.artwork ? { backgroundImage: `url(${mediaPlayback.artwork})` } : undefined} />
-            <span className="flex min-w-0 flex-col"><span className="truncate text-[11px] font-medium text-white/90">{mediaPlayback.title}</span><span className="truncate text-[10px] text-white/50">{mediaPlayback.artist} · {mediaPlayback.appName}</span></span>
-            <div className="ml-auto flex shrink-0 items-center gap-0.5"><MediaControlButton label="Previous track" disabled={!mediaPlayback.canSkipPrevious} onClick={() => void controlMedia("previous")}><SkipBack className="size-3" /></MediaControlButton><MediaControlButton label={mediaPlayback.isPlaying ? "Pause playback" : "Resume playback"} disabled={mediaPlayback.isPlaying ? !mediaPlayback.canPause : !mediaPlayback.canPlay} onClick={() => void controlMedia("playPause")}>{mediaPlayback.isPlaying ? <Pause className="size-3" /> : <Play className="size-3" />}</MediaControlButton><MediaControlButton label="Next track" disabled={!mediaPlayback.canSkipNext} onClick={() => void controlMedia("next")}><SkipForward className="size-3" /></MediaControlButton></div>
-            <span aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px] px-1">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${mediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms`, animationDuration: `${560 + (index % 3) * 130}ms` }} />)}</span>
+          {supportedMediaPlayback && activeTool === "chat" && <div className="mx-5 mt-3 flex min-w-0 items-center gap-2.5 border-b border-white/[0.08] pb-3">
+            <span className="relative size-9 shrink-0 rounded-md bg-white/[0.08] bg-cover bg-center" style={supportedMediaPlayback.artwork ? { backgroundImage: `url(${supportedMediaPlayback.artwork})` } : undefined} />
+            <span className="flex min-w-0 flex-col"><span className="truncate text-[11px] font-medium text-white/90">{supportedMediaPlayback.title}</span><span className="truncate text-[10px] text-white/50">{supportedMediaPlayback.artist} · {supportedMediaPlayback.appName}</span></span>
+            <div className="ml-auto flex shrink-0 items-center gap-0.5"><MediaControlButton label="Previous track" disabled={!supportedMediaPlayback.canSkipPrevious} onClick={() => void controlMedia("previous")}><SkipBack className="size-3" /></MediaControlButton><MediaControlButton label={supportedMediaPlayback.isPlaying ? "Pause playback" : "Resume playback"} disabled={supportedMediaPlayback.isPlaying ? !supportedMediaPlayback.canPause : !supportedMediaPlayback.canPlay} onClick={() => void controlMedia("playPause")}>{supportedMediaPlayback.isPlaying ? <Pause className="size-3" /> : <Play className="size-3" />}</MediaControlButton><MediaControlButton label="Next track" disabled={!supportedMediaPlayback.canSkipNext} onClick={() => void controlMedia("next")}><SkipForward className="size-3" /></MediaControlButton></div>
+            <span aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px] px-1">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${supportedMediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms`, animationDuration: `${560 + (index % 3) * 130}ms` }} />)}</span>
           </div>}
           {activeTool === "chat" ? <>
           <ol ref={chatListRef} aria-live="polite" className="scrollable-div flex min-h-0 flex-1 list-none flex-col gap-3 overflow-y-auto px-5 py-4 text-xs">
@@ -376,8 +378,8 @@ export default function Island() {
           <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center gap-[7px] border-t border-white/[0.08]">
             {TOOL_PAGES.map(({ id, label }) => <button key={id} type="button" aria-label={label} aria-current={activeTool === id ? "page" : undefined} title={label} onClick={() => setActiveTool(id)} className={`h-[5px] rounded-full transition-[width,background-color] duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${activeTool === id ? "w-[18px] bg-white" : "w-[5px] bg-white/30 hover:bg-white/65"}`} />)}
           </nav>
-        </div> : showPomodoroInCollapsed ? <div aria-label={`${ISLAND_POMODORO_LABELS[pomodoroTimer.phase]} ${formatPomodoroTime(pomodoroTimer.remaining)}`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><Timer aria-hidden="true" className="size-3.5 text-white/45" /><span className="font-mono text-[14px] font-medium tabular-nums text-white/90">{formatPomodoroTime(pomodoroTimer.remaining)}</span><span className="text-[9px] text-white/40">{ISLAND_POMODORO_LABELS[pomodoroTimer.phase]}</span></div> : mediaPlayback ? <p aria-label={`Now playing ${mediaPlayback.title} by ${mediaPlayback.artist} in ${mediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
-          {musicContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : content === "battery" ? <span key={content} className="flex shrink-0 items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span> : content === "track" ? <span key={content} className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate text-[10px] font-medium text-white/85">{mediaPlayback.title}</span><span className="truncate text-[9px] text-white/45">{mediaPlayback.artist}</span></span> : content === "artwork" ? <span key={content} className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={mediaPlayback.artwork ? { backgroundImage: `url(${mediaPlayback.artwork})` } : undefined} /> : <span key={content} aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${mediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>)}
+        </div> : showPomodoroInCollapsed ? <div aria-label={`${ISLAND_POMODORO_LABELS[pomodoroTimer.phase]} ${formatPomodoroTime(pomodoroTimer.remaining)}`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><Timer aria-hidden="true" className="size-3.5 text-white/45" /><span className="font-mono text-[14px] font-medium tabular-nums text-white/90">{formatPomodoroTime(pomodoroTimer.remaining)}</span><span className="text-[9px] text-white/40">{ISLAND_POMODORO_LABELS[pomodoroTimer.phase]}</span></div> : supportedMediaPlayback ? <p aria-label={`Now playing ${supportedMediaPlayback.title} by ${supportedMediaPlayback.artist} in ${supportedMediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
+          {musicContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : content === "battery" ? <span key={content} className="flex shrink-0 items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span> : content === "track" ? <span key={content} className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate text-[10px] font-medium text-white/85">{supportedMediaPlayback.title}</span><span className="truncate text-[9px] text-white/45">{supportedMediaPlayback.artist}</span></span> : content === "artwork" ? <span key={content} className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={supportedMediaPlayback.artwork ? { backgroundImage: `url(${supportedMediaPlayback.artwork})` } : undefined} /> : <span key={content} aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${supportedMediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>)}
         </p> : <div className={`island-compact-content flex h-full w-full items-center justify-center px-2.5 ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>
           {collapsedContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}
         </div>}
@@ -489,6 +491,14 @@ function PomodoroIslandTool({ sessionsUntilLongBreak, timer }: { sessionsUntilLo
 
 function MediaControlButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
   return <Button type="button" variant="ghost" size="icon-xs" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="size-6 rounded-md text-white/65 hover:bg-white/10 hover:text-white disabled:text-white/20">{children}</Button>;
+}
+function isSupportedMusicApp(playback: MediaPlayback) {
+  const app = playback.appName.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const source = playback.sourceId.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const knownAppNames = new Set(["spotify", "spotifymusic", "applemusic", "itunes", "youtubemusic", "tidal", "tidalmusic", "amazonmusic", "deezer"]);
+  if (knownAppNames.has(app)) return true;
+  return ["spotifyabspotifymusic", "appleincapplemusic", "comappleitunes", "youtubemusic", "tidalmusic", "amazonmusic", "deezer"]
+    .some((identifier) => source.includes(identifier));
 }
 function IslandFace() {
   return <span aria-label="Fudge bot face" className="flex shrink-0 flex-col items-center justify-center gap-[3px]">
