@@ -6,6 +6,7 @@ import {
   Calculator,
   CalendarDays,
   ChartNoAxesCombined,
+  Check,
   Clock3,
   ListChecks,
   Palette,
@@ -16,6 +17,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
+import { useBatteryPercentage } from "@/lib/use-battery-percentage";
+import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, type CollapsedContent, type MusicContent } from "@/lib/fudge-settings";
 
 type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance";
 type SectionItem = { id: SectionId; label: string; icon: LucideIcon; description: string };
@@ -85,17 +88,53 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
   saveSettings: ReturnType<typeof useFudgeSettings>["saveSettings"];
   currentTime: Date;
 }) {
+  const batteryPercentage = useBatteryPercentage();
+  const collapsedContents = normalizeCollapsedContent(settings.collapsedContent);
+  const musicContents = normalizeMusicContent(settings.musicContent);
+  const contentWidth = getCollapsedContentWidth(collapsedContents);
+  const toggleCollapsedContent = (content: CollapsedContent) => {
+    const selected = collapsedContents.includes(content);
+    if (selected && collapsedContents.length <= 1) return;
+    const collapsedContent = selected
+      ? collapsedContents.filter((item) => item !== content)
+      : [...collapsedContents, content];
+    saveSettings({ ...settings, collapsedContent });
+  };
+  const toggleMusicContent = (content: MusicContent) => {
+    const selected = musicContents.includes(content);
+    const musicContent = selected
+      ? musicContents.length > 1 ? musicContents.filter((item) => item !== content) : musicContents
+      : [...musicContents, content];
+    saveSettings({ ...settings, musicContent });
+  };
   return <div className="grid gap-9 pb-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(240px,.8fr)] lg:gap-9">
     <section>
       <div className="mb-4"><h2 className="text-[13px] font-medium">Island preview</h2><p className="mt-1 text-[11px] text-white/38">A live look at the top of your screen</p></div>
       <div aria-hidden="true" className="relative flex h-[250px] items-start justify-center overflow-hidden border border-white/[0.08] bg-[#0b0b0b]">
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/wallpaper.jpg')" }} />
         <div className="absolute inset-0 bg-black/20" />
-        {settings.islandStyle === "classic" ? <span className="relative z-10 flex h-9 w-[150px] items-center justify-between rounded-b-[16px] bg-[#050505] px-3 [--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]">
-          <time className="text-left font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time><PreviewFace />
-        </span> : <span className="relative z-10 mt-7 flex h-[34px] w-[176px] items-center justify-between rounded-full bg-[#050505] px-3">
-          <time className="text-left font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time><PreviewFace />
-        </span>}
+        <span style={{ width: contentWidth }} className={`relative z-10 flex items-center justify-center bg-[#050505] ${settings.islandStyle === "classic" ? "h-9 rounded-b-[16px] [--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : "mt-7 h-[34px] rounded-full"}`}>
+          <div className="flex items-center justify-center gap-[50px]">{collapsedContents.map((content) => content === "face" ? <PreviewFace key={content} /> : content === "time" ? <time key={content} className="font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}</div>
+        </span>
+      </div>
+      <div className="mt-6">
+        <div className="mb-3 flex items-end justify-between gap-4"><div><h3 className="text-[12px] font-medium">When idle</h3><p className="mt-1 text-[10px] text-white/38">Choose what stays visible in the collapsed island.</p></div><span className="shrink-0 font-mono text-[9px] tabular-nums text-white/30">{collapsedContents.length} selected</span></div>
+        <div role="group" aria-label="Collapsed island content" className="grid grid-cols-3 gap-2">
+          {([ ["face", "Face", "Just the face"], ["time", "Time", "Local time"], ["battery", "Battery", "Device charge"] ] as const).map(([content, label, description]) => {
+            const selected = collapsedContents.includes(content);
+            const minimumReached = selected && collapsedContents.length <= 1;
+            return <SelectionTile key={content} label={label} description={description} selected={selected} disabled={minimumReached} onClick={() => toggleCollapsedContent(content)} />;
+          })}
+        </div>
+      </div>
+      <div className="mt-7 border-t border-white/[0.08] pt-5">
+        <div className="mb-3 flex items-end justify-between gap-4"><div><h3 className="text-[12px] font-medium">When music is playing</h3><p className="mt-1 text-[10px] text-white/38">Choose what appears in the compact island.</p></div><span className="shrink-0 font-mono text-[9px] tabular-nums text-white/30">{musicContents.length} selected</span></div>
+        <div role="group" aria-label="Compact island content while music is playing" className="grid grid-cols-3 gap-2">
+          {([ ["visualizer", "Waveform", "Playback bars"], ["time", "Time", "Local clock"], ["artwork", "Cover art", "Album artwork"], ["track", "Track details", "Song and artist"], ["face", "Face", "Just the face"], ["battery", "Battery", "Device charge"] ] as const).map(([content, label, description]) => {
+            const selected = musicContents.includes(content);
+            return <SelectionTile key={content} label={label} description={description} selected={selected} disabled={selected && musicContents.length <= 1} onClick={() => toggleMusicContent(content)} />;
+          })}
+        </div>
       </div>
       <div className="mt-5 grid grid-cols-2 border-b border-white/[0.08]">
         {(["classic", "floating"] as const).map((style, index) => <button key={style} type="button" aria-pressed={settings.islandStyle === style} onClick={() => saveSettings({ ...settings, islandStyle: style })}
@@ -125,6 +164,21 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
       <p className="mt-5 text-[10px] leading-5 text-white/30">Appearance choices stay on this device.</p>
     </section>
   </div>;
+}
+
+function SelectionTile({ label, description, selected, disabled, onClick }: {
+  label: string;
+  description: string;
+  selected: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return <button type="button" aria-pressed={selected} disabled={disabled} onClick={onClick}
+    className={`min-h-[78px] border p-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 disabled:cursor-not-allowed ${selected ? "border-white/35 bg-white/[0.07] text-white" : "border-white/[0.09] bg-transparent text-white/48 hover:border-white/20 hover:bg-white/[0.025] hover:text-white/80"}`}>
+    <span className="mb-3 flex items-center justify-between"><span className={`size-1.5 rounded-full ${selected ? "bg-white" : "bg-white/20"}`} />{selected && <Check aria-hidden="true" className="size-3 text-white/75" />}</span>
+    <span className="block text-[11px] font-medium">{label}</span>
+    <span className="mt-1 block text-[9px] text-white/35">{description}</span>
+  </button>;
 }
 
 function DraftSection({ item }: { item: SectionItem }) {

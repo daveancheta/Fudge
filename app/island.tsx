@@ -8,11 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { useChatHistory } from "@/lib/use-chat-history";
+import { useBatteryPercentage } from "@/lib/use-battery-percentage";
+import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent } from "@/lib/fudge-settings";
 
-const COLLAPSED = { w: 176, h: 34 };
-const PLAYING = { w: 220, h: 40 };
+const COLLAPSED = { h: 34 };
+const PLAYING_HEIGHT = 40;
 const CLASSIC_WINDOW = { w: 206, h: 36 };
-const CLASSIC_PLAYING_WINDOW = { w: 276, h: 40 };
 const EXPANDED = { w: 560, h: 360 };
 const EXPANDED_WINDOW = { w: 648, h: 360 };
 const FLOATING_TOP_GAP = 5;
@@ -72,7 +73,7 @@ export default function Island() {
   const [volume, setVolume] = useState(50);
   const [brightness, setBrightness] = useState(50);
   const [brightnessAvailable, setBrightnessAvailable] = useState(false);
-  const [batteryPercentage, setBatteryPercentage] = useState<number | null>(null);
+  const batteryPercentage = useBatteryPercentage();
   const [activeTool, setActiveTool] = useState<IslandToolId>("chat");
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [thinking, setThinking] = useState(false);
@@ -90,9 +91,15 @@ export default function Island() {
   const chatListRef = useRef<HTMLOListElement>(null);
   const { messages, addMessage } = useChatHistory();
   const floating = settings.islandStyle === "floating";
+  const collapsedContents = normalizeCollapsedContent(settings.collapsedContent);
+  const musicContents = normalizeMusicContent(settings.musicContent);
   const expandedSize = EXPANDED;
   const expandedWindowSize = EXPANDED_WINDOW;
-  const compactWindowSize = floating ? (mediaPlayback ? PLAYING : COLLAPSED) : mediaPlayback ? CLASSIC_PLAYING_WINDOW : CLASSIC_WINDOW;
+  const compactDisplayWidth = getCollapsedContentWidth(collapsedContents);
+  const musicDisplayWidth = musicContents.reduce((width, content) => width + ({ face: 32, time: 44, battery: 44, visualizer: 28, artwork: 32, track: 92 })[content], 24 + Math.max(0, musicContents.length - 1) * 8);
+  const compactWindowSize = mediaPlayback
+    ? floating ? { w: musicDisplayWidth, h: PLAYING_HEIGHT } : { w: musicDisplayWidth + 56, h: PLAYING_HEIGHT }
+    : floating ? { w: compactDisplayWidth, h: COLLAPSED.h } : { w: compactDisplayWidth + 56, h: CLASSIC_WINDOW.h };
   const waveColor = mediaPlayback && settings.randomWaveColor
     ? `hsl(${trackHue(`${mediaPlayback.title}:${mediaPlayback.artist}`)} 90% 65%)`
     : settings.waveColor;
@@ -100,18 +107,6 @@ export default function Island() {
   useEffect(() => {
     const interval = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    let disposed = false;
-    const refreshBattery = () => {
-      invoke<number | null>("get_battery_percentage")
-        .then((percentage) => { if (!disposed) setBatteryPercentage(percentage); })
-        .catch(() => { if (!disposed) setBatteryPercentage(null); });
-    };
-    refreshBattery();
-    const interval = setInterval(refreshBattery, 30_000);
-    return () => { disposed = true; clearInterval(interval); };
   }, []);
 
   const reply = useCallback((text: string) => {
@@ -333,7 +328,7 @@ export default function Island() {
     <main className="flex h-screen w-screen justify-center bg-transparent">
       <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onTransitionEnd={finishIslandTransition} onClick={!expanded ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
         className={`relative top-0 flex shrink-0 flex-col select-none overflow-visible border-0 text-white ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""} ${!floating ? "[--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : ""}`}
-        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : mediaPlayback ? 220 : 150, height: expanded ? expandedSize.h : floating ? compactSize.h : mediaPlayback ? CLASSIC_PLAYING_WINDOW.h : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
+        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : mediaPlayback ? musicDisplayWidth : compactDisplayWidth, height: expanded ? expandedSize.h : floating ? compactSize.h : mediaPlayback ? PLAYING_HEIGHT : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
           backgroundColor: "#050505",
           boxShadow: "none",
           backdropFilter: "none",
@@ -376,13 +371,10 @@ export default function Island() {
           <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center gap-[7px] border-t border-white/[0.08]">
             {TOOL_PAGES.map(({ id, label }) => <button key={id} type="button" aria-label={label} aria-current={activeTool === id ? "page" : undefined} title={label} onClick={() => setActiveTool(id)} className={`h-[5px] rounded-full transition-[width,background-color] duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${activeTool === id ? "w-[18px] bg-white" : "w-[5px] bg-white/30 hover:bg-white/65"}`} />)}
           </nav>
-        </div> : mediaPlayback ? <p aria-label={`Now playing ${mediaPlayback.title} by ${mediaPlayback.artist} in ${mediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center gap-2 px-3">
-          <span aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${mediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>
-          <time className="flex-1 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time>
-          <span className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={mediaPlayback.artwork ? { backgroundImage: `url(${mediaPlayback.artwork})` } : undefined} />
-        </p> : <div className="island-compact-content flex h-full w-full items-center justify-between px-3">
-          <time className="font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time>
-          <IslandFace />
+        </div> : mediaPlayback ? <p aria-label={`Now playing ${mediaPlayback.title} by ${mediaPlayback.artist} in ${mediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
+          {musicContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : content === "battery" ? <span key={content} className="flex shrink-0 items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span> : content === "track" ? <span key={content} className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate text-[10px] font-medium text-white/85">{mediaPlayback.title}</span><span className="truncate text-[9px] text-white/45">{mediaPlayback.artist}</span></span> : content === "artwork" ? <span key={content} className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={mediaPlayback.artwork ? { backgroundImage: `url(${mediaPlayback.artwork})` } : undefined} /> : <span key={content} aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${mediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>)}
+        </p> : <div className="island-compact-content flex h-full w-full items-center justify-center gap-[50px] px-2.5">
+          {collapsedContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}
         </div>}
         {accessoriesMounted && <aside aria-label="Screen brightness" aria-hidden={!accessoriesVisible} onTransitionEnd={(event) => finishAccessoryTransition(event, "brightness")} className="absolute left-[-44px] top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3" style={{ transform: `translate(${accessoriesVisible ? "0" : "24px"}, -50%)`, opacity: accessoriesVisible ? 1 : 0, pointerEvents: accessoriesVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
           <Sun aria-hidden="true" className="size-4 text-white/75" />

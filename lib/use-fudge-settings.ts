@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { DEFAULT_FUDGE_SETTINGS, type FudgeSettings } from "@/lib/fudge-settings";
+import { DEFAULT_FUDGE_SETTINGS, normalizeCollapsedContent, normalizeMusicContent, type FudgeSettings } from "@/lib/fudge-settings";
 
 const STORAGE_KEY = "fudge-settings";
 
@@ -10,7 +10,13 @@ function readSettings(): FudgeSettings {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") as Partial<FudgeSettings> | null;
     if (value && typeof value.waveColor === "string" && /^#[\da-f]{6}$/i.test(value.waveColor)
       && typeof value.randomWaveColor === "boolean" && typeof value.animateWave === "boolean") {
-      return { ...DEFAULT_FUDGE_SETTINGS, ...value, islandStyle: value.islandStyle === "floating" ? "floating" : "classic" };
+      return {
+        ...DEFAULT_FUDGE_SETTINGS,
+        ...value,
+        islandStyle: value.islandStyle === "floating" ? "floating" : "classic",
+        collapsedContent: normalizeCollapsedContent(value.collapsedContent),
+        musicContent: normalizeMusicContent(value.musicContent),
+      };
     }
   } catch { /* Use defaults when storage is unavailable or invalid. */ }
   return DEFAULT_FUDGE_SETTINGS;

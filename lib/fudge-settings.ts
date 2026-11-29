@@ -1,5 +1,10 @@
+export type CollapsedContent = "face" | "time" | "battery";
+export type MusicContent = "face" | "time" | "battery" | "track" | "artwork" | "visualizer";
+
 export type FudgeSettings = {
   islandStyle: "classic" | "floating";
+  collapsedContent: CollapsedContent[];
+  musicContent: MusicContent[];
   waveColor: string;
   randomWaveColor: boolean;
   animateWave: boolean;
@@ -7,7 +12,32 @@ export type FudgeSettings = {
 
 export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
   islandStyle: "classic",
+  collapsedContent: ["face", "time"],
+  musicContent: ["visualizer", "time", "artwork"],
   waveColor: "#ff637d",
   randomWaveColor: true,
   animateWave: true,
 };
+
+export function normalizeCollapsedContent(value: unknown): CollapsedContent[] {
+  const valid: CollapsedContent[] = Array.isArray(value)
+    ? [...new Set(value.filter((item): item is CollapsedContent => item === "face" || item === "time" || item === "battery"))]
+    : value === "face" || value === "time" || value === "battery" ? [value] : [];
+  if (valid.length === 0) valid.push(DEFAULT_FUDGE_SETTINGS.collapsedContent[0]);
+  return valid;
+}
+
+export function normalizeMusicContent(value: unknown): MusicContent[] {
+  const allowed: MusicContent[] = ["face", "time", "battery", "track", "artwork", "visualizer"];
+  const valid: MusicContent[] = Array.isArray(value)
+    ? [...new Set(value.filter((item): item is MusicContent => allowed.includes(item as MusicContent)))]
+    : [];
+  if (valid.length === 0) return [...DEFAULT_FUDGE_SETTINGS.musicContent];
+  return valid;
+}
+
+export function getCollapsedContentWidth(value: unknown) {
+  const contents = normalizeCollapsedContent(value);
+  const widths: Record<CollapsedContent, number> = { face: 32, time: 42, battery: 44 };
+  return contents.reduce((total, content) => total + widths[content], 20 + Math.max(0, contents.length - 1) * 50);
+}
