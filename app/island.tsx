@@ -15,7 +15,6 @@ const CLASSIC_WINDOW = { w: 206, h: 36 };
 const CLASSIC_PLAYING_WINDOW = { w: 276, h: 40 };
 const EXPANDED = { w: 560, h: 360 };
 const EXPANDED_WINDOW = { w: 648, h: 360 };
-const EXPANDED_WINDOW_OFFSET = 44;
 const FLOATING_TOP_GAP = 5;
 const SCREEN_GAP = 8;
 type InstalledApp = { id: string; name: string };
@@ -23,7 +22,7 @@ type MediaPlayback = {
   title: string; artist: string; artwork: string | null; sourceId: string; appName: string;
   isPlaying: boolean; canPlay: boolean; canPause: boolean; canSkipPrevious: boolean; canSkipNext: boolean;
 };
-async function placeWindow(w: number, h: number, style: "classic" | "floating", centerOffsetX = 0) {
+async function placeWindow(w: number, h: number, style: "classic" | "floating") {
   const win = getCurrentWindow();
   const monitor = await primaryMonitor();
   if (!monitor) return;
@@ -35,29 +34,32 @@ async function placeWindow(w: number, h: number, style: "classic" | "floating", 
   const maxX = screenLeft + screenW - w - SCREEN_GAP;
   const minY = screenTop + (style === "floating" ? FLOATING_TOP_GAP : 0);
   const maxY = screenTop + screenH - h - SCREEN_GAP;
-  const desiredX = screenLeft + (screenW - w) / 2 + centerOffsetX;
+  const desiredX = screenLeft + (screenW - w) / 2;
   const desiredY = minY;
-  await win.setSize(new LogicalSize(w, h));
-  await win.setPosition(new LogicalPosition(
-    Math.max(screenLeft + SCREEN_GAP, Math.min(maxX, desiredX)),
-    Math.max(minY, Math.min(maxY, desiredY)),
-  ));
+  // Apply size and position together so the transparent native window does not
+  // briefly resize around its old top-left corner before being recentered.
+  await Promise.all([
+    win.setSize(new LogicalSize(w, h)),
+    win.setPosition(new LogicalPosition(
+      Math.max(screenLeft + SCREEN_GAP, Math.min(maxX, desiredX)),
+      Math.max(minY, Math.min(maxY, desiredY)),
+    )),
+  ]);
 }
 
 export default function Island() {
   const { settings } = useFudgeSettings();
   const [expanded, setExpanded] = useState(false);
+  const [windowExpanded, setWindowExpanded] = useState(false);
+  const [volumeMounted, setVolumeMounted] = useState(false);
+  const [volumeVisible, setVolumeVisible] = useState(false);
   const [message, setMessage] = useState("");
   const [installedApps, setInstalledApps] = useState<InstalledApp[]>([]);
   const [mediaPlayback, setMediaPlayback] = useState<MediaPlayback | null>(null);
   const [volume, setVolume] = useState(50);
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [thinking, setThinking] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const styleTransitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const expandedRef = useRef(false);
-  const pointerInsideRef = useRef(false);
-  const commandInputFocusedRef = useRef(false);
   const previousIslandStyle = useRef(settings.islandStyle);
   const [styleTransitioning, setStyleTransitioning] = useState(false);
   const chatListRef = useRef<HTMLOListElement>(null);
@@ -131,39 +133,34 @@ export default function Island() {
   }, [expanded, messages, thinking]);
 
   useEffect(() => {
-    const isExpanded = expandedRef.current;
-    const size = isExpanded ? expandedWindowSize : compactWindowSize;
-    void placeWindow(size.w, size.h, settings.islandStyle, isExpanded ? EXPANDED_WINDOW_OFFSET : 0);
-  }, [compactWindowSize.w, compactWindowSize.h, expandedWindowSize.w, expandedWindowSize.h, settings.islandStyle]);
+    const size = windowExpanded ? expandedWindowSize : compactWindowSize;
+    // The island is centered by the window's flex layout, so center the window itself.
+    void placeWindow(size.w, size.h, settings.islandStyle);
+  }, [windowExpanded, compactWindowSize.w, compactWindowSize.h, expandedWindowSize.w, expandedWindowSize.h, settings.islandStyle]);
 
-  const expand = async () => {
-    if (timer.current) clearTimeout(timer.current);
-    expandedRef.current = true;
+  const expand = () => {
+    setWindowExpanded(true);
+    setVolumeMounted(true);
+    setVolumeVisible(false);
     setExpanded(true);
-    await placeWindow(expandedWindowSize.w, expandedWindowSize.h, settings.islandStyle, EXPANDED_WINDOW_OFFSET);
   };
   const collapse = () => {
-    setExpanded(false);
-    timer.current = setTimeout(() => {
-      expandedRef.current = false;
-      const size = compactWindowSize;
-      void placeWindow(size.w, size.h, settings.islandStyle);
-    }, 450);
+    if (!volumeVisible) setExpanded(false);
+    setVolumeVisible(false);
   };
-
-  const scheduleCollapse = () => {
-    if (commandInputFocusedRef.current) return;
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      if (!pointerInsideRef.current && expandedRef.current && !commandInputFocusedRef.current) collapse();
-    }, 500);
+  const finishVolumeTransition = (event: React.TransitionEvent<HTMLElement>) => {
+    if (!volumeVisible && expanded && event.target === event.currentTarget && event.propertyName === "transform") {
+      setExpanded(false);
+    }
   };
-
-  const keepExpandedOpen = () => {
-    pointerInsideRef.current = true;
-    if (timer.current) clearTimeout(timer.current);
+  const finishIslandTransition = (event: React.TransitionEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget || event.propertyName !== "width") return;
+    if (expanded) setVolumeVisible(true);
+    else {
+      setWindowExpanded(false);
+      setVolumeMounted(false);
+    }
   };
-
   const controlMedia = async (action: "previous" | "playPause" | "next") => {
     if (!mediaPlayback) return;
     try {
@@ -231,14 +228,14 @@ export default function Island() {
   const compactSize = compactWindowSize;
   return (
     <main className="flex h-screen w-screen justify-center bg-transparent">
-      <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onMouseEnter={() => { keepExpandedOpen(); if (!expanded) void expand(); }} onMouseLeave={() => { pointerInsideRef.current = false; if (expanded) scheduleCollapse(); }} onClick={!expanded && !mediaPlayback ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
+      <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onTransitionEnd={finishIslandTransition} onClick={!expanded ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
         className={`relative top-0 flex shrink-0 flex-col select-none overflow-visible border-0 text-white ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""} ${!floating ? "[--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : ""}`}
         style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : mediaPlayback ? 220 : 150, height: expanded ? expandedSize.h : floating ? compactSize.h : mediaPlayback ? CLASSIC_PLAYING_WINDOW.h : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
           backgroundColor: "#050505",
           boxShadow: "none",
           backdropFilter: "none",
           WebkitBackdropFilter: "none",
-          transition: "width 420ms cubic-bezier(0.22,1,0.36,1), height 420ms cubic-bezier(0.22,1,0.36,1), border-radius 420ms cubic-bezier(0.22,1,0.36,1), box-shadow 240ms ease" }}>
+          transition: "width 600ms cubic-bezier(0.4,0,0.2,1), height 600ms cubic-bezier(0.4,0,0.2,1), border-radius 600ms cubic-bezier(0.4,0,0.2,1), box-shadow 240ms ease" }}>
         {expanded ? <div className="island-expanded-content flex h-full w-full flex-col">
           <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-3.5">
             <div className="flex items-center gap-3"><img src="/icon.svg" alt="" width="32" height="32" className="size-8 rounded-[9px]" /><span className="text-[11px] font-semibold text-white/90">Fudge</span>
@@ -256,10 +253,10 @@ export default function Island() {
             {thinking && <li role="status" className="max-w-[86%] self-start rounded-2xl rounded-bl-md border border-white/[0.08] bg-[#151515] px-3.5 py-2.5 text-[11px] text-white/50">Working…</li>}
           </ol>
           <form onSubmit={sendMessage} className="shrink-0 border-t border-white/[0.08] px-4 pb-3.5 pt-3"><div className="flex items-center gap-2 rounded-xl border border-white/[0.12] bg-black p-1.5 pl-3.5 focus-within:border-white/40">
-            <Input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} onFocus={() => { commandInputFocusedRef.current = true; if (timer.current) clearTimeout(timer.current); }} onBlur={() => { commandInputFocusedRef.current = false; if (!pointerInsideRef.current && expandedRef.current) collapse(); }} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 cursor-text select-text border-0 bg-transparent px-0 text-[11px] text-white placeholder:text-white/30 shadow-none focus-visible:ring-0" />
+            <Input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 cursor-text select-text border-0 bg-transparent px-0 text-[11px] text-white placeholder:text-white/30 shadow-none focus-visible:ring-0" />
             <Button type="submit" disabled={!message.trim()} size="icon-sm" aria-label="Run command" className="size-8 rounded-lg bg-white text-black shadow-none hover:bg-white/85 disabled:bg-white/[0.07] disabled:text-white/25"><ArrowUp className="size-4" /></Button>
           </div><p className="mt-2 text-center text-[9px] text-white/25">“open [app name]” · “list apps”</p></form>
-        </div> : mediaPlayback ? <p aria-label={`Now playing ${mediaPlayback.title} by ${mediaPlayback.artist} in ${mediaPlayback.appName}`} onClick={() => void expand()} className="island-compact-content flex h-full cursor-pointer items-center gap-2 px-3">
+        </div> : mediaPlayback ? <p aria-label={`Now playing ${mediaPlayback.title} by ${mediaPlayback.artist} in ${mediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center gap-2 px-3">
           <span aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${mediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>
           <time className="flex-1 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time>
           <span className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={mediaPlayback.artwork ? { backgroundImage: `url(${mediaPlayback.artwork})` } : undefined} />
@@ -267,7 +264,7 @@ export default function Island() {
           <time className="font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time>
           <IslandFace />
         </div>}
-        {expanded && <aside aria-label="System volume" onMouseEnter={keepExpandedOpen} onMouseLeave={() => { pointerInsideRef.current = false; scheduleCollapse(); }} className="absolute left-[568px] top-1/2 z-30 flex h-40 w-9 -translate-y-1/2 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3 shadow-[0_8px_28px_rgba(0,0,0,.5)]">
+        {volumeMounted && <aside aria-label="System volume" aria-hidden={!volumeVisible} onTransitionEnd={finishVolumeTransition} className="absolute left-[568px] top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3 shadow-[0_8px_28px_rgba(0,0,0,.5)]" style={{ transform: `translate(${volumeVisible ? "0" : "-24px"}, -50%)`, opacity: volumeVisible ? 1 : 0, pointerEvents: volumeVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
           <Volume2 aria-hidden="true" className="size-4 text-white/75" />
           <input aria-label={`System volume ${volume}%`} title={`Volume ${volume}%`} type="range" min="0" max="100" step="2" value={volume} onChange={(event) => void controlVolume(Number(event.currentTarget.value))} className="island-volume-slider h-24 w-5 cursor-pointer accent-white" />
           <Volume1 aria-hidden="true" className="size-3.5 text-white/50" />
