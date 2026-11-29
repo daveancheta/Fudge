@@ -9,6 +9,7 @@ import { POMODORO_ALARM_SOUNDS, type PomodoroAlarmSound } from "@/lib/fudge-sett
 
 type ClockTab = "alarms" | "world" | "timer" | "stopwatch";
 type ClockAlarm = { id: string; time: string; enabled: boolean; days: number[] };
+type UpcomingAlarm = { id: string; time: string; minutes: number };
 const ALARMS_KEY = "fudge-clock-alarms";
 const ZONES_KEY = "fudge-clock-zones";
 const ZONES = [
@@ -17,7 +18,7 @@ const ZONES = [
 ] as const;
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
-export function ClockIslandTools({ now, alarmSound, alarmSounding, onAlarmSounding, stopAlarmRef }: { now: Date; alarmSound: PomodoroAlarmSound; alarmSounding: boolean; onAlarmSounding: Dispatch<SetStateAction<boolean>>; stopAlarmRef: MutableRefObject<(() => void) | null> }) {
+export function ClockIslandTools({ now, alarmSound, alarmSounding, onAlarmSounding, onUpcomingAlarm, stopAlarmRef }: { now: Date; alarmSound: PomodoroAlarmSound; alarmSounding: boolean; onAlarmSounding: Dispatch<SetStateAction<boolean>>; onUpcomingAlarm: (alarm: UpcomingAlarm | null) => void; stopAlarmRef: MutableRefObject<(() => void) | null> }) {
   const [tab, setTab] = useState<ClockTab>("alarms");
   const [alarms, setAlarms] = useState<ClockAlarm[]>([]);
   const [timeZones, setTimeZones] = useState<string[]>(["Asia/Manila", "America/New_York", "Europe/London", "Asia/Tokyo"]);
@@ -79,6 +80,23 @@ export function ClockIslandTools({ now, alarmSound, alarmSounding, onAlarmSoundi
     lastAlarmRef.current = `${now.toDateString()}-${due[due.length - 1].id}`;
     playAlarm(alarmRef, alarmTimeoutRef, alarmSound, stopAlarm, onAlarmSounding);
   }, [alarmSound, alarms, now, stopAlarm]);
+
+  useEffect(() => {
+    let upcoming: { alarm: ClockAlarm; at: Date } | null = null;
+    for (const alarm of alarms) {
+      if (!alarm.enabled) continue;
+      const [hour, minute] = alarm.time.split(":").map(Number);
+      for (let offset = 0; offset <= 7; offset += 1) {
+        const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour, minute, 0, 0);
+        if (!alarm.days.includes(at.getDay()) || at <= now) continue;
+        if (!upcoming || at < upcoming.at) upcoming = { alarm, at };
+      }
+    }
+    const milliseconds = upcoming ? upcoming.at.getTime() - now.getTime() : Infinity;
+    onUpcomingAlarm(milliseconds <= 15 * 60 * 1000 && upcoming
+      ? { id: upcoming.alarm.id, time: formatAlarm(upcoming.alarm.time), minutes: Math.ceil(milliseconds / 60000) }
+      : null);
+  }, [alarms, now, onUpcomingAlarm]);
 
   useEffect(() => {
     if (!timerRunning) return;
