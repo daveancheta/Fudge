@@ -54,6 +54,8 @@ export default function Island() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const styleTransitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const expandedRef = useRef(false);
+  const pointerInsideRef = useRef(false);
+  const commandInputFocusedRef = useRef(false);
   const previousIslandStyle = useRef(settings.islandStyle);
   const [styleTransitioning, setStyleTransitioning] = useState(false);
   const chatListRef = useRef<HTMLOListElement>(null);
@@ -188,7 +190,7 @@ export default function Island() {
   const compactSize = compactWindowSize;
   return (
     <main className="flex h-screen w-screen justify-center bg-transparent">
-      <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onMouseEnter={() => { if (!expanded) void expand(); }} onMouseLeave={() => { if (expanded) collapse(); }} onClick={!expanded && !mediaPlayback ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
+      <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onMouseEnter={() => { pointerInsideRef.current = true; if (!expanded) void expand(); }} onMouseLeave={() => { pointerInsideRef.current = false; if (expanded && !commandInputFocusedRef.current) collapse(); }} onClick={!expanded && !mediaPlayback ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
         className={`relative top-0 flex shrink-0 flex-col select-none ${floating ? "overflow-hidden" : "overflow-visible"} border-0 text-white ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""} ${!floating ? "[--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : ""}`}
         style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : mediaPlayback ? 220 : 150, height: expanded ? expandedSize.h : floating ? compactSize.h : mediaPlayback ? CLASSIC_PLAYING_WINDOW.h : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
           backgroundColor: "#050505",
@@ -213,7 +215,7 @@ export default function Island() {
             {thinking && <li role="status" className="max-w-[86%] self-start rounded-2xl rounded-bl-md border border-white/[0.08] bg-[#151515] px-3.5 py-2.5 text-[11px] text-white/50">Working…</li>}
           </ol>
           <form onSubmit={sendMessage} className="shrink-0 border-t border-white/[0.08] px-4 pb-3.5 pt-3"><div className="flex items-center gap-2 rounded-xl border border-white/[0.12] bg-black p-1.5 pl-3.5 focus-within:border-white/40">
-            <Input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} onFocus={() => { if (timer.current) clearTimeout(timer.current); }} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 cursor-text select-text border-0 bg-transparent px-0 text-[11px] text-white placeholder:text-white/30 shadow-none focus-visible:ring-0" />
+            <Input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} onFocus={() => { commandInputFocusedRef.current = true; if (timer.current) clearTimeout(timer.current); }} onBlur={() => { commandInputFocusedRef.current = false; if (!pointerInsideRef.current && expandedRef.current) collapse(); }} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 cursor-text select-text border-0 bg-transparent px-0 text-[11px] text-white placeholder:text-white/30 shadow-none focus-visible:ring-0" />
             <Button type="submit" disabled={!message.trim()} size="icon-sm" aria-label="Run command" className="size-8 rounded-lg bg-white text-black shadow-none hover:bg-white/85 disabled:bg-white/[0.07] disabled:text-white/25"><ArrowUp className="size-4" /></Button>
           </div><p className="mt-2 text-center text-[9px] text-white/25">“open [app name]” · “list apps”</p></form>
         </div> : mediaPlayback ? <p aria-label={`Now playing ${mediaPlayback.title} by ${mediaPlayback.artist} in ${mediaPlayback.appName}`} onClick={() => void expand()} className="island-compact-content flex h-full cursor-pointer items-center gap-2 px-3">
