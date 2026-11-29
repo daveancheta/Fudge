@@ -35,8 +35,14 @@ export function useFudgeSettings() {
   }, []);
 
   const saveSettings = useCallback((next: FudgeSettings) => {
-    setSettings(next);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* Keep in-memory settings usable. */ }
+    const normalized: FudgeSettings = {
+      ...next,
+      islandStyle: next.islandStyle === "floating" ? "floating" : "classic",
+      collapsedContent: normalizeCollapsedContent(next.collapsedContent),
+      musicContent: normalizeMusicContent(next.musicContent),
+    };
+    setSettings(normalized);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized)); } catch { /* Keep in-memory settings usable. */ }
   }, []);
 
   return { settings, saveSettings };

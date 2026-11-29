@@ -8,6 +8,7 @@ import {
   ChartNoAxesCombined,
   Check,
   Clock3,
+  Dumbbell,
   ListChecks,
   Palette,
   Sun,
@@ -20,7 +21,7 @@ import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
 import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type MusicContent } from "@/lib/fudge-settings";
 
-type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance";
+type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym";
 type SectionItem = { id: SectionId; label: string; icon: LucideIcon; description: string };
 
 const sections: { label: string; items: SectionItem[] }[] = [
@@ -42,6 +43,7 @@ const sections: { label: string; items: SectionItem[] }[] = [
   { label: "Keep track", items: [
     { id: "todo", label: "To-do list", icon: ListChecks, description: "Tasks and small wins" },
     { id: "finance", label: "Finance tracker", icon: ChartNoAxesCombined, description: "A clearer view of spending" },
+    { id: "gym", label: "Gym Buddy", icon: Dumbbell, description: "Workouts and fitness tracking" },
   ] },
 ];
 const navigationItems = sections.flatMap((group) => group.items);
@@ -58,7 +60,7 @@ export default function SettingsPage() {
   }, []);
 
   return (
-    <main className="flex h-screen min-h-[560px] overflow-hidden bg-[#101010] text-[#ededed]">
+    <main className="settings-scroll flex h-screen min-h-[560px] overflow-hidden bg-[#101010] text-[#ededed]">
       <aside className="flex w-[232px] shrink-0 flex-col border-r border-white/[0.08] bg-[#151515] px-3 py-5">
         <nav aria-label="Settings sections" className="settings-sidebar-scroll flex-1 space-y-1 overflow-y-auto">
           {navigationItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={activeSection === id ? "page" : undefined} onClick={() => setActiveSection(id)}
@@ -98,7 +100,7 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
     const collapsedContent = selected
       ? collapsedContents.filter((item) => item !== content)
       : [...collapsedContents, content];
-    saveSettings({ ...settings, collapsedContent });
+    saveSettings({ ...settings, collapsedContent: normalizeCollapsedContent(collapsedContent) });
   };
   const toggleMusicContent = (content: MusicContent) => {
     const selected = musicContents.includes(content);
@@ -116,7 +118,7 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/wallpaper.jpg')" }} />
         <div className="absolute inset-0 bg-black/20" />
         <span style={{ width: contentWidth }} className={`relative z-10 flex items-center justify-center bg-[#050505] ${settings.islandStyle === "classic" ? "h-9 rounded-b-[16px] [--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : "mt-7 h-[34px] rounded-full"}`}>
-          <div className="flex items-center justify-center gap-[50px]">{collapsedContents.map((content) => content === "face" ? <PreviewFace key={content} /> : content === "time" ? <time key={content} className="font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}</div>
+          <div className={`flex items-center justify-center ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>{collapsedContents.map((content) => content === "face" ? <PreviewFace key={content} /> : content === "time" ? <time key={content} className="font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}</div>
         </span>
       </div>
       <div className="mt-6">
@@ -211,6 +213,7 @@ function DraftPreview({ id }: { id: SectionId }) {
   if (id === "volume" || id === "brightness") return <div className="w-full max-w-[245px]"><div className="mb-5 flex items-center justify-between"><span className="text-[12px] text-white/60">{id === "volume" ? "Output level" : "Display level"}</span><span className="font-mono text-[12px] text-[#c8c8c8]">{id === "volume" ? "64%" : "78%"}</span></div><div className="relative h-[3px] bg-white/15"><span className="absolute inset-y-0 left-0 w-[64%] bg-[#c8c8c8]" /><span className="absolute -top-[5px] left-[64%] size-[13px] rounded-full border-2 border-[#c8c8c8] bg-[#151515]" /></div><div className="mt-6 flex items-center justify-between text-[10px] text-white/32"><span>{id === "volume" ? "QUIET" : "DIM"}</span><span>{id === "volume" ? "CLEAR" : "BRIGHT"}</span></div></div>;
   if (id === "calculator") return <div className="w-full max-w-[230px]"><p className="mb-3 border-b border-white/10 pb-3 text-right font-mono text-[28px] font-light">1,248<span className="text-white/30">.00</span></p><div className="grid grid-cols-4 gap-2">{["AC", "Â±", "%", "Ã·", "7", "8", "9", "Ã—", "4", "5", "6", "âˆ’", "1", "2", "3", "+", "âŒ«", "0", ".", "="].map((key, i) => <span key={key} className={`grid h-8 place-items-center text-[11px] ${[3, 7, 11, 15, 19].includes(i) ? "bg-[#c8c8c8]/15 text-[#f0f0f0]" : "bg-white/[0.045] text-white/65"}`}>{key}</span>)}</div></div>;
   if (id === "todo") return <div className="w-full max-w-[255px]"><p className="mb-5 text-[18px] font-light">A clear little list</p><div className="space-y-4">{[["Review the week", true], ["Send that note", false], ["Take a proper break", false], ["Pick up groceries", false]].map(([label, done]) => <div key={String(label)} className="flex items-center gap-3"><span className={`grid size-4 place-items-center border ${done ? "border-[#c8c8c8] bg-[#c8c8c8] text-[#171916]" : "border-white/25"}`}>{done ? "âœ“" : ""}</span><span className={`text-[12px] ${done ? "text-white/35 line-through" : "text-white/75"}`}>{label}</span></div>)}</div></div>;
+  if (id === "gym") return <div className="w-full max-w-[265px]"><div className="flex items-end justify-between"><div><p className="text-[10px] tracking-[0.12em] text-white/38">TODAY'S TRAINING</p><p className="mt-2 text-[24px] font-light">Upper body</p></div><span className="mb-1 font-mono text-[12px] text-[#c8c8c8]">45 min</span></div><div className="mt-6 space-y-3">{[["Bench press", "3 x 8"], ["Pull-ups", "3 x 10"], ["Shoulder press", "3 x 12"]].map(([exercise, sets]) => <div key={exercise} className="flex items-center justify-between border-b border-white/[0.08] pb-3"><span className="text-[12px] text-white/70">{exercise}</span><span className="font-mono text-[10px] text-white/38">{sets}</span></div>)}</div></div>;
   return <div className="w-full max-w-[265px]"><div className="flex items-end justify-between"><div><p className="text-[10px] tracking-[0.12em] text-white/38">THIS MONTH</p><p className="mt-2 font-mono text-[30px] font-light">$2,480</p></div><span className="mb-2 text-[10px] text-[#c8c8c8]">âˆ’8% spend</span></div><div className="mt-6 flex h-[92px] items-end gap-2 border-b border-white/10">{[34, 49, 38, 62, 46, 78, 57, 88, 52, 68, 42, 59].map((height, i) => <span key={i} className={`flex-1 ${i === 7 ? "bg-[#c8c8c8]" : "bg-[#c8c8c8]/30"}`} style={{ height: `${height}%` }} />)}</div><div className="mt-3 flex justify-between text-[9px] tracking-[0.1em] text-white/30"><span>WEEK 1</span><span>WEEK 4</span></div></div>;
 }
 

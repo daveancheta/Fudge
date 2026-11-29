@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, primaryMonitor } from "@tauri-apps/api/window";
-import { ArrowUp, BatteryMedium, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, ListChecks, MessageSquareText, Pause, Play, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2, type LucideIcon } from "lucide-react";
+import { ArrowUp, BatteryMedium, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
@@ -18,7 +18,7 @@ const EXPANDED = { w: 560, h: 360 };
 const EXPANDED_WINDOW = { w: 648, h: 360 };
 const FLOATING_TOP_GAP = 5;
 const SCREEN_GAP = 8;
-type IslandToolId = "chat" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance";
+type IslandToolId = "chat" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym";
 const ISLAND_TOOLS: { id: IslandToolId; label: string; icon: LucideIcon }[] = [
   { id: "chat", label: "Chat", icon: MessageSquareText },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
@@ -31,6 +31,7 @@ const ISLAND_TOOLS: { id: IslandToolId; label: string; icon: LucideIcon }[] = [
   { id: "calculator", label: "Calculator", icon: Calculator },
   { id: "todo", label: "To-do list", icon: ListChecks },
   { id: "finance", label: "Finance", icon: ChartNoAxesCombined },
+  { id: "gym", label: "Gym Buddy", icon: Dumbbell },
 ];
 const TOOL_PAGES = ISLAND_TOOLS.filter((tool) => tool.id !== "chat" && tool.id !== "volume" && tool.id !== "brightness");
 type InstalledApp = { id: string; name: string };
@@ -373,7 +374,7 @@ export default function Island() {
           </nav>
         </div> : mediaPlayback ? <p aria-label={`Now playing ${mediaPlayback.title} by ${mediaPlayback.artist} in ${mediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
           {musicContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : content === "battery" ? <span key={content} className="flex shrink-0 items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span> : content === "track" ? <span key={content} className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate text-[10px] font-medium text-white/85">{mediaPlayback.title}</span><span className="truncate text-[9px] text-white/45">{mediaPlayback.artist}</span></span> : content === "artwork" ? <span key={content} className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={mediaPlayback.artwork ? { backgroundImage: `url(${mediaPlayback.artwork})` } : undefined} /> : <span key={content} aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${mediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>)}
-        </p> : <div className="island-compact-content flex h-full w-full items-center justify-center gap-[50px] px-2.5">
+        </p> : <div className={`island-compact-content flex h-full w-full items-center justify-center px-2.5 ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>
           {collapsedContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}
         </div>}
         {accessoriesMounted && <aside aria-label="Screen brightness" aria-hidden={!accessoriesVisible} onTransitionEnd={(event) => finishAccessoryTransition(event, "brightness")} className="absolute left-[-44px] top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3" style={{ transform: `translate(${accessoriesVisible ? "0" : "24px"}, -50%)`, opacity: accessoriesVisible ? 1 : 0, pointerEvents: accessoriesVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
@@ -404,6 +405,7 @@ function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercent
   }
   if (id === "calculator") return <div className="flex w-full items-center justify-between px-3"><p className="text-[11px] text-white/40">Calculator preview</p><p className="font-mono text-[26px] font-light">1,248<span className="text-white/35">.00</span></p></div>;
   if (id === "todo") return <div className="flex w-full items-center justify-between px-3"><div><p className="mb-2 text-[13px]">A short list</p><p className="text-[10px] text-white/65">□ Review the week <span className="mx-2 text-white/20">·</span> □ Take a break</p></div><span className="text-[10px] text-white/35">Draft</span></div>;
+  if (id === "gym") return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[13px]">Gym Buddy</p><p className="mt-1 text-[10px] text-white/40">Today: 3 workouts planned</p></div><span className="text-[10px] text-white/35">Draft</span></div>;
   return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[13px]">Finance tracker</p><p className="mt-1 text-[10px] text-white/40">A simple monthly overview</p></div><p className="font-mono text-[24px] font-light">$2,480<span className="ml-2 text-[10px] text-white/35">sample</span></p></div>;
 }
 
