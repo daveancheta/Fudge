@@ -72,6 +72,7 @@ export default function Island() {
   const [volume, setVolume] = useState(50);
   const [brightness, setBrightness] = useState(50);
   const [brightnessAvailable, setBrightnessAvailable] = useState(false);
+  const [batteryPercentage, setBatteryPercentage] = useState<number | null>(null);
   const [activeTool, setActiveTool] = useState<IslandToolId>("chat");
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [thinking, setThinking] = useState(false);
@@ -99,6 +100,18 @@ export default function Island() {
   useEffect(() => {
     const interval = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    let disposed = false;
+    const refreshBattery = () => {
+      invoke<number | null>("get_battery_percentage")
+        .then((percentage) => { if (!disposed) setBatteryPercentage(percentage); })
+        .catch(() => { if (!disposed) setBatteryPercentage(null); });
+    };
+    refreshBattery();
+    const interval = setInterval(refreshBattery, 30_000);
+    return () => { disposed = true; clearInterval(interval); };
   }, []);
 
   const reply = useCallback((text: string) => {
@@ -358,7 +371,7 @@ export default function Island() {
             if (startX === null || endX === undefined || Math.abs(startX - endX) < 40) return;
             stepTool(startX > endX ? 1 : -1);
           }}>
-            <IslandToolPreview id={activeTool} currentTime={currentTime} volume={volume} brightness={brightness} />
+            <IslandToolPreview id={activeTool} currentTime={currentTime} volume={volume} brightness={brightness} batteryPercentage={batteryPercentage} />
           </div>}
           <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center gap-[7px] border-t border-white/[0.08]">
             {TOOL_PAGES.map(({ id, label }) => <button key={id} type="button" aria-label={label} aria-current={activeTool === id ? "page" : undefined} title={label} onClick={() => setActiveTool(id)} className={`h-[5px] rounded-full transition-[width,background-color] duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${activeTool === id ? "w-[18px] bg-white" : "w-[5px] bg-white/30 hover:bg-white/65"}`} />)}
@@ -387,12 +400,12 @@ export default function Island() {
   );
 }
 
-function IslandToolPreview({ id, currentTime, volume, brightness }: { id: IslandToolId; currentTime: Date; volume: number; brightness: number }) {
+function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercentage }: { id: IslandToolId; currentTime: Date; volume: number; brightness: number; batteryPercentage: number | null }) {
   if (id === "calendar") return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[18px] font-light">Today</p><p className="mt-1 text-[10px] text-white/40">{currentTime.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p></div><div className="border-l border-white/10 pl-5 text-[11px]"><span className="font-mono text-white/45">10:30</span><span className="ml-3 text-white/75">Plan your day</span></div><span className="text-[10px] text-white/30">Draft</span></div>;
   if (id === "pomodoro") return <div className="flex w-full items-center justify-between px-3"><div><p className="font-mono text-[30px] font-light tabular-nums">25:00</p><p className="mt-1 text-[10px] text-white/40">Focus session · ready when you are</p></div><div className="h-1 w-36 bg-white/10"><div className="h-full w-1/3 bg-white/65" /></div></div>;
   if (id === "clock") return <div className="flex w-full items-end justify-between px-3"><p className="font-mono text-[38px] font-light tabular-nums tracking-tight">{formatClockTime(currentTime)}</p><p className="pb-1 text-[10px] text-white/40">Local time</p></div>;
   if (id === "meeting") return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[15px] font-light">Meeting view</p><p className="mt-1 text-[10px] text-white/40">Connect a calendar to see what’s next.</p></div><span className="text-[10px] text-white/35">Draft</span></div>;
-  if (id === "battery") return <div className="w-full px-3"><div className="flex items-end justify-between"><p className="font-mono text-[28px] font-light">82%</p><p className="text-[10px] text-white/40">Battery preview</p></div><div className="mt-2 h-1 bg-white/10"><div className="h-full w-[82%] bg-white/65" /></div></div>;
+  if (id === "battery") return <div className="w-full px-3"><div className="flex items-end justify-between"><p className="font-mono text-[28px] font-light tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</p><p className="text-[10px] text-white/40">{batteryPercentage === null ? "Battery unavailable" : "Device battery"}</p></div><div className="mt-2 h-1 bg-white/10"><div className="h-full bg-white/65 transition-[width] duration-500" style={{ width: `${batteryPercentage ?? 0}%` }} /></div></div>;
   if (id === "volume" || id === "brightness") {
     const value = id === "volume" ? volume : brightness;
     return <div className="w-full px-3"><div className="flex items-end justify-between"><p className="text-[13px]">{id === "volume" ? "System volume" : "Screen brightness"}</p><p className="font-mono text-[12px] text-white/70">{value}%</p></div><div className="mt-3 h-1 bg-white/10"><div className="h-full bg-white/65" style={{ width: `${value}%` }} /></div></div>;

@@ -298,6 +298,25 @@ fn get_system_volume() -> Result<f32, String> {
 }
 
 #[tauri::command]
+fn get_battery_percentage() -> Result<Option<u8>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+
+        let mut status = SYSTEM_POWER_STATUS::default();
+        unsafe { GetSystemPowerStatus(&mut status) }
+            .map_err(|error| format!("Could not read battery status: {error}"))?;
+        if status.BatteryFlag == 128 || status.BatteryLifePercent > 100 {
+            return Ok(None);
+        }
+        return Ok(Some(status.BatteryLifePercent));
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    Ok(None)
+}
+
+#[tauri::command]
 fn get_system_brightness() -> Result<u8, String> {
     #[cfg(target_os = "windows")]
     {
@@ -583,6 +602,7 @@ pub fn run() {
             control_media_session,
             adjust_system_volume,
             get_system_volume,
+            get_battery_percentage,
             get_system_brightness,
             set_system_brightness,
             set_island_bounds,
