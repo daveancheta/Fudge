@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type Ref } from "react";
 import { ArrowUp, AudioLines, BatteryFull, Pause, Play, Search, SkipBack, SkipForward, Volume2, Wifi } from "lucide-react";
 
 type ChatLine = { from: "user" | "assistant"; text: string };
-export default function AppPreview() {
+export default function AppPreview({ sectionRef }: { sectionRef?: Ref<HTMLElement> }) {
   const [expanded, setExpanded] = useState(false);
   const [islandStyle, setIslandStyle] = useState<"classic" | "floating">("classic");
   const [playing, setPlaying] = useState(false);
@@ -29,7 +29,7 @@ export default function AppPreview() {
   }
 
   return (
-    <section aria-labelledby="preview-title" className="mx-auto w-full max-w-6xl px-5 pb-16 sm:px-9 sm:pb-24">
+    <section ref={sectionRef} aria-labelledby="preview-title" className="home-scroll-target mx-auto w-full max-w-6xl scroll-mt-20 px-5 pb-16 sm:px-9 sm:pb-24">
       <audio ref={audioRef} src="/What%20If%20I%20Call%20(Merry%20Christmas,%20i%20miss%20you)%20-%20Alex%20Crichton.mp3" preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
       <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>

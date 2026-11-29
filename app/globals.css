@@ -336,7 +336,12 @@ body {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  scroll-padding-top: 5rem;
   scroll-behavior: smooth;
+}
+
+.home-scroll-target {
+  scroll-margin-top: 10rem;
 }
 
 .preview-classic-flare::before,
