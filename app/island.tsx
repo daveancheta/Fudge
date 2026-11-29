@@ -378,7 +378,7 @@ export default function Island() {
           <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center gap-[7px] border-t border-white/[0.08]">
             {TOOL_PAGES.map(({ id, label }) => <button key={id} type="button" aria-label={label} aria-current={activeTool === id ? "page" : undefined} title={label} onClick={() => setActiveTool(id)} className={`h-[5px] rounded-full transition-[width,background-color] duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${activeTool === id ? "w-[18px] bg-white" : "w-[5px] bg-white/30 hover:bg-white/65"}`} />)}
           </nav>
-        </div> : showPomodoroInCollapsed ? <div aria-label={`${ISLAND_POMODORO_LABELS[pomodoroTimer.phase]} ${formatPomodoroTime(pomodoroTimer.remaining)}`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><Timer aria-hidden="true" className="size-3.5 text-white/45" /><span className="font-mono text-[14px] font-medium tabular-nums text-white/90">{formatPomodoroTime(pomodoroTimer.remaining)}</span><span className="text-[9px] text-white/40">{ISLAND_POMODORO_LABELS[pomodoroTimer.phase]}</span></div> : supportedMediaPlayback ? <p aria-label={`Now playing ${supportedMediaPlayback.title} by ${supportedMediaPlayback.artist} in ${supportedMediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
+        </div> : showPomodoroInCollapsed ? <div aria-label={pomodoroTimer.countdown !== null ? `Pomodoro starts in ${pomodoroTimer.countdown} seconds` : `${ISLAND_POMODORO_LABELS[pomodoroTimer.phase]} ${formatPomodoroTime(pomodoroTimer.remaining)}`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><Timer aria-hidden="true" className="size-3.5 text-white/45" /><span className="font-mono text-[14px] font-medium tabular-nums text-white/90">{pomodoroTimer.countdown !== null ? `0:0${pomodoroTimer.countdown}` : formatPomodoroTime(pomodoroTimer.remaining)}</span><span className="text-[9px] text-white/40">{pomodoroTimer.countdown !== null ? "Starting" : ISLAND_POMODORO_LABELS[pomodoroTimer.phase]}</span></div> : supportedMediaPlayback ? <p aria-label={`Now playing ${supportedMediaPlayback.title} by ${supportedMediaPlayback.artist} in ${supportedMediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
           {musicContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : content === "battery" ? <span key={content} className="flex shrink-0 items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span> : content === "track" ? <span key={content} className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate text-[10px] font-medium text-white/85">{supportedMediaPlayback.title}</span><span className="truncate text-[9px] text-white/45">{supportedMediaPlayback.artist}</span></span> : content === "artwork" ? <span key={content} className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={supportedMediaPlayback.artwork ? { backgroundImage: `url(${supportedMediaPlayback.artwork})` } : undefined} /> : <span key={content} aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${supportedMediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>)}
         </p> : <div className={`island-compact-content flex h-full w-full items-center justify-center px-2.5 ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>
           {collapsedContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}
@@ -418,6 +418,7 @@ function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercent
 type IslandPomodoroPhase = "focus" | "short-break" | "long-break";
 const ISLAND_POMODORO_DURATIONS: Record<IslandPomodoroPhase, number> = { focus: 25 * 60, "short-break": 5 * 60, "long-break": 15 * 60 };
 const ISLAND_POMODORO_LABELS: Record<IslandPomodoroPhase, string> = { focus: "Focus session", "short-break": "Short break", "long-break": "Long break" };
+const POMODORO_COUNTDOWN_SOUND = "/u_lfmkadc0ha-timer_countdown-345137.mp3";
 
 function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: ReturnType<typeof useFudgeSettings>["settings"]["pomodoroAlarmSound"]) {
   const [phase, setPhase] = useState<IslandPomodoroPhase>("focus");
@@ -425,7 +426,22 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: Retu
   const [completedFocus, setCompletedFocus] = useState(0);
   const [running, setRunning] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
   const alarmRef = useRef<HTMLAudioElement | null>(null);
+  const countdownAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    if (countdown === null) return;
+    const timeout = window.setTimeout(() => {
+      if (countdown === 1) {
+        setCountdown(null);
+        setRunning(true);
+      } else {
+        setCountdown(countdown - 1);
+      }
+    }, 1000);
+    return () => window.clearTimeout(timeout);
+  }, [countdown]);
 
   useEffect(() => {
     if (!running) return;
@@ -452,9 +468,28 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: Retu
     }
   }, [alarmSound, completedFocus, phase, remaining, running, sessionsUntilLongBreak]);
 
-  const startPause = () => { setHasStarted(true); setRunning((value) => !value); };
-  const reset = () => { setRunning(false); setHasStarted(false); setPhase("focus"); setRemaining(ISLAND_POMODORO_DURATIONS.focus); setCompletedFocus(0); };
-  return { phase, remaining, completedFocus, running, hasStarted, startPause, reset };
+  const startPause = () => {
+    if (running) { setRunning(false); return; }
+    if (countdown !== null) {
+      setCountdown(null);
+      setHasStarted(false);
+      countdownAudioRef.current?.pause();
+      if (countdownAudioRef.current) countdownAudioRef.current.currentTime = 0;
+      return;
+    }
+    setHasStarted(true);
+    setCountdown(3);
+    const audio = countdownAudioRef.current ?? new Audio(POMODORO_COUNTDOWN_SOUND);
+    countdownAudioRef.current = audio;
+    audio.currentTime = 0;
+    void audio.play().catch(() => {});
+  };
+  const reset = () => {
+    setRunning(false); setCountdown(null); setHasStarted(false); setPhase("focus"); setRemaining(ISLAND_POMODORO_DURATIONS.focus); setCompletedFocus(0);
+    countdownAudioRef.current?.pause();
+    if (countdownAudioRef.current) countdownAudioRef.current.currentTime = 0;
+  };
+  return { phase, remaining, completedFocus, running, hasStarted, countdown, startPause, reset };
 }
 
 function formatPomodoroTime(remaining: number) {
@@ -462,7 +497,7 @@ function formatPomodoroTime(remaining: number) {
 }
 
 function PomodoroIslandTool({ sessionsUntilLongBreak, timer }: { sessionsUntilLongBreak: number; timer: ReturnType<typeof useIslandPomodoroTimer> }) {
-  const { phase, remaining, completedFocus, running, startPause, reset } = timer;
+  const { phase, remaining, completedFocus, running, countdown, startPause, reset } = timer;
   const progress = ((ISLAND_POMODORO_DURATIONS[phase] - remaining) / ISLAND_POMODORO_DURATIONS[phase]) * 100;
   const cycleProgress = phase === "long-break" ? sessionsUntilLongBreak : completedFocus % sessionsUntilLongBreak;
   const minutes = Math.floor(remaining / 60).toString().padStart(2, "0");
@@ -471,12 +506,12 @@ function PomodoroIslandTool({ sessionsUntilLongBreak, timer }: { sessionsUntilLo
   return <div className="w-full max-w-[390px] px-2">
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0">
-        <p className="text-[9px] tracking-[0.16em] text-white/45">{ISLAND_POMODORO_LABELS[phase].toUpperCase()}</p>
-        <p className="mt-1 font-mono text-[34px] font-light leading-none tabular-nums">{minutes}:{seconds}</p>
+        <p className="text-[9px] tracking-[0.16em] text-white/45">{countdown !== null ? "GET READY" : ISLAND_POMODORO_LABELS[phase].toUpperCase()}</p>
+        <p className="mt-1 font-mono text-[34px] font-light leading-none tabular-nums">{countdown !== null ? `0:0${countdown}` : `${minutes}:${seconds}`}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         <Button type="button" size="sm" onClick={startPause} className="h-8 min-w-[88px] gap-1.5 rounded-lg bg-white px-3 text-[10px] text-black shadow-none hover:bg-white/85">
-          {running ? <><Pause aria-hidden="true" className="size-3" />Pause</> : <><Play aria-hidden="true" className="size-3" />{remaining === ISLAND_POMODORO_DURATIONS[phase] ? "Start" : "Resume"}</>}
+          {countdown !== null ? "Cancel" : running ? <><Pause aria-hidden="true" className="size-3" />Pause</> : <><Play aria-hidden="true" className="size-3" />{remaining === ISLAND_POMODORO_DURATIONS[phase] ? "Start" : "Resume"}</>}
         </Button>
         <Button type="button" variant="ghost" size="icon-sm" aria-label="Reset Pomodoro timer" title="Reset" onClick={reset} className="size-8 rounded-lg text-white/65 hover:bg-white/10 hover:text-white"><RotateCcw aria-hidden="true" className="size-3.5" /></Button>
       </div>
