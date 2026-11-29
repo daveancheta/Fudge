@@ -340,6 +340,9 @@ Write-Output ("Close request sent to {{0}}." -f ($closed -join ', '))
             .output()
             .map_err(|error| format!("Could not request {} to close: {error}", app.name))?;
         if !output.status.success() {
+            if output.status.code() == Some(2) {
+                return Ok(format!("{} is already closed.", app.name));
+            }
             let detail = String::from_utf8_lossy(&output.stderr).trim().to_owned();
             return Err(if detail.is_empty() {
                 format!("I couldn't find {} running with an open window.", app.name)

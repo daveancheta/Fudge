@@ -166,10 +166,15 @@ export default function Island() {
       const matches = installedApps.filter((app) => normalize(app.name).includes(normalize(name)));
       if (matches.length !== 1) {
         reply(matches.length ? `Several apps match: ${matches.slice(0, 5).map((app) => app.name).join(", ")}.` : `I couldn’t find an installed app named “${name}”.`);
-      } else {
-        reply(`${action === "open" ? "Opening" : "Closing"} ${matches[0].name}…`);
-        try { await invoke(action === "open" ? "launch_installed_app" : "close_installed_app", { appId: matches[0].id }); }
+      } else if (action === "open") {
+        reply(`Opening ${matches[0].name}…`);
+        try { await invoke("launch_installed_app", { appId: matches[0].id }); }
         catch (error) { reply(String(error)); }
+      } else {
+        try {
+          const result = await invoke<string>("close_installed_app", { appId: matches[0].id });
+          reply(result);
+        } catch (error) { reply(String(error)); }
       }
       return;
     }
