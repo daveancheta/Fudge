@@ -1,9 +1,16 @@
 ﻿"use client";
 
+import { useEffect, useState } from "react";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
 
 export default function SettingsPage() {
   const { settings, saveSettings } = useFudgeSettings();
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+
+  useEffect(() => {
+    const interval = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <main className="h-screen overflow-y-auto bg-[#0b0b0c] px-8 py-7 text-white">
@@ -23,11 +30,15 @@ export default function SettingsPage() {
               </button>
             ))}
           </div>
-          <div aria-hidden="true" className="mt-3 flex h-20 items-start justify-center rounded-xl border border-white/[0.06] bg-[#0b0b0c]">
-            {settings.islandStyle === "classic" ? <span className="relative top-0 flex h-9 w-[150px] items-center justify-center rounded-b-[16px] bg-[#050505] [--f:24px] before:content-[''] before:absolute before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]">
-              <span className="flex flex-col items-center gap-[3px]"><span className="flex items-center gap-[9px]"><span className="size-[3px] rounded-full bg-white/90" /><span className="size-[3px] rounded-full bg-white/90" /></span><span className="flex h-[9px] items-center gap-[2px]">{[3, 5, 8, 6, 4].map((height) => <span key={height} className="music-bar-still w-[2px] rounded-full bg-white/85" style={{ height }} />)}</span></span>
-            </span> : <span className="relative mt-[5px] flex h-[34px] w-44 items-center justify-center rounded-full bg-[#050505] shadow-[0_8px_22px_rgba(0,0,0,.35)]">
-              <span className="flex flex-col items-center gap-[3px]"><span className="flex items-center gap-[9px]"><span className="size-[3px] rounded-full bg-white/90" /><span className="size-[3px] rounded-full bg-white/90" /></span><span className="flex h-[9px] items-center gap-[2px]">{[3, 5, 8, 6, 4].map((height) => <span key={height} className="music-bar-still w-[2px] rounded-full bg-white/85" style={{ height }} />)}</span></span>
+          <div aria-hidden="true" className="mt-3 flex h-20 items-start justify-center overflow-visible rounded-xl border border-white/[0.06] bg-[#0b0b0c]">
+            {settings.islandStyle === "classic" ? <span className="relative top-0 flex h-10 w-[220px] items-center gap-2 rounded-b-[16px] bg-[#050505] px-3 [--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]">
+              <PreviewWave color={settings.waveColor} animate={settings.animateWave} />
+              <time className="flex-1 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time>
+              <span className="size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={{ backgroundImage: "url('/alex_crichton.jpg')" }} />
+            </span> : <span className="relative mt-[5px] flex h-10 w-[220px] items-center gap-2 rounded-full bg-[#050505] px-3 shadow-[0_8px_22px_rgba(0,0,0,.35)]">
+              <PreviewWave color={settings.waveColor} animate={settings.animateWave} />
+              <time className="flex-1 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time>
+              <span className="size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={{ backgroundImage: "url('/alex_crichton.jpg')" }} />
             </span>}
           </div>
         </div>
@@ -60,3 +71,9 @@ export default function SettingsPage() {
     </main>
   );
 }
+
+function PreviewWave({ color, animate }: { color: string; animate: boolean }) {
+  return <span className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${animate ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: color, animationDelay: `${index * 90}ms` }} />)}</span>;
+}
+
+function formatClockTime(date: Date) { return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }

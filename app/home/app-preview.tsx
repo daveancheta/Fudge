@@ -22,7 +22,7 @@ export default function AppPreview() {
     event.preventDefault();
     const text = message.trim();
     if (!text) return;
-    const localReply = /focus/i.test(text) ? "Focus timer started. It runs locally on this device." : "This preview simulates local shortcuts and the focus timer.";
+    const localReply = "This preview simulates local app shortcuts and media controls.";
     setMessages((current) => [...current, { from: "user", text }, { from: "assistant", text: localReply }]);
     setMessage("");
   }
@@ -67,7 +67,6 @@ export default function AppPreview() {
                       <div className="flex items-center gap-3">
                         <img src="/icon.svg" alt="" width="32" height="32" className="size-8 rounded-[9px]" />
                         <span className="flex flex-col gap-0.5"><span className="text-[11px] font-semibold tracking-[.01em] text-white/90">Fudge</span></span>
-                        <span className="flex items-center gap-1.5 rounded-full border border-[#d99476]/25 bg-[#d99476]/10 px-2 py-1 font-mono text-[9px] tabular-nums text-white/85"><span className="size-1.5 rounded-full bg-[#d99476]" /><span className="font-sans text-[8px] font-semibold tracking-wide text-[#e3a58a]">FOCUS</span>24:18</span>
                       </div>
                     </header>
 
@@ -83,7 +82,7 @@ export default function AppPreview() {
                     </div>
 
                     <ol aria-live="polite" className="scrollable-div flex min-h-0 flex-1 list-none flex-col gap-3 overflow-y-auto px-4 py-3 text-xs sm:px-5">
-                      <li className="flex max-w-[92%] items-end self-start"><div className="rounded-2xl rounded-bl-md border border-white/[.08] bg-white/[.035] px-3.5 py-3 text-[11px] leading-[1.65] text-white/55"><p className="mb-1.5 text-[15px] font-medium tracking-[-.03em] text-white/90">Your offline companion</p>Start a local focus timer or use a shortcut like <span className="rounded-md bg-white/[.08] px-1 py-0.5 font-medium text-white/85">“open Chrome”</span>.</div></li>
+                      <li className="flex max-w-[92%] items-end self-start"><div className="rounded-2xl rounded-bl-md border border-white/[.08] bg-white/[.035] px-3.5 py-3 text-[11px] leading-[1.65] text-white/55"><p className="mb-1.5 text-[15px] font-medium tracking-[-.03em] text-white/90">Your offline companion</p>Use a shortcut like <span className="rounded-md bg-white/[.08] px-1 py-0.5 font-medium text-white/85">“open Chrome”</span> to launch an app.</div></li>
                       {messages.map((item, index) => <li key={`${index}-${item.text}`} className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 text-[11px] leading-[1.6] ${item.from === "user" ? "self-end rounded-br-md bg-[#d99476] text-[#211e1a]" : "self-start rounded-bl-md border border-white/[.08] bg-white/[.045] text-white/75"}`}>{item.text}</li>)}
                     </ol>
 
@@ -92,7 +91,7 @@ export default function AppPreview() {
                         <input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 bg-transparent text-[11px] text-white outline-none placeholder:text-white/30" />
                         <button type="submit" disabled={!message.trim()} aria-label="Send message" className="grid size-8 place-items-center rounded-lg bg-[#d99476] text-[#211e1a] transition hover:bg-[#e3a58a] disabled:bg-white/[.07] disabled:text-white/25"><ArrowUp aria-hidden="true" className="size-4" /></button>
                       </div>
-                      <p className="mt-2 text-center text-[9px] text-white/25">Try “start focus mode” · “open [app name]”</p>
+                      <p className="mt-2 text-center text-[9px] text-white/25">Try “open [app name]” · “list apps”</p>
                     </form>
 
                     <button type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={() => setExpanded(false)} className="absolute right-2 top-2 z-20 grid size-6 place-items-center rounded-full transition hover:bg-white/[.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60"><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>

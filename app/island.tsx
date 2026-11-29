@@ -51,8 +51,6 @@ export default function Island() {
   const [mediaPlayback, setMediaPlayback] = useState<MediaPlayback | null>(null);
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [thinking, setThinking] = useState(false);
-  const [focusStartedAt, setFocusStartedAt] = useState<number | null>(null);
-  const [focusElapsedSeconds, setFocusElapsedSeconds] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const styleTransitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const expandedRef = useRef(false);
@@ -119,14 +117,6 @@ export default function Island() {
   }, [expanded, messages, thinking]);
 
   useEffect(() => {
-    if (focusStartedAt === null) { setFocusElapsedSeconds(0); return; }
-    const update = () => setFocusElapsedSeconds(Math.floor((Date.now() - focusStartedAt) / 1000));
-    update();
-    const interval = setInterval(update, 1000);
-    return () => clearInterval(interval);
-  }, [focusStartedAt]);
-
-  useEffect(() => {
     const size = expandedRef.current ? expandedWindowSize : compactWindowSize;
     void placeWindow(size.w, size.h, settings.islandStyle);
   }, [compactWindowSize.w, compactWindowSize.h, expandedWindowSize.w, expandedWindowSize.h, settings.islandStyle]);
@@ -156,17 +146,6 @@ export default function Island() {
 
   const executeCommand = async (text: string) => {
     const value = text.trim();
-    if (/^(?:please\s+)?(?:start|activate|enable|turn on)\s+(?:the\s+)?focus(?:\s+mode)?(?:\s+(?:for|on)\s+.+?)?[.!?]*$/i.test(value)
-      || /^focus mode(?:\s+(?:for|on)\s+.+?)?[.!?]*$/i.test(value)) {
-      if (focusStartedAt !== null) reply("Focus timer is already running. Say ‘stop focus mode’ to end it.");
-      else { setFocusStartedAt(Date.now()); reply("Focus timer started. Say ‘stop focus mode’ when you’re done."); }
-      return;
-    }
-    if (/^(?:please\s+)?(?:stop|end|disable|turn off)\s+(?:the\s+)?focus(?:\s+mode)?[.!?]*$/i.test(value)) {
-      setFocusStartedAt(null);
-      reply("Focus timer stopped.");
-      return;
-    }
     if (/^(?:please\s+)?(?:open|show|launch)\s+fudge\s+settings[.!?]*$/i.test(value)) {
       try { await invoke("open_settings"); reply("Opening Fudge settings."); }
       catch (error) { reply(String(error)); }
@@ -192,7 +171,7 @@ export default function Island() {
       }
       return;
     }
-    reply("I work offline. I can start or stop a focus timer, list installed apps, open or close an app, open settings, and control the music shown above.");
+    reply("I work offline. I can list installed apps, open or close an app, open settings, and control the music shown above.");
   };
 
   const sendMessage = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -220,7 +199,6 @@ export default function Island() {
         {expanded ? <div className="island-expanded-content flex h-full w-full flex-col">
           <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-3.5">
             <div className="flex items-center gap-3"><img src="/icon.svg" alt="" width="32" height="32" className="size-8 rounded-[9px]" /><span className="text-[11px] font-semibold text-white/90">Fudge</span>
-              {focusStartedAt !== null && <span aria-label={`Focus time ${formatFocusTime(focusElapsedSeconds)}`} className="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-2 py-1 font-mono text-[10px] tabular-nums text-white/85"><span className="size-1.5 rounded-full bg-white" /><span className="font-sans text-[9px] font-semibold tracking-wide text-white/70">FOCUS</span>{formatFocusTime(focusElapsedSeconds)}</span>}
             </div>
           </header>
           {mediaPlayback && <div className="mx-3 mt-2 flex min-w-0 items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.04] px-2 py-1.5">
@@ -230,14 +208,14 @@ export default function Island() {
             <span aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px] px-1">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${mediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms`, animationDuration: `${560 + (index % 3) * 130}ms` }} />)}</span>
           </div>}
           <ol ref={chatListRef} aria-live="polite" className="scrollable-div flex min-h-0 flex-1 list-none flex-col gap-3 overflow-y-auto px-5 py-4 text-xs">
-            <li className="flex max-w-[92%] items-end self-start"><div className="rounded-2xl rounded-bl-md border border-white/[0.08] bg-[#151515] px-3.5 py-3 text-[11px] leading-[1.65] text-white/70"><p className="mb-1.5 text-[15px] font-medium text-white/90">Your offline companion</p>Start a focus timer or use local shortcuts such as <span className="text-white/90">“open Notepad”</span>. No account, AI service, or cloud connection is used.</div></li>
+            <li className="flex max-w-[92%] items-end self-start"><div className="rounded-2xl rounded-bl-md border border-white/[0.08] bg-[#151515] px-3.5 py-3 text-[11px] leading-[1.65] text-white/70"><p className="mb-1.5 text-[15px] font-medium text-white/90">Your offline companion</p>Use local shortcuts such as <span className="text-white/90">“open Notepad”</span>. No account, AI service, or cloud connection is used.</div></li>
             {messages.map((item, index) => <li key={`${index}-${item.text}`} className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 text-[11px] leading-[1.6] ${item.from === "user" ? "self-end rounded-br-md bg-white text-black" : "self-start rounded-bl-md border border-white/[0.08] bg-[#151515] text-white/85"}`}>{item.text}</li>)}
             {thinking && <li role="status" className="max-w-[86%] self-start rounded-2xl rounded-bl-md border border-white/[0.08] bg-[#151515] px-3.5 py-2.5 text-[11px] text-white/50">Working…</li>}
           </ol>
           <form onSubmit={sendMessage} className="shrink-0 border-t border-white/[0.08] px-4 pb-3.5 pt-3"><div className="flex items-center gap-2 rounded-xl border border-white/[0.12] bg-black p-1.5 pl-3.5 focus-within:border-white/40">
             <Input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} onFocus={() => { if (timer.current) clearTimeout(timer.current); }} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 cursor-text select-text border-0 bg-transparent px-0 text-[11px] text-white placeholder:text-white/30 shadow-none focus-visible:ring-0" />
             <Button type="submit" disabled={!message.trim()} size="icon-sm" aria-label="Run command" className="size-8 rounded-lg bg-white text-black shadow-none hover:bg-white/85 disabled:bg-white/[0.07] disabled:text-white/25"><ArrowUp className="size-4" /></Button>
-          </div><p className="mt-2 text-center text-[9px] text-white/25">“start focus mode” · “open [app name]” · “list apps”</p></form>
+          </div><p className="mt-2 text-center text-[9px] text-white/25">“open [app name]” · “list apps”</p></form>
         </div> : mediaPlayback ? <p aria-label={`Now playing ${mediaPlayback.title} by ${mediaPlayback.artist} in ${mediaPlayback.appName}`} onClick={() => void expand()} className="island-compact-content flex h-full cursor-pointer items-center gap-2 px-3">
           <span aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${mediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>
           <time className="flex-1 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time>
@@ -263,4 +241,3 @@ function IslandFace() {
 }
 function trackHue(value: string) { let hash = 0; for (let i = 0; i < value.length; i += 1) hash = (hash * 31 + value.charCodeAt(i)) >>> 0; return hash % 360; }
 function formatClockTime(date: Date) { return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
-function formatFocusTime(totalSeconds: number) { const hours = Math.floor(totalSeconds / 3600); const minutes = Math.floor((totalSeconds % 3600) / 60); const seconds = totalSeconds % 60; const clock = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`; return hours ? `${String(hours).padStart(2, "0")}:${clock}` : clock; }

@@ -60,7 +60,7 @@ export default function DownloadPage() {
           in your <span className="italic text-[#b8785d]">flow.</span>
         </h1>
         <p className="mt-6 max-w-lg text-[14px] leading-7 text-[#777168] sm:text-[16px]">
-          A small offline Windows companion for focus timers, local app shortcuts, and the things you keep close while you work.
+          A small offline Windows companion for local app shortcuts and media controls, ready when you need them.
         </p>
 
         <div className="mt-11 grid w-full max-w-[760px] gap-3 text-left sm:mt-14 sm:grid-cols-2 sm:gap-4">
@@ -115,12 +115,12 @@ export default function DownloadPage() {
       <section id="about" className="border-y border-[#e8e1d8] bg-[#efe9df] px-5 py-16 sm:px-9 sm:py-24">
         <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-[.8fr_1.2fr] md:gap-16">
           <div>
-            <p className="text-[10px] font-semibold tracking-[.18em] text-[#a8775c]">A DESKTOP FOCUS COMPANION</p>
+            <p className="text-[10px] font-semibold tracking-[.18em] text-[#a8775c]">A DESKTOP COMPANION</p>
             <h2 className="mt-4 text-4xl font-medium leading-[1.02] tracking-[-.065em] sm:text-5xl">What is Fudge?</h2>
           </div>
           <div className="max-w-2xl text-[14px] leading-7 text-[#777168] sm:text-[15px]">
             <p>Fudge is a Windows desktop companion built around one simple idea: make it easier to return to what you meant to be doing. It lives in a small island above your other windows, ready when you need it.</p>
-            <p className="mt-4">Focus Mode is a simple local timer. Set a task for yourself, work at your own pace, and keep the timer nearby. Fudge does not capture your camera or screen, and your session stays on this device.</p>
+            <p className="mt-4">Fudge keeps useful local controls close at hand. Open or close installed apps, control supported Windows media sessions, and customize the island on your device.</p>
           </div>
         </div>
       </section>
@@ -129,25 +129,25 @@ export default function DownloadPage() {
         <div className="grid gap-8 md:grid-cols-[.8fr_1.2fr] md:items-end md:gap-16">
           <div>
             <p className="text-[10px] font-semibold tracking-[.18em] text-[#a8775c]">THE TOOLKIT</p>
-            <h2 className="mt-4 max-w-md text-4xl font-medium leading-[1.02] tracking-[-.065em] sm:text-5xl">A little structure.<br />A lot more room.</h2>
+            <h2 className="mt-4 max-w-md text-4xl font-medium leading-[1.02] tracking-[-.065em] sm:text-5xl">Small controls.<br />Close at hand.</h2>
           </div>
-          <p className="max-w-xl pb-1 text-[14px] leading-7 text-[#777168]">Focus is the main event. The rest of Fudge stays nearby for the small things that help your day move along.</p>
+          <p className="max-w-xl pb-1 text-[14px] leading-7 text-[#777168]">Use quick local commands, adjust the island’s appearance, and manage media without leaving your workspace.</p>
         </div>
 
         <div className="mt-10 overflow-hidden rounded-[28px] bg-[#292722] text-white sm:mt-14">
           <div className="grid md:grid-cols-[.78fr_1.22fr]">
             <div className="flex flex-col justify-between border-b border-white/10 p-6 sm:p-9 md:border-b-0 md:border-r">
-              <span className="text-[10px] font-semibold tracking-[.16em] text-[#d9aa8e]">01 / FOCUS MODE</span>
+              <span className="text-[10px] font-semibold tracking-[.16em] text-[#d9aa8e]">LOCAL CONTROLS</span>
               <div className="mt-12 md:mt-24">
-                <h3 className="max-w-sm text-3xl font-medium leading-tight tracking-[-.055em] sm:text-4xl">Make space for one thing.</h3>
-                <p className="mt-4 max-w-sm text-[13px] leading-6 text-white/55">Choose a task and Fudge helps you hold onto it, without turning your work into a dashboard.</p>
+                <h3 className="max-w-sm text-3xl font-medium leading-tight tracking-[-.055em] sm:text-4xl">Useful things, within reach.</h3>
+                <p className="mt-4 max-w-sm text-[13px] leading-6 text-white/55">Fudge stays compact until you need a shortcut, a setting, or a music control.</p>
               </div>
             </div>
             <ol className="divide-y divide-white/10 px-6 sm:px-9">
               {[
-                ["Set your intention", "Choose the task you want to work on and start a local timer."],
-                ["Keep your time visible", "The session timer stays in the island while you work."],
-                ["Private by design", "No camera, screen capture, account, or cloud connection is used."],
+                ["App shortcuts", "List installed apps, then open or close one by name."],
+                ["Media controls", "Control supported Windows media sessions from the island."],
+                ["Private by design", "Commands and settings stay on this device."],
               ].map(([title, text], index) => (
                 <li key={title} className="grid gap-2 py-6 sm:grid-cols-[34px_1fr] sm:gap-4 sm:py-7">
                   <span className="pt-0.5 font-mono text-[11px] text-[#d9aa8e]">0{index + 1}</span>
@@ -160,7 +160,7 @@ export default function DownloadPage() {
 
         <div className="mt-14 grid gap-10 md:grid-cols-2 md:gap-16">
           <div>
-            <p className="text-[10px] font-semibold tracking-[.16em] text-[#a8775c]">02 / LOCAL CONTROLS</p>
+            <p className="text-[10px] font-semibold tracking-[.16em] text-[#a8775c]">01 / LOCAL CONTROLS</p>
             <ul className="mt-5 divide-y divide-[#e7e0d7] border-y border-[#e7e0d7]">
               {[
                 ["App shortcuts", "List installed apps, then open or close one by name."],
@@ -170,17 +170,16 @@ export default function DownloadPage() {
             </ul>
           </div>
           <div>
-            <p className="text-[10px] font-semibold tracking-[.16em] text-[#a8775c]">03 / KEEP IT CLOSE</p>
+            <p className="text-[10px] font-semibold tracking-[.16em] text-[#a8775c]">02 / KEEP IT CLOSE</p>
             <ul className="mt-5 divide-y divide-[#e7e0d7] border-y border-[#e7e0d7]">
               {[
-                ["Focus timer", "Start and stop a simple timer without sending your task anywhere."],
                 ["App shortcuts", "Find installed Windows apps, then ask Fudge to open or close one."],
                 ["Media controls", "See supported Windows media sessions and adjust the music visualizer in Settings."],
               ].map(([title, text]) => <li key={title} className="py-4"><h3 className="text-[13px] font-semibold">{title}</h3><p className="mt-1 text-[12px] leading-5 text-[#817a70]">{text}</p></li>)}
             </ul>
           </div>
         </div>
-        <p className="mx-auto mt-12 max-w-3xl border-t border-[#e7e0d7] pt-5 text-center text-[11px] leading-6 text-[#9a9388]">Fudge is a lightweight focus aid, not a medical tool, time tracker, or employee monitoring system. The focus timer and app shortcuts run locally on your device.</p>
+        <p className="mx-auto mt-12 max-w-3xl border-t border-[#e7e0d7] pt-5 text-center text-[11px] leading-6 text-[#9a9388]">Fudge’s app shortcuts, media controls, and settings run locally on your device.</p>
       </section>
 
       <footer className="mx-auto flex w-full max-w-6xl items-center justify-between border-t border-[#e7e0d7] px-5 py-5 text-[10px] text-[#a19a90] sm:px-9">
