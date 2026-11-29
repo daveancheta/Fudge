@@ -10,7 +10,9 @@ import {
   Clock3,
   Dumbbell,
   ListChecks,
+  Minus,
   Palette,
+  Plus,
   Sun,
   Timer,
   Video,
@@ -74,11 +76,11 @@ export default function SettingsPage() {
       <section className="min-w-0 flex-1 overflow-y-auto px-7 py-7 sm:px-9 lg:px-10 lg:py-10">
         <div className="mx-auto max-w-[1040px]">
           <header className="mb-7 flex items-end justify-between gap-6 border-b border-white/[0.09] pb-5">
-            <div><p className="mb-2 text-[10px] text-white/35">Settings</p><div className="flex items-center gap-4"><h1 className="text-[27px] font-medium tracking-[-0.045em]">{activeItem.label}</h1>{activeSection !== "appearance" && <span className="border-l border-white/15 pl-3 text-[10px] text-white/45">Draft</span>}</div><p className="mt-1.5 max-w-xl text-[12px] leading-5 text-white/42">{activeSection === "appearance" ? "Set the tone for your desktop island." : activeItem.description}</p></div>
+            <div><p className="mb-2 text-[10px] text-white/35">Settings</p><div className="flex items-center gap-4"><h1 className="text-[27px] font-medium tracking-[-0.045em]">{activeItem.label}</h1>{activeSection !== "appearance" && activeSection !== "pomodoro" && <span className="border-l border-white/15 pl-3 text-[10px] text-white/45">Draft</span>}</div><p className="mt-1.5 max-w-xl text-[12px] leading-5 text-white/42">{activeSection === "appearance" ? "Set the tone for your desktop island." : activeItem.description}</p></div>
               <span className="hidden pb-1 font-mono text-[11px] tabular-nums text-white/32 sm:block">{formatClockTime(currentTime)}</span>
           </header>
 
-          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} /> : <DraftSection item={activeItem} />}
+          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} /> : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} /> : <DraftSection item={activeItem} />}
         </div>
       </section>
     </main>
@@ -93,7 +95,7 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
   const batteryPercentage = useBatteryPercentage();
   const collapsedContents = normalizeCollapsedContent(settings.collapsedContent);
   const musicContents = normalizeMusicContent(settings.musicContent);
-  const contentWidth = getCollapsedContentWidth(collapsedContents);
+  const contentWidth = Math.max(settings.islandStyle === "classic" ? 206 : 0, getCollapsedContentWidth(collapsedContents));
   const toggleCollapsedContent = (content: CollapsedContent) => {
     const selected = collapsedContents.includes(content);
     if (selected && collapsedContents.length <= 1) return;
@@ -118,7 +120,7 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/wallpaper.jpg')" }} />
         <div className="absolute inset-0 bg-black/20" />
         <span style={{ width: contentWidth }} className={`relative z-10 flex items-center justify-center bg-[#050505] ${settings.islandStyle === "classic" ? "h-9 rounded-b-[16px] [--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : "mt-7 h-[34px] rounded-full"}`}>
-          <div className={`flex items-center justify-center ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>{collapsedContents.map((content) => content === "face" ? <PreviewFace key={content} /> : content === "time" ? <time key={content} className="font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}</div>
+          <div className={`flex items-center justify-center ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>{collapsedContents.map((content) => content === "face" ? <PreviewFace key={content} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}</div>
         </span>
       </div>
       <div className="mt-6">
@@ -187,6 +189,29 @@ function SelectionTile({ label, description, selected, disabled, title, onClick 
   </button>;
 }
 
+function PomodoroSettings({ settings, saveSettings }: {
+  settings: ReturnType<typeof useFudgeSettings>["settings"];
+  saveSettings: ReturnType<typeof useFudgeSettings>["saveSettings"];
+}) {
+  const sessionCount = settings.pomodoroSessionsUntilLongBreak;
+  const updateSessionCount = (count: number) => saveSettings({ ...settings, pomodoroSessionsUntilLongBreak: Math.min(8, Math.max(2, count)) });
+  return <section className="max-w-[620px] border-y border-white/[0.09]">
+    <div className="flex min-h-[112px] items-center justify-between gap-6 py-5">
+      <div><h2 className="text-[12px] font-medium">Focus sessions before a long break</h2><p className="mt-1.5 max-w-sm text-[10px] leading-5 text-white/38">Choose how many focus sessions make one cycle. Short breaks still follow each session.</p></div>
+      <div className="flex shrink-0 flex-col items-center gap-2" role="group" aria-label="Focus sessions before a long break">
+        <div className="flex items-center gap-1 rounded-lg border border-white/[0.12] bg-[#151515] p-1">
+          <button type="button" aria-label="Fewer sessions before long break" disabled={sessionCount <= 2} onClick={() => updateSessionCount(sessionCount - 1)} className="grid size-8 place-items-center rounded-md text-white/55 transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 disabled:cursor-not-allowed disabled:opacity-25"><Minus aria-hidden="true" className="size-3.5" /></button>
+          <output aria-live="polite" aria-label={`${sessionCount} focus sessions`} className="w-14 text-center font-mono text-[19px] tabular-nums text-white">{sessionCount}<span className="ml-1 text-[10px] text-white/40">×</span></output>
+          <button type="button" aria-label="More sessions before long break" disabled={sessionCount >= 8} onClick={() => updateSessionCount(sessionCount + 1)} className="grid size-8 place-items-center rounded-md text-white/55 transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 disabled:cursor-not-allowed disabled:opacity-25"><Plus aria-hidden="true" className="size-3.5" /></button>
+        </div>
+        <span className="text-[9px] text-white/35">2–8 sessions</span>
+      </div>
+    </div>
+    <div aria-hidden="true" className="flex items-center gap-2 border-t border-white/[0.07] py-4">{Array.from({ length: 8 }, (_, index) => <span key={index} className={`h-1 flex-1 rounded-full transition-colors ${index < sessionCount ? "bg-[#c8c8c8]" : "bg-white/[0.08]"}`} />)}<span className="ml-2 text-[9px] text-white/35">long break</span></div>
+    <p className="border-t border-white/[0.07] py-3 text-[10px] text-white/35">Focus: 25 min <span className="mx-2 text-white/20">·</span> Short break: 5 min <span className="mx-2 text-white/20">·</span> Long break: 15 min</p>
+  </section>;
+}
+
 function DraftSection({ item }: { item: SectionItem }) {
   const Icon = item.icon;
   return <div className="grid max-w-[900px] items-center gap-8 pb-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-12">
@@ -224,4 +249,4 @@ function PreviewFace() {
   </span>;
 }
 
-function formatClockTime(date: Date) { return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+function formatClockTime(date: Date) { return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true }); }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { DEFAULT_FUDGE_SETTINGS, normalizeCollapsedContent, normalizeMusicContent, type FudgeSettings } from "@/lib/fudge-settings";
+import { DEFAULT_FUDGE_SETTINGS, normalizeCollapsedContent, normalizeMusicContent, normalizePomodoroSessions, type FudgeSettings } from "@/lib/fudge-settings";
 
 const STORAGE_KEY = "fudge-settings";
 
@@ -16,6 +16,7 @@ function readSettings(): FudgeSettings {
         islandStyle: value.islandStyle === "floating" ? "floating" : "classic",
         collapsedContent: normalizeCollapsedContent(value.collapsedContent),
         musicContent: normalizeMusicContent(value.musicContent),
+        pomodoroSessionsUntilLongBreak: normalizePomodoroSessions(value.pomodoroSessionsUntilLongBreak),
       };
     }
   } catch { /* Use defaults when storage is unavailable or invalid. */ }
@@ -40,6 +41,7 @@ export function useFudgeSettings() {
       islandStyle: next.islandStyle === "floating" ? "floating" : "classic",
       collapsedContent: normalizeCollapsedContent(next.collapsedContent),
       musicContent: normalizeMusicContent(next.musicContent),
+      pomodoroSessionsUntilLongBreak: normalizePomodoroSessions(next.pomodoroSessionsUntilLongBreak),
     };
     setSettings(normalized);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized)); } catch { /* Keep in-memory settings usable. */ }

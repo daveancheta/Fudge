@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, primaryMonitor } from "@tauri-apps/api/window";
-import { ArrowUp, BatteryMedium, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2, type LucideIcon } from "lucide-react";
+import { ArrowUp, BatteryMedium, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
@@ -98,9 +98,11 @@ export default function Island() {
   const expandedWindowSize = EXPANDED_WINDOW;
   const compactDisplayWidth = getCollapsedContentWidth(collapsedContents);
   const musicDisplayWidth = musicContents.reduce((width, content) => width + ({ face: 32, time: 44, battery: 44, visualizer: 28, artwork: 32, track: 92 })[content], 24 + Math.max(0, musicContents.length - 1) * 8);
+  const classicCompactDisplayWidth = Math.max(CLASSIC_WINDOW.w, compactDisplayWidth);
+  const classicMusicDisplayWidth = Math.max(CLASSIC_WINDOW.w, musicDisplayWidth);
   const compactWindowSize = mediaPlayback
-    ? floating ? { w: musicDisplayWidth, h: PLAYING_HEIGHT } : { w: musicDisplayWidth + 56, h: PLAYING_HEIGHT }
-    : floating ? { w: compactDisplayWidth, h: COLLAPSED.h } : { w: compactDisplayWidth + 56, h: CLASSIC_WINDOW.h };
+    ? floating ? { w: classicMusicDisplayWidth, h: PLAYING_HEIGHT } : { w: classicMusicDisplayWidth + 56, h: PLAYING_HEIGHT }
+    : floating ? { w: classicCompactDisplayWidth, h: COLLAPSED.h } : { w: classicCompactDisplayWidth + 56, h: CLASSIC_WINDOW.h };
   const waveColor = mediaPlayback && settings.randomWaveColor
     ? `hsl(${trackHue(`${mediaPlayback.title}:${mediaPlayback.artist}`)} 90% 65%)`
     : settings.waveColor;
@@ -329,7 +331,7 @@ export default function Island() {
     <main className="flex h-screen w-screen justify-center bg-transparent">
       <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onTransitionEnd={finishIslandTransition} onClick={!expanded ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
         className={`relative top-0 flex shrink-0 flex-col select-none overflow-visible border-0 text-white ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""} ${!floating ? "[--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : ""}`}
-        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : mediaPlayback ? musicDisplayWidth : compactDisplayWidth, height: expanded ? expandedSize.h : floating ? compactSize.h : mediaPlayback ? PLAYING_HEIGHT : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
+        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : mediaPlayback ? classicMusicDisplayWidth : classicCompactDisplayWidth, height: expanded ? expandedSize.h : floating ? compactSize.h : mediaPlayback ? PLAYING_HEIGHT : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
           backgroundColor: "#050505",
           boxShadow: "none",
           backdropFilter: "none",
@@ -367,7 +369,7 @@ export default function Island() {
             if (startX === null || endX === undefined || Math.abs(startX - endX) < 40) return;
             stepTool(startX > endX ? 1 : -1);
           }}>
-            <IslandToolPreview id={activeTool} currentTime={currentTime} volume={volume} brightness={brightness} batteryPercentage={batteryPercentage} />
+            <IslandToolPreview id={activeTool} currentTime={currentTime} volume={volume} brightness={brightness} batteryPercentage={batteryPercentage} pomodoroSessionsUntilLongBreak={settings.pomodoroSessionsUntilLongBreak} />
           </div>}
           <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center gap-[7px] border-t border-white/[0.08]">
             {TOOL_PAGES.map(({ id, label }) => <button key={id} type="button" aria-label={label} aria-current={activeTool === id ? "page" : undefined} title={label} onClick={() => setActiveTool(id)} className={`h-[5px] rounded-full transition-[width,background-color] duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${activeTool === id ? "w-[18px] bg-white" : "w-[5px] bg-white/30 hover:bg-white/65"}`} />)}
@@ -375,7 +377,7 @@ export default function Island() {
         </div> : mediaPlayback ? <p aria-label={`Now playing ${mediaPlayback.title} by ${mediaPlayback.artist} in ${mediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
           {musicContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : content === "battery" ? <span key={content} className="flex shrink-0 items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span> : content === "track" ? <span key={content} className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate text-[10px] font-medium text-white/85">{mediaPlayback.title}</span><span className="truncate text-[9px] text-white/45">{mediaPlayback.artist}</span></span> : content === "artwork" ? <span key={content} className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={mediaPlayback.artwork ? { backgroundImage: `url(${mediaPlayback.artwork})` } : undefined} /> : <span key={content} aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${mediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>)}
         </p> : <div className={`island-compact-content flex h-full w-full items-center justify-center px-2.5 ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>
-          {collapsedContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}
+          {collapsedContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}
         </div>}
         {accessoriesMounted && <aside aria-label="Screen brightness" aria-hidden={!accessoriesVisible} onTransitionEnd={(event) => finishAccessoryTransition(event, "brightness")} className="absolute left-[-44px] top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3" style={{ transform: `translate(${accessoriesVisible ? "0" : "24px"}, -50%)`, opacity: accessoriesVisible ? 1 : 0, pointerEvents: accessoriesVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
           <Sun aria-hidden="true" className="size-4 text-white/75" />
@@ -393,9 +395,9 @@ export default function Island() {
   );
 }
 
-function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercentage }: { id: IslandToolId; currentTime: Date; volume: number; brightness: number; batteryPercentage: number | null }) {
+function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercentage, pomodoroSessionsUntilLongBreak }: { id: IslandToolId; currentTime: Date; volume: number; brightness: number; batteryPercentage: number | null; pomodoroSessionsUntilLongBreak: number }) {
   if (id === "calendar") return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[18px] font-light">Today</p><p className="mt-1 text-[10px] text-white/40">{currentTime.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p></div><div className="border-l border-white/10 pl-5 text-[11px]"><span className="font-mono text-white/45">10:30</span><span className="ml-3 text-white/75">Plan your day</span></div><span className="text-[10px] text-white/30">Draft</span></div>;
-  if (id === "pomodoro") return <div className="flex w-full items-center justify-between px-3"><div><p className="font-mono text-[30px] font-light tabular-nums">25:00</p><p className="mt-1 text-[10px] text-white/40">Focus session · ready when you are</p></div><div className="h-1 w-36 bg-white/10"><div className="h-full w-1/3 bg-white/65" /></div></div>;
+  if (id === "pomodoro") return <PomodoroIslandTool sessionsUntilLongBreak={pomodoroSessionsUntilLongBreak} />;
   if (id === "clock") return <div className="flex w-full items-end justify-between px-3"><p className="font-mono text-[38px] font-light tabular-nums tracking-tight">{formatClockTime(currentTime)}</p><p className="pb-1 text-[10px] text-white/40">Local time</p></div>;
   if (id === "meeting") return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[15px] font-light">Meeting view</p><p className="mt-1 text-[10px] text-white/40">Connect a calendar to see what’s next.</p></div><span className="text-[10px] text-white/35">Draft</span></div>;
   if (id === "battery") return <div className="w-full px-3"><div className="flex items-end justify-between"><p className="font-mono text-[28px] font-light tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</p><p className="text-[10px] text-white/40">{batteryPercentage === null ? "Battery unavailable" : "Device battery"}</p></div><div className="mt-2 h-1 bg-white/10"><div className="h-full bg-white/65 transition-[width] duration-500" style={{ width: `${batteryPercentage ?? 0}%` }} /></div></div>;
@@ -409,6 +411,63 @@ function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercent
   return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[13px]">Finance tracker</p><p className="mt-1 text-[10px] text-white/40">A simple monthly overview</p></div><p className="font-mono text-[24px] font-light">$2,480<span className="ml-2 text-[10px] text-white/35">sample</span></p></div>;
 }
 
+type IslandPomodoroPhase = "focus" | "short-break" | "long-break";
+const ISLAND_POMODORO_DURATIONS: Record<IslandPomodoroPhase, number> = { focus: 25 * 60, "short-break": 5 * 60, "long-break": 15 * 60 };
+const ISLAND_POMODORO_LABELS: Record<IslandPomodoroPhase, string> = { focus: "Focus session", "short-break": "Short break", "long-break": "Long break" };
+
+function PomodoroIslandTool({ sessionsUntilLongBreak }: { sessionsUntilLongBreak: number }) {
+  const [phase, setPhase] = useState<IslandPomodoroPhase>("focus");
+  const [remaining, setRemaining] = useState(ISLAND_POMODORO_DURATIONS.focus);
+  const [completedFocus, setCompletedFocus] = useState(0);
+  const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    if (!running) return;
+    const interval = window.setInterval(() => setRemaining((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearInterval(interval);
+  }, [running]);
+
+  useEffect(() => {
+    if (!running || remaining !== 0) return;
+    if (phase === "focus") {
+      const nextCount = completedFocus + 1;
+      const nextPhase: IslandPomodoroPhase = nextCount % sessionsUntilLongBreak === 0 ? "long-break" : "short-break";
+      setCompletedFocus(nextCount);
+      setPhase(nextPhase);
+      setRemaining(ISLAND_POMODORO_DURATIONS[nextPhase]);
+    } else {
+      setPhase("focus");
+      setRemaining(ISLAND_POMODORO_DURATIONS.focus);
+    }
+  }, [completedFocus, phase, remaining, running]);
+
+  const reset = () => { setRunning(false); setPhase("focus"); setRemaining(ISLAND_POMODORO_DURATIONS.focus); setCompletedFocus(0); };
+  const progress = ((ISLAND_POMODORO_DURATIONS[phase] - remaining) / ISLAND_POMODORO_DURATIONS[phase]) * 100;
+  const cycleProgress = phase === "long-break" ? sessionsUntilLongBreak : completedFocus % sessionsUntilLongBreak;
+  const minutes = Math.floor(remaining / 60).toString().padStart(2, "0");
+  const seconds = (remaining % 60).toString().padStart(2, "0");
+
+  return <div className="w-full max-w-[390px] px-2">
+    <div className="flex items-center justify-between gap-4">
+      <div className="min-w-0">
+        <p className="text-[9px] tracking-[0.16em] text-white/45">{ISLAND_POMODORO_LABELS[phase].toUpperCase()}</p>
+        <p className="mt-1 font-mono text-[34px] font-light leading-none tabular-nums">{minutes}:{seconds}</p>
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <Button type="button" size="sm" onClick={() => setRunning((value) => !value)} className="h-8 min-w-[88px] gap-1.5 rounded-lg bg-white px-3 text-[10px] text-black shadow-none hover:bg-white/85">
+          {running ? <><Pause aria-hidden="true" className="size-3" />Pause</> : <><Play aria-hidden="true" className="size-3" />{remaining === ISLAND_POMODORO_DURATIONS[phase] ? "Start" : "Resume"}</>}
+        </Button>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Reset Pomodoro timer" title="Reset" onClick={reset} className="size-8 rounded-lg text-white/65 hover:bg-white/10 hover:text-white"><RotateCcw aria-hidden="true" className="size-3.5" /></Button>
+      </div>
+    </div>
+    <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-white/75 transition-[width] duration-500" style={{ width: `${progress}%` }} /></div>
+    <div className="mt-3 flex items-center justify-between gap-3 text-[9px] text-white/40">
+      <span>{phase === "focus" ? "Focus on one task" : "Step away and recharge"}</span>
+      <span className="shrink-0 font-mono tabular-nums">{cycleProgress}/{sessionsUntilLongBreak} sessions</span>
+    </div>
+  </div>;
+}
+
 function MediaControlButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
   return <Button type="button" variant="ghost" size="icon-xs" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="size-6 rounded-md text-white/65 hover:bg-white/10 hover:text-white disabled:text-white/20">{children}</Button>;
 }
@@ -419,4 +478,4 @@ function IslandFace() {
   </span>;
 }
 function trackHue(value: string) { let hash = 0; for (let i = 0; i < value.length; i += 1) hash = (hash * 31 + value.charCodeAt(i)) >>> 0; return hash % 360; }
-function formatClockTime(date: Date) { return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+function formatClockTime(date: Date) { return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true }); }

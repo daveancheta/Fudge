@@ -9,6 +9,7 @@ export type FudgeSettings = {
   waveColor: string;
   randomWaveColor: boolean;
   animateWave: boolean;
+  pomodoroSessionsUntilLongBreak: number;
 };
 
 export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
@@ -18,13 +19,20 @@ export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
   waveColor: "#ff637d",
   randomWaveColor: true,
   animateWave: true,
+  pomodoroSessionsUntilLongBreak: 4,
 };
+
+export function normalizePomodoroSessions(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(8, Math.max(2, Math.round(value)))
+    : DEFAULT_FUDGE_SETTINGS.pomodoroSessionsUntilLongBreak;
+}
 
 export function normalizeCollapsedContent(value: unknown): CollapsedContent[] {
   const valid: CollapsedContent[] = Array.isArray(value)
     ? [...new Set(value.filter((item): item is CollapsedContent => item === "face" || item === "time" || item === "battery"))]
     : value === "face" || value === "time" || value === "battery" ? [value] : [];
-  if (valid.length === 0) valid.push(DEFAULT_FUDGE_SETTINGS.collapsedContent[0]);
+  if (valid.length === 0) return [...DEFAULT_FUDGE_SETTINGS.collapsedContent];
   return valid;
 }
 
@@ -42,6 +50,6 @@ export function normalizeMusicContent(value: unknown): MusicContent[] {
 
 export function getCollapsedContentWidth(value: unknown) {
   const contents = normalizeCollapsedContent(value);
-  const widths: Record<CollapsedContent, number> = { face: 32, time: 42, battery: 44 };
+  const widths: Record<CollapsedContent, number> = { face: 32, time: 66, battery: 44 };
   return contents.reduce((total, content) => total + widths[content], 20 + Math.max(0, contents.length - 1) * 50);
 }
