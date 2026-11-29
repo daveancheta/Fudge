@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
+import { cn } from "@/lib/utils";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
 import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type MusicContent } from "@/lib/fudge-settings";
 
@@ -33,7 +34,7 @@ const sections: { label: string; items: SectionItem[] }[] = [
   { label: "Stay in rhythm", items: [
     { id: "calendar", label: "Calendar", icon: CalendarDays, description: "A quick look at your day" },
     { id: "pomodoro", label: "Pomodoro", icon: Timer, description: "Focus sessions and breaks" },
-    { id: "clock", label: "Clock", icon: Clock3, description: "Time and helpful reminders" },
+    { id: "clock", label: "Clock", icon: Clock3, description: "Alarm sound effects for Clock and Pomodoro" },
     { id: "meeting", label: "Meeting", icon: Video, description: "Meeting status and notes" },
   ] },
   { label: "Desktop tools", items: [
@@ -76,11 +77,12 @@ export default function SettingsPage() {
       <section className="min-w-0 flex-1 overflow-y-auto px-7 py-7 sm:px-9 lg:px-10 lg:py-10">
         <div className="mx-auto max-w-[1040px]">
           <header className="mb-7 flex items-end justify-between gap-6 border-b border-white/[0.09] pb-5">
-            <div><p className="mb-2 text-[10px] text-white/35">Settings</p><div className="flex items-center gap-4"><h1 className="text-[27px] font-medium tracking-[-0.045em]">{activeItem.label}</h1>{activeSection !== "appearance" && activeSection !== "pomodoro" && <span className="border-l border-white/15 pl-3 text-[10px] text-white/45">Draft</span>}</div><p className="mt-1.5 max-w-xl text-[12px] leading-5 text-white/42">{activeSection === "appearance" ? "Set the tone for your desktop island." : activeItem.description}</p></div>
+            <div><p className="mb-2 text-[10px] text-white/35">Settings</p><div className="flex items-center gap-4"><h1 className="text-[27px] font-medium tracking-[-0.045em]">{activeItem.label}</h1>{activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && <span className="border-l border-white/15 pl-3 text-[10px] text-white/45">Draft</span>}</div><p className="mt-1.5 max-w-xl text-[12px] leading-5 text-white/42">{activeSection === "appearance" ? "Set the tone for your desktop island." : activeItem.description}</p></div>
               <span className="hidden pb-1 font-mono text-[11px] tabular-nums text-white/32 sm:block">{formatClockTime(currentTime)}</span>
           </header>
 
-          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} /> : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} /> : <DraftSection item={activeItem} />}
+          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} /> : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "clock" ? <ClockSoundSettings settings={settings} saveSettings={saveSettings} /> : null}
+          {activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && <DraftSection item={activeItem} />}
         </div>
       </section>
     </main>
@@ -193,31 +195,10 @@ function PomodoroSettings({ settings, saveSettings }: {
   settings: ReturnType<typeof useFudgeSettings>["settings"];
   saveSettings: ReturnType<typeof useFudgeSettings>["saveSettings"];
 }) {
-  const alarmRef = useRef<HTMLAudioElement | null>(null);
-  const [previewPlaying, setPreviewPlaying] = useState(false);
-  useEffect(() => () => { alarmRef.current?.pause(); }, []);
   const sessionCount = settings.pomodoroSessionsUntilLongBreak;
   const updateSessionCount = (count: number) => saveSettings({ ...settings, pomodoroSessionsUntilLongBreak: Math.min(8, Math.max(2, count)) });
-  const previewAlarm = () => {
-    if (previewPlaying) {
-      alarmRef.current?.pause();
-      setPreviewPlaying(false);
-      return;
-    }
-    const audio = alarmRef.current ?? new Audio();
-    alarmRef.current = audio;
-    audio.src = POMODORO_ALARM_SOUNDS[settings.pomodoroAlarmSound].src;
-    audio.currentTime = 0;
-    audio.onended = () => setPreviewPlaying(false);
-    setPreviewPlaying(true);
-    void audio.play().catch(() => setPreviewPlaying(false));
-  };
-  const updateAlarmSound = (sound: typeof settings.pomodoroAlarmSound) => {
-    alarmRef.current?.pause();
-    setPreviewPlaying(false);
-    saveSettings({ ...settings, pomodoroAlarmSound: sound });
-  };
-  return <section className="max-w-[620px] border-y border-white/[0.09]">
+  return <div className="max-w-[720px] space-y-8">
+  <section className="max-w-[620px] border-y border-white/[0.09]">
     <div className="flex min-h-[112px] items-center justify-between gap-6 py-5">
       <div><h2 className="text-[12px] font-medium">Focus sessions before a long break</h2><p className="mt-1.5 max-w-sm text-[10px] leading-5 text-white/38">Choose how many focus sessions make one cycle. Short breaks still follow each session.</p></div>
       <div className="flex shrink-0 flex-col items-center gap-2" role="group" aria-label="Focus sessions before a long break">
@@ -230,19 +211,49 @@ function PomodoroSettings({ settings, saveSettings }: {
       </div>
     </div>
     <div aria-hidden="true" className="flex items-center gap-2 border-t border-white/[0.07] py-4">{Array.from({ length: 8 }, (_, index) => <span key={index} className={`h-1 flex-1 rounded-full transition-colors ${index < sessionCount ? "bg-[#c8c8c8]" : "bg-white/[0.08]"}`} />)}<span className="ml-2 text-[9px] text-white/35">long break</span></div>
-    <div className="flex min-h-[76px] items-center justify-between gap-5 border-t border-white/[0.07] py-4">
-      <div><h3 className="text-[11px] font-medium">Alarm sound</h3><p className="mt-1 text-[10px] text-white/38">Plays when a focus session or break ends.</p></div>
-      <div className="flex shrink-0 items-center gap-2">
-        <select aria-label="Pomodoro alarm sound" value={settings.pomodoroAlarmSound} onChange={(event) => updateAlarmSound(event.target.value as typeof settings.pomodoroAlarmSound)} className="h-9 max-w-[150px] border border-white/15 bg-[#151515] px-2 text-[10px] text-white outline-none focus:border-white/45">
-          {Object.entries(POMODORO_ALARM_SOUNDS).map(([value, sound]) => <option key={value} value={value}>{sound.label}</option>)}
-        </select>
-        <button type="button" onClick={previewAlarm} aria-label={previewPlaying ? "Stop alarm preview" : "Preview alarm sound"} className="flex h-9 items-center gap-1.5 border border-white/15 px-2.5 text-[10px] text-white/65 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"><Volume2 aria-hidden="true" className="size-3.5" />{previewPlaying ? "Stop" : "Preview"}</button>
-      </div>
-    </div>
     <p className="border-t border-white/[0.07] py-3 text-[10px] text-white/35">Focus: 25 min <span className="mx-2 text-white/20">·</span> Short break: 5 min <span className="mx-2 text-white/20">·</span> Long break: 15 min</p>
-  </section>;
+  </section>
+  <ClockSoundSettings settings={settings} saveSettings={saveSettings} />
+  </div>;
 }
 
+function ClockSoundSettings({ settings, saveSettings }: {
+  settings: ReturnType<typeof useFudgeSettings>["settings"];
+  saveSettings: ReturnType<typeof useFudgeSettings>["saveSettings"];
+}) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [previewPlaying, setPreviewPlaying] = useState(false);
+  useEffect(() => () => { audioRef.current?.pause(); }, []);
+  const playPreview = () => {
+    if (previewPlaying) {
+      audioRef.current?.pause();
+      setPreviewPlaying(false);
+      return;
+    }
+    const audio = audioRef.current ?? new Audio();
+    audioRef.current = audio;
+    audio.src = POMODORO_ALARM_SOUNDS[settings.pomodoroAlarmSound].src;
+    audio.currentTime = 0;
+    audio.onended = () => setPreviewPlaying(false);
+    setPreviewPlaying(true);
+    void audio.play().catch(() => setPreviewPlaying(false));
+  };
+  const choices = Object.entries(POMODORO_ALARM_SOUNDS) as [typeof settings.pomodoroAlarmSound, (typeof POMODORO_ALARM_SOUNDS)[typeof settings.pomodoroAlarmSound]][];
+  return <section className="max-w-[720px]">
+    <div className="mb-5"><h2 className="text-[13px] font-medium">Alarm sound</h2><p className="mt-1.5 text-[11px] text-white/42">Choose the sound for Clock alarms and timers, and Pomodoro session changes.</p></div>
+    <div role="radiogroup" aria-label="Alarm sound effect" className="grid gap-2 sm:grid-cols-2">
+      {choices.map(([id, sound]) => {
+        const selected = settings.pomodoroAlarmSound === id;
+        return <button key={id} type="button" role="radio" aria-checked={selected} onClick={() => { audioRef.current?.pause(); setPreviewPlaying(false); saveSettings({ ...settings, pomodoroAlarmSound: id }); }} className={cn("group flex min-h-[70px] items-center gap-3 border px-3.5 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60", selected ? "border-white/40 bg-white/[0.07]" : "border-white/[0.09] hover:border-white/20 hover:bg-white/[0.025]")}>
+          <span className={cn("grid size-4 shrink-0 place-items-center rounded-full border", selected ? "border-white" : "border-white/25")}><span className={cn("size-2 rounded-full", selected ? "bg-white" : "bg-transparent")} /></span>
+          <span className="min-w-0 flex-1"><span className={cn("block text-[11px] font-medium", selected ? "text-white" : "text-white/65")}>{sound.label}</span><span className="mt-1 block text-[9px] text-white/35">{selected ? "Selected sound" : "Use for alarms"}</span></span>
+          <span aria-hidden="true" className={cn("flex h-5 items-end gap-[2px]", selected ? "text-white/65" : "text-white/20")}>{[5, 10, 7, 14, 8].map((height, index) => <span key={index} className="w-[2px] rounded-full bg-current" style={{ height }} />)}</span>
+        </button>;
+      })}
+    </div>
+    <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] pt-4"><p className="text-[10px] text-white/35">Preview the selected sound before using it.</p><button type="button" onClick={playPreview} className="flex h-9 items-center gap-2 border border-white/15 px-3 text-[10px] text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"><Volume2 aria-hidden="true" className="size-3.5" />{previewPlaying ? "Stop preview" : "Play preview"}</button></div>
+  </section>;
+}
 function DraftSection({ item }: { item: SectionItem }) {
   const Icon = item.icon;
   return <div className="grid max-w-[900px] items-center gap-8 pb-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-12">
