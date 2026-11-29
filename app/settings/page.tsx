@@ -1,11 +1,53 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
+import {
+  BatteryMedium,
+  Calculator,
+  CalendarDays,
+  ChartNoAxesCombined,
+  Clock3,
+  ListChecks,
+  Palette,
+  Sun,
+  Timer,
+  Video,
+  Volume2,
+  type LucideIcon,
+} from "lucide-react";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
+
+type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance";
+type SectionItem = { id: SectionId; label: string; icon: LucideIcon; description: string };
+
+const sections: { label: string; items: SectionItem[] }[] = [
+  { label: "Personalize", items: [
+    { id: "appearance", label: "Appearance", icon: Palette, description: "Island style and music wave" },
+  ] },
+  { label: "Stay in rhythm", items: [
+    { id: "calendar", label: "Calendar", icon: CalendarDays, description: "A quick look at your day" },
+    { id: "pomodoro", label: "Pomodoro", icon: Timer, description: "Focus sessions and breaks" },
+    { id: "clock", label: "Clock", icon: Clock3, description: "Time and helpful reminders" },
+    { id: "meeting", label: "Meeting", icon: Video, description: "Meeting status and notes" },
+  ] },
+  { label: "Desktop tools", items: [
+    { id: "battery", label: "Battery", icon: BatteryMedium, description: "Power level and battery health" },
+    { id: "volume", label: "Volume", icon: Volume2, description: "Quick audio controls" },
+    { id: "brightness", label: "Brightness", icon: Sun, description: "Adjust display brightness" },
+    { id: "calculator", label: "Calculator", icon: Calculator, description: "Simple calculations on hand" },
+  ] },
+  { label: "Keep track", items: [
+    { id: "todo", label: "To-do list", icon: ListChecks, description: "Tasks and small wins" },
+    { id: "finance", label: "Finance tracker", icon: ChartNoAxesCombined, description: "A clearer view of spending" },
+  ] },
+];
+const navigationItems = sections.flatMap((group) => group.items);
 
 export default function SettingsPage() {
   const { settings, saveSettings } = useFudgeSettings();
   const [currentTime, setCurrentTime] = useState(() => new Date());
+  const [activeSection, setActiveSection] = useState<SectionId>("appearance");
+  const activeItem = sections.flatMap((group) => group.items).find((item) => item.id === activeSection)!;
 
   useEffect(() => {
     const interval = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -13,59 +55,112 @@ export default function SettingsPage() {
   }, []);
 
   return (
-    <main className="h-screen overflow-y-auto bg-[#0b0b0c] px-8 py-7 text-white">
-      <header className="mb-8">
-        <p className="text-xs font-medium tracking-wide text-white/40">FUDGE</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Settings</h1>
-      </header>
-      <section className="space-y-5">
-        <div>
-          <h2 className="text-sm font-medium">Island style</h2>
-          <p className="mt-1 text-xs text-white/45">Classic is a compact bot face attached to the top edge. Floating opens as a desktop panel below it.</p>
-          <div role="group" aria-label="Island style" className="mt-3 grid grid-cols-2 rounded-xl border border-white/10 bg-white/[0.03] p-1">
-            {(["classic", "floating"] as const).map((style) => (
-              <button key={style} type="button" aria-pressed={settings.islandStyle === style} onClick={() => saveSettings({ ...settings, islandStyle: style })}
-                className={`rounded-lg px-3 py-2.5 text-xs font-medium capitalize transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d99476] ${settings.islandStyle === style ? "bg-white/[0.12] text-white shadow-sm" : "text-white/45 hover:text-white/80"}`}>
-                {style}
-              </button>
-            ))}
-          </div>
-          <div aria-hidden="true" className="mt-3 flex h-20 items-start justify-center overflow-visible rounded-xl border border-white/[0.06] bg-[#0b0b0c]">
-            {settings.islandStyle === "classic" ? <span className="relative top-0 flex h-10 w-[220px] items-center gap-2 rounded-b-[16px] bg-[#050505] px-3 [--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]">
-              <PreviewWave color={settings.waveColor} animate={settings.animateWave} />
-              <time className="flex-1 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time>
-              <span className="size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={{ backgroundImage: "url('/alex_crichton.jpg')" }} />
-            </span> : <span className="relative mt-[5px] flex h-10 w-[220px] items-center gap-2 rounded-full bg-[#050505] px-3 shadow-[0_8px_22px_rgba(0,0,0,.35)]">
-              <PreviewWave color={settings.waveColor} animate={settings.animateWave} />
-              <time className="flex-1 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time>
-              <span className="size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={{ backgroundImage: "url('/alex_crichton.jpg')" }} />
-            </span>}
-          </div>
+    <main className="flex h-screen min-h-[560px] overflow-hidden bg-[#101010] text-[#ededed]">
+      <aside className="flex w-[232px] shrink-0 flex-col border-r border-white/[0.08] bg-[#151515] px-3 py-5">
+        <nav aria-label="Settings sections" className="settings-sidebar-scroll flex-1 space-y-1 overflow-y-auto">
+          {navigationItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={activeSection === id ? "page" : undefined} onClick={() => setActiveSection(id)}
+            className={`group relative flex w-full items-center gap-3 rounded-md px-3 py-[9px] text-left text-[12px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 ${activeSection === id ? "bg-white/[0.08] text-white" : "text-white/48 hover:bg-white/[0.035] hover:text-white/80"}`}>
+            {activeSection === id && <span className="absolute bottom-2 left-0 top-2 w-px bg-white/80" />}<Icon className={`size-[15px] ${activeSection === id ? "text-white" : "text-white/36"}`} strokeWidth={1.7} />{label}
+          </button>)}
+        </nav>
+        <div className="mt-5 border-t border-white/[0.07] px-2 pt-4"><p className="text-[10px] text-white/35">Preferences stored locally</p><p className="mt-1 text-[9px] tracking-[0.12em] text-white/20">VERSION 0.1</p></div>
+      </aside>
+
+      <section className="min-w-0 flex-1 overflow-y-auto px-7 py-7 sm:px-9 lg:px-10 lg:py-10">
+        <div className="mx-auto max-w-[1040px]">
+          <header className="mb-7 flex items-end justify-between gap-6 border-b border-white/[0.09] pb-5">
+            <div><p className="mb-2 text-[10px] text-white/35">Settings</p><div className="flex items-center gap-4"><h1 className="text-[27px] font-medium tracking-[-0.045em]">{activeItem.label}</h1>{activeSection !== "appearance" && <span className="border-l border-white/15 pl-3 text-[10px] text-white/45">Draft</span>}</div><p className="mt-1.5 max-w-xl text-[12px] leading-5 text-white/42">{activeSection === "appearance" ? "Set the tone for your desktop island." : activeItem.description}</p></div>
+              <span className="hidden pb-1 font-mono text-[11px] tabular-nums text-white/32 sm:block">{formatClockTime(currentTime)}</span>
+          </header>
+
+          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} /> : <DraftSection item={activeItem} />}
         </div>
-        <div>
-          <h2 className="text-sm font-medium">Music wave</h2>
-          <p className="mt-1 text-xs text-white/45">Choose how the island looks while music is playing.</p>
-        </div>
-        <label className="flex items-center justify-between rounded-xl border border-white/10 px-4 py-3">
-          <span><span className="block text-sm">Random color</span><span className="mt-1 block text-xs text-white/45">Change color for each track</span></span>
-          <input type="checkbox" checked={settings.randomWaveColor} onChange={(event) => saveSettings({ ...settings, randomWaveColor: event.target.checked })} className="size-4 accent-white" />
-        </label>
-        <label className={`flex items-center justify-between rounded-xl border border-white/10 px-4 py-3 ${settings.randomWaveColor ? "opacity-40" : ""}`}>
-          <span><span className="block text-sm">Wave color</span><span className="mt-1 block text-xs text-white/45">Used when random color is off</span></span>
-          <input aria-label="Wave color" type="color" value={settings.waveColor} disabled={settings.randomWaveColor} onChange={(event) => saveSettings({ ...settings, waveColor: event.target.value })} className="size-8 cursor-pointer rounded-md border-0 bg-transparent disabled:cursor-default" />
-        </label>
-        <label className="flex items-center justify-between rounded-xl border border-white/10 px-4 py-3">
-          <span><span className="block text-sm">Animate wave</span><span className="mt-1 block text-xs text-white/45">Show the dancing music bars</span></span>
-          <input type="checkbox" checked={settings.animateWave} onChange={(event) => saveSettings({ ...settings, animateWave: event.target.checked })} className="size-4 accent-white" />
-        </label>
-        <p className="pt-2 text-xs text-white/35">Settings are saved on this device.</p>
       </section>
     </main>
   );
 }
 
-function PreviewWave({ color, animate }: { color: string; animate: boolean }) {
-  return <span className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${animate ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: color, animationDelay: `${index * 90}ms` }} />)}</span>;
+function AppearanceSettings({ settings, saveSettings, currentTime }: {
+  settings: ReturnType<typeof useFudgeSettings>["settings"];
+  saveSettings: ReturnType<typeof useFudgeSettings>["saveSettings"];
+  currentTime: Date;
+}) {
+  return <div className="grid gap-9 pb-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(240px,.8fr)] lg:gap-9">
+    <section>
+      <div className="mb-4"><h2 className="text-[13px] font-medium">Island preview</h2><p className="mt-1 text-[11px] text-white/38">A live look at the top of your screen</p></div>
+      <div aria-hidden="true" className="relative flex h-[250px] items-start justify-center overflow-hidden border border-white/[0.08] bg-[#0b0b0b]">
+        <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/wallpaper.jpg')" }} />
+        <div className="absolute inset-0 bg-black/20" />
+        {settings.islandStyle === "classic" ? <span className="relative z-10 flex h-9 w-[150px] items-center justify-between rounded-b-[16px] bg-[#050505] px-3 [--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]">
+          <time className="text-left font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time><PreviewFace />
+        </span> : <span className="relative z-10 mt-7 flex h-[34px] w-[176px] items-center justify-between rounded-full bg-[#050505] px-3">
+          <time className="text-left font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time><PreviewFace />
+        </span>}
+      </div>
+      <div className="mt-5 grid grid-cols-2 border-b border-white/[0.08]">
+        {(["classic", "floating"] as const).map((style, index) => <button key={style} type="button" aria-pressed={settings.islandStyle === style} onClick={() => saveSettings({ ...settings, islandStyle: style })}
+          className={`group border-t border-white/[0.08] py-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 ${index === 1 ? "pl-5" : "pr-5"}`}>
+          <span className="flex items-center gap-2 text-[12px] font-medium capitalize"><span className={`size-1.5 rounded-full ${settings.islandStyle === style ? "bg-white" : "bg-white/20 group-hover:bg-white/45"}`} />{style}</span>
+          <span className="mt-1.5 block pl-[14px] text-[10px] text-white/36">{style === "classic" ? "Attached to the screen edge" : "Floating below the screen edge"}</span>
+        </button>)}
+      </div>
+    </section>
+
+    <section className="xl:pt-0">
+      <div className="mb-3"><h2 className="text-[13px] font-medium">Music wave</h2><p className="mt-1 text-[11px] text-white/38">Visualizer while music is playing</p></div>
+      <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+        <label className="flex min-h-[65px] items-center justify-between gap-4 py-3">
+          <span><span className="block text-[12px]">Random color</span><span className="mt-1 block text-[10px] text-white/38">A hue picked for each track</span></span>
+          <input type="checkbox" checked={settings.randomWaveColor} onChange={(event) => saveSettings({ ...settings, randomWaveColor: event.target.checked })} className="size-4 accent-white" />
+        </label>
+        <label className={`flex min-h-[65px] items-center justify-between gap-4 py-3 ${settings.randomWaveColor ? "opacity-35" : ""}`}>
+          <span><span className="block text-[12px]">Wave color</span><span className="mt-1 block text-[10px] text-white/38">Your chosen color</span></span>
+          <input aria-label="Wave color" type="color" value={settings.waveColor} disabled={settings.randomWaveColor} onChange={(event) => saveSettings({ ...settings, waveColor: event.target.value })} className="size-8 cursor-pointer rounded-md border border-white/10 bg-transparent p-1 disabled:cursor-default" />
+        </label>
+        <label className="flex min-h-[65px] items-center justify-between gap-4 py-3">
+          <span><span className="block text-[12px]">Animate wave</span><span className="mt-1 block text-[10px] text-white/38">Bars move with the music</span></span>
+          <input type="checkbox" checked={settings.animateWave} onChange={(event) => saveSettings({ ...settings, animateWave: event.target.checked })} className="size-4 accent-white" />
+        </label>
+      </div>
+      <p className="mt-5 text-[10px] leading-5 text-white/30">Appearance choices stay on this device.</p>
+    </section>
+  </div>;
+}
+
+function DraftSection({ item }: { item: SectionItem }) {
+  const Icon = item.icon;
+  return <div className="grid max-w-[900px] items-center gap-8 pb-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-12">
+    <div className="relative flex min-h-[330px] items-center justify-center overflow-hidden border border-white/[0.08] bg-[#151515] p-7">
+      <div className="absolute left-4 top-4 text-[10px] text-white/35">Draft preview</div>
+      <DraftPreview id={item.id} />
+      <div className="absolute bottom-4 left-4 text-[10px] text-white/35">Concept only</div>
+    </div>
+    <div className="max-w-[340px]">
+      <div className="mb-5 flex size-10 items-center justify-center border border-white/15 text-white/75"><Icon className="size-[18px]" strokeWidth={1.6} /></div>
+      <h2 className="text-[23px] font-medium leading-tight tracking-[-0.04em]">Keep {item.label.toLowerCase()} close.</h2>
+      <p className="mt-3 text-[12px] leading-6 text-white/48">{item.description}. This concept shows one way it could fit into your everyday desktop.</p>
+      <div className="mt-7 border-t border-white/[0.09] pt-4"><p className="text-[11px] text-white/65">Planned for a future update</p><p className="mt-2 text-[11px] leading-5 text-white/35">This is a visual draft. Nothing is saved or running yet.</p></div>
+    </div>
+  </div>;
+}
+
+function DraftPreview({ id }: { id: SectionId }) {
+  if (id === "calendar") return <div className="w-full max-w-[265px] border-y border-white/10 py-4"><div className="mb-4 flex items-end justify-between"><span className="text-[22px] font-light tracking-tight">Today</span><span className="text-[10px] text-white/35">MAY / 14</span></div><div className="grid grid-cols-7 gap-y-3 text-center text-[10px] text-white/35">{"MTWTFSS".split("").map((day, i) => <span key={`d${i}`}>{day}</span>)}{Array.from({ length: 21 }, (_, i) => <span key={i} className={i === 13 ? "mx-auto grid size-6 place-items-center rounded-full bg-[#c8c8c8] text-[#151515]" : ""}>{i + 1}</span>)}</div><div className="mt-4 border-t border-white/[0.08] pt-3 text-[10px] text-white/48">10:30 <span className="ml-3 text-white/75">A little breathing room</span></div></div>;
+  if (id === "pomodoro") return <div className="flex flex-col items-center"><div className="grid size-44 place-items-center rounded-full border border-[#c8c8c8]/30"><div className="grid size-36 place-items-center rounded-full border border-white/[0.08]"><div className="text-center"><p className="font-mono text-[34px] font-light tabular-nums tracking-tight">25:00</p><p className="mt-1 text-[9px] tracking-[0.14em] text-white/38">FOCUS SESSION</p></div></div></div><div className="mt-4 h-1 w-44 overflow-hidden bg-white/[0.08]"><div className="h-full w-[38%] bg-[#c8c8c8]/70" /></div></div>;
+  if (id === "clock") return <div className="text-center"><p className="font-mono text-[46px] font-light tabular-nums tracking-[-0.07em]">09:41<span className="text-[#c8c8c8]">:</span>08</p><p className="mt-2 text-[10px] tracking-[0.16em] text-white/38">THURSDAY Â· YOUR LOCAL TIME</p><div className="mx-auto mt-6 h-px w-44 bg-white/10" /><p className="mt-4 text-[11px] text-white/50">A quieter way to keep time</p></div>;
+  if (id === "meeting") return <div className="w-full max-w-[270px]"><p className="mb-4 text-[10px] tracking-[0.13em] text-white/38">UP NEXT</p><div className="border-l-2 border-[#c8c8c8] pl-4"><p className="font-mono text-[11px] text-[#c8c8c8]">10:30 â€” 11:00</p><p className="mt-2 text-[18px] font-medium">Weekly check-in</p><p className="mt-1 text-[11px] text-white/42">Room 02 Â· 3 people</p></div><p className="mt-6 border-t border-white/[0.08] pt-3 text-[10px] text-white/35">A little time to get ready</p></div>;
+  if (id === "battery") return <div className="w-full max-w-[250px]"><div className="flex items-end justify-between"><span className="font-mono text-[40px] font-light tracking-tight">82<span className="text-[19px] text-white/42">%</span></span><span className="mb-2 text-[10px] text-white/38">ON BATTERY</span></div><div className="mt-3 flex h-3 gap-1">{Array.from({ length: 12 }, (_, i) => <span key={i} className={`flex-1 ${i < 10 ? "bg-[#c8c8c8]" : "bg-white/[0.09]"}`} />)}</div><p className="mt-4 text-[11px] text-white/44">About 5 hours remaining</p></div>;
+  if (id === "volume" || id === "brightness") return <div className="w-full max-w-[245px]"><div className="mb-5 flex items-center justify-between"><span className="text-[12px] text-white/60">{id === "volume" ? "Output level" : "Display level"}</span><span className="font-mono text-[12px] text-[#c8c8c8]">{id === "volume" ? "64%" : "78%"}</span></div><div className="relative h-[3px] bg-white/15"><span className="absolute inset-y-0 left-0 w-[64%] bg-[#c8c8c8]" /><span className="absolute -top-[5px] left-[64%] size-[13px] rounded-full border-2 border-[#c8c8c8] bg-[#151515]" /></div><div className="mt-6 flex items-center justify-between text-[10px] text-white/32"><span>{id === "volume" ? "QUIET" : "DIM"}</span><span>{id === "volume" ? "CLEAR" : "BRIGHT"}</span></div></div>;
+  if (id === "calculator") return <div className="w-full max-w-[230px]"><p className="mb-3 border-b border-white/10 pb-3 text-right font-mono text-[28px] font-light">1,248<span className="text-white/30">.00</span></p><div className="grid grid-cols-4 gap-2">{["AC", "Â±", "%", "Ã·", "7", "8", "9", "Ã—", "4", "5", "6", "âˆ’", "1", "2", "3", "+", "âŒ«", "0", ".", "="].map((key, i) => <span key={key} className={`grid h-8 place-items-center text-[11px] ${[3, 7, 11, 15, 19].includes(i) ? "bg-[#c8c8c8]/15 text-[#f0f0f0]" : "bg-white/[0.045] text-white/65"}`}>{key}</span>)}</div></div>;
+  if (id === "todo") return <div className="w-full max-w-[255px]"><p className="mb-5 text-[18px] font-light">A clear little list</p><div className="space-y-4">{[["Review the week", true], ["Send that note", false], ["Take a proper break", false], ["Pick up groceries", false]].map(([label, done]) => <div key={String(label)} className="flex items-center gap-3"><span className={`grid size-4 place-items-center border ${done ? "border-[#c8c8c8] bg-[#c8c8c8] text-[#171916]" : "border-white/25"}`}>{done ? "âœ“" : ""}</span><span className={`text-[12px] ${done ? "text-white/35 line-through" : "text-white/75"}`}>{label}</span></div>)}</div></div>;
+  return <div className="w-full max-w-[265px]"><div className="flex items-end justify-between"><div><p className="text-[10px] tracking-[0.12em] text-white/38">THIS MONTH</p><p className="mt-2 font-mono text-[30px] font-light">$2,480</p></div><span className="mb-2 text-[10px] text-[#c8c8c8]">âˆ’8% spend</span></div><div className="mt-6 flex h-[92px] items-end gap-2 border-b border-white/10">{[34, 49, 38, 62, 46, 78, 57, 88, 52, 68, 42, 59].map((height, i) => <span key={i} className={`flex-1 ${i === 7 ? "bg-[#c8c8c8]" : "bg-[#c8c8c8]/30"}`} style={{ height: `${height}%` }} />)}</div><div className="mt-3 flex justify-between text-[9px] tracking-[0.1em] text-white/30"><span>WEEK 1</span><span>WEEK 4</span></div></div>;
+}
+
+function PreviewFace() {
+  return <span className="flex size-8 shrink-0 flex-col items-center justify-center gap-[3px]">
+    <span aria-hidden="true" className="flex items-center gap-[9px]"><span className="size-[3px] rounded-full bg-white/90" /><span className="size-[3px] rounded-full bg-white/90" /></span>
+    <span aria-hidden="true" className="flex h-[9px] items-center gap-[2px]">{[3, 5, 8, 6, 4].map((height, index) => <span key={index} className="w-[2px] rounded-full bg-white/85" style={{ height }} />)}</span>
+  </span>;
 }
 
 function formatClockTime(date: Date) { return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }

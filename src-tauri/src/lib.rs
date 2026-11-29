@@ -444,8 +444,8 @@ async fn open_settings(app: tauri::AppHandle) -> Result<(), String> {
 
     tauri::WebviewWindowBuilder::new(&app, "settings", url)
         .title("Fudge Settings")
-        .inner_size(520.0, 440.0)
-        .min_inner_size(440.0, 360.0)
+        .inner_size(1040.0, 760.0)
+        .min_inner_size(820.0, 600.0)
         .center()
         .build()
         .map(|_| ())
