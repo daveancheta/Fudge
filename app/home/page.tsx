@@ -164,7 +164,6 @@ export default function DownloadPage() {
             <ul className="mt-5 divide-y divide-[#e7e0d7] border-y border-[#e7e0d7]">
               {[
                 ["App shortcuts", "List installed apps, then open or close one by name."],
-                ["Spoken replies", "Optionally use your system speech engine to hear local command confirmations."],
                 ["Local settings", "Choose appearance and music visualizer options on this device."],
               ].map(([title, text]) => <li key={title} className="py-4"><h3 className="text-[13px] font-semibold">{title}</h3><p className="mt-1 text-[12px] leading-5 text-[#817a70]">{text}</p></li>)}
             </ul>

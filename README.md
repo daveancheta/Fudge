@@ -7,7 +7,6 @@ Fudge is an offline Windows desktop companion. Its always-on-top island keeps lo
 - Ask Fudge to list installed apps, or open and close an app by name.
 - Open Fudge Settings and control supported Windows media sessions from the island.
 - Keep appearance settings and chat history in local browser storage. The island stays centered at the top of the screen.
-- Enable spoken replies using the system speech engine.
 
 Fudge does not include AI features, cloud services, accounts, cloud sync, camera analysis, screen capture, web search, or online speech transcription. Local commands do not require an internet connection. Internet access is only needed to download the app or check for updates outside the app.
 
@@ -61,4 +60,4 @@ npm run tauri build
 - **Desktop delivery:** Tauri static frontend export, packaged as Windows installers.
 - **Local persistence:** browser local storage for chat history and settings.
 
-Fudge is a local Windows desktop island for app shortcuts, spoken replies from the system speech engine, and desktop media controls. The website is a download page and illustrative demo.
+Fudge is a local Windows desktop island for app shortcuts and desktop media controls. The website is a download page and illustrative demo.

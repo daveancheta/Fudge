@@ -75,11 +75,7 @@ export default function Island() {
 
   const reply = useCallback((text: string) => {
     addMessage(text, "assistant");
-    if (settings.voiceFeedback && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-    }
-  }, [addMessage, settings.voiceFeedback]);
+  }, [addMessage]);
 
   useEffect(() => {
     const win = getCurrentWindow();
