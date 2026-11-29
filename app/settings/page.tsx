@@ -7,13 +7,14 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   Check,
+  ChevronDown,
   Clock3,
   Dumbbell,
   ListChecks,
   Minus,
   Palette,
   Plus,
-  Sun,
+  Search,
   Timer,
   Video,
   Volume2,
@@ -22,9 +23,9 @@ import {
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { cn } from "@/lib/utils";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
-import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type MusicContent } from "@/lib/fudge-settings";
+import { FINANCE_COUNTRIES, getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type FinanceCountry, type MusicContent } from "@/lib/fudge-settings";
 
-type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym";
+type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "meeting" | "calculator" | "todo" | "finance" | "gym";
 type SectionItem = { id: SectionId; label: string; icon: LucideIcon; description: string };
 
 const sections: { label: string; items: SectionItem[] }[] = [
@@ -38,14 +39,11 @@ const sections: { label: string; items: SectionItem[] }[] = [
     { id: "meeting", label: "Meeting", icon: Video, description: "Meeting status and notes" },
   ] },
   { label: "Desktop tools", items: [
-    { id: "battery", label: "Battery", icon: BatteryMedium, description: "Power level and battery health" },
-    { id: "volume", label: "Volume", icon: Volume2, description: "Quick audio controls" },
-    { id: "brightness", label: "Brightness", icon: Sun, description: "Adjust display brightness" },
     { id: "calculator", label: "Calculator", icon: Calculator, description: "Simple calculations on hand" },
   ] },
   { label: "Keep track", items: [
     { id: "todo", label: "To-do list", icon: ListChecks, description: "Tasks and small wins" },
-    { id: "finance", label: "Finance tracker", icon: ChartNoAxesCombined, description: "A clearer view of spending" },
+    { id: "finance", label: "Finance tracker", icon: ChartNoAxesCombined, description: "Country and currency for your tracker" },
     { id: "gym", label: "Gym Buddy", icon: Dumbbell, description: "Workouts and fitness tracking" },
   ] },
 ];
@@ -77,12 +75,12 @@ export default function SettingsPage() {
       <section className="min-w-0 flex-1 overflow-y-auto px-7 py-7 sm:px-9 lg:px-10 lg:py-10">
         <div className="mx-auto max-w-[1040px]">
           <header className="mb-7 flex items-end justify-between gap-6 border-b border-white/[0.09] pb-5">
-            <div><p className="mb-2 text-[10px] text-white/35">Settings</p><div className="flex items-center gap-4"><h1 className="text-[27px] font-medium tracking-[-0.045em]">{activeItem.label}</h1>{activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && <span className="border-l border-white/15 pl-3 text-[10px] text-white/45">Draft</span>}</div><p className="mt-1.5 max-w-xl text-[12px] leading-5 text-white/42">{activeSection === "appearance" ? "Set the tone for your desktop island." : activeItem.description}</p></div>
+            <div><p className="mb-2 text-[10px] text-white/35">Settings</p><div className="flex items-center gap-4"><h1 className="text-[27px] font-medium tracking-[-0.045em]">{activeItem.label}</h1>{activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && <span className="border-l border-white/15 pl-3 text-[10px] text-white/45">Draft</span>}</div><p className="mt-1.5 max-w-xl text-[12px] leading-5 text-white/42">{activeSection === "appearance" ? "Set the tone for your desktop island." : activeItem.description}</p></div>
               <span className="hidden pb-1 font-mono text-[11px] tabular-nums text-white/32 sm:block">{formatClockTime(currentTime)}</span>
           </header>
 
-          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} /> : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "clock" ? <ClockSoundSettings settings={settings} saveSettings={saveSettings} /> : null}
-          {activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && <DraftSection item={activeItem} />}
+          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} /> : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "clock" ? <ClockSoundSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "finance" ? <FinanceSettings settings={settings} saveSettings={saveSettings} /> : null}
+          {activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && <DraftSection item={activeItem} />}
         </div>
       </section>
     </main>
@@ -254,6 +252,47 @@ function ClockSoundSettings({ settings, saveSettings }: {
     <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] pt-4"><p className="text-[10px] text-white/35">Preview the selected sound before using it.</p><button type="button" onClick={playPreview} className="flex h-9 items-center gap-2 border border-white/15 px-3 text-[10px] text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"><Volume2 aria-hidden="true" className="size-3.5" />{previewPlaying ? "Stop preview" : "Play preview"}</button></div>
   </section>;
 }
+
+function FinanceSettings({ settings, saveSettings }: {
+  settings: ReturnType<typeof useFudgeSettings>["settings"];
+  saveSettings: ReturnType<typeof useFudgeSettings>["saveSettings"];
+}) {
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const country = settings.financeCountry;
+  const currency = FINANCE_COUNTRIES[country].currency;
+  const sample = new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(1234.56);
+  const countries = Object.entries(FINANCE_COUNTRIES).filter(([, option]) => `${option.label} ${option.currency}`.toLowerCase().includes(query.trim().toLowerCase()));
+  return <section className="max-w-[620px] border-y border-white/[0.09]">
+    <div className="flex flex-wrap items-center justify-between gap-5 py-5">
+      <div><h2 className="text-[12px] font-medium">Country and currency</h2><p className="mt-1.5 max-w-sm text-[10px] leading-5 text-white/38">Choose the country whose currency should appear throughout the Finance tracker.</p></div>
+      <div className="relative z-20 w-full min-w-0 max-w-[280px]">
+        <span className="mb-2 block text-[9px] text-white/45">Country</span>
+        <button type="button" aria-haspopup="listbox" aria-expanded={pickerOpen} onClick={() => { setPickerOpen((open) => !open); setQuery(""); }} className="flex h-11 w-full items-center gap-3 border border-white/[0.14] bg-[#151515] px-3 text-left transition-colors hover:border-white/25 hover:bg-white/[0.025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60">
+          <span className="grid size-7 shrink-0 place-items-center rounded-md border border-white/[0.09] bg-white/[0.035] font-mono text-[9px] text-white/50">{country}</span>
+          <span className="min-w-0 flex-1"><span className="block truncate text-[11px] text-white/85">{FINANCE_COUNTRIES[country].label}</span><span className="mt-0.5 block text-[9px] text-white/38">{currency} · {sample}</span></span>
+          <ChevronDown aria-hidden="true" className={`size-3.5 text-white/40 transition-transform ${pickerOpen ? "rotate-180" : ""}`} />
+        </button>
+        {pickerOpen && <div className="relative mt-2 w-full overflow-hidden border border-white/[0.12] bg-[#191919] shadow-[0_16px_45px_rgba(0,0,0,0.55)]">
+          <div className="border-b border-white/[0.08] p-2.5"><label className="flex h-9 items-center gap-2 border border-white/[0.09] bg-black/20 px-2.5"><Search aria-hidden="true" className="size-3.5 shrink-0 text-white/35" /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setPickerOpen(false); }} placeholder="Search country or currency" aria-label="Search countries" className="min-w-0 flex-1 bg-transparent text-[10px] text-white outline-none placeholder:text-white/28" /></label></div>
+          <div role="listbox" aria-label="Countries" className="scrollable-div max-h-60 overflow-y-auto p-1.5">
+            {countries.map(([code, option]) => {
+              const selected = code === country;
+              return <button key={code} type="button" role="option" aria-selected={selected} onClick={() => { saveSettings({ ...settings, financeCountry: code as FinanceCountry }); setPickerOpen(false); setQuery(""); }} className={`flex min-h-10 w-full items-center gap-2.5 px-2.5 text-left transition-colors ${selected ? "bg-white/[0.075]" : "hover:bg-white/[0.045]"}`}>
+                <span className="grid size-6 shrink-0 place-items-center rounded border border-white/[0.08] font-mono text-[8px] text-white/43">{code}</span><span className="min-w-0 flex-1 truncate text-[10px] text-white/78">{option.label}</span><span className="font-mono text-[9px] text-white/38">{option.currency}</span>{selected && <Check aria-hidden="true" className="size-3 text-white/70" />}
+              </button>;
+            })}
+            {countries.length === 0 && <p className="px-3 py-6 text-center text-[10px] text-white/38">No countries found</p>}
+          </div>
+          <div className="border-t border-white/[0.08] px-3 py-2 text-[8px] tracking-[0.08em] text-white/30">{countries.length} COUNTRIES · CURRENCY PREVIEW</div>
+        </div>}
+      </div>
+    </div>
+    <div className="flex items-center justify-between border-t border-white/[0.07] py-4"><span className="text-[10px] text-white/38">Selected currency</span><span className="font-mono text-[12px] text-white/75">{currency}<span className="ml-3 text-white/40">{sample}</span></span></div>
+    <p className="border-t border-white/[0.07] py-3 text-[9px] leading-4 text-white/32">Changing country updates currency formatting only. Existing amounts are not converted.</p>
+  </section>;
+}
+
 function DraftSection({ item }: { item: SectionItem }) {
   const Icon = item.icon;
   return <div className="grid max-w-[900px] items-center gap-8 pb-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-12">
@@ -276,8 +315,6 @@ function DraftPreview({ id }: { id: SectionId }) {
   if (id === "pomodoro") return <div className="flex flex-col items-center"><div className="grid size-44 place-items-center rounded-full border border-[#c8c8c8]/30"><div className="grid size-36 place-items-center rounded-full border border-white/[0.08]"><div className="text-center"><p className="font-mono text-[34px] font-light tabular-nums tracking-tight">25:00</p><p className="mt-1 text-[9px] tracking-[0.14em] text-white/38">FOCUS SESSION</p></div></div></div><div className="mt-4 h-1 w-44 overflow-hidden bg-white/[0.08]"><div className="h-full w-[38%] bg-[#c8c8c8]/70" /></div></div>;
   if (id === "clock") return <div className="text-center"><p className="font-mono text-[46px] font-light tabular-nums tracking-[-0.07em]">09:41<span className="text-[#c8c8c8]">:</span>08</p><p className="mt-2 text-[10px] tracking-[0.16em] text-white/38">THURSDAY Â· YOUR LOCAL TIME</p><div className="mx-auto mt-6 h-px w-44 bg-white/10" /><p className="mt-4 text-[11px] text-white/50">A quieter way to keep time</p></div>;
   if (id === "meeting") return <div className="w-full max-w-[270px]"><p className="mb-4 text-[10px] tracking-[0.13em] text-white/38">UP NEXT</p><div className="border-l-2 border-[#c8c8c8] pl-4"><p className="font-mono text-[11px] text-[#c8c8c8]">10:30 â€” 11:00</p><p className="mt-2 text-[18px] font-medium">Weekly check-in</p><p className="mt-1 text-[11px] text-white/42">Room 02 Â· 3 people</p></div><p className="mt-6 border-t border-white/[0.08] pt-3 text-[10px] text-white/35">A little time to get ready</p></div>;
-  if (id === "battery") return <div className="w-full max-w-[250px]"><div className="flex items-end justify-between"><span className="font-mono text-[40px] font-light tracking-tight">82<span className="text-[19px] text-white/42">%</span></span><span className="mb-2 text-[10px] text-white/38">ON BATTERY</span></div><div className="mt-3 flex h-3 gap-1">{Array.from({ length: 12 }, (_, i) => <span key={i} className={`flex-1 ${i < 10 ? "bg-[#c8c8c8]" : "bg-white/[0.09]"}`} />)}</div><p className="mt-4 text-[11px] text-white/44">About 5 hours remaining</p></div>;
-  if (id === "volume" || id === "brightness") return <div className="w-full max-w-[245px]"><div className="mb-5 flex items-center justify-between"><span className="text-[12px] text-white/60">{id === "volume" ? "Output level" : "Display level"}</span><span className="font-mono text-[12px] text-[#c8c8c8]">{id === "volume" ? "64%" : "78%"}</span></div><div className="relative h-[3px] bg-white/15"><span className="absolute inset-y-0 left-0 w-[64%] bg-[#c8c8c8]" /><span className="absolute -top-[5px] left-[64%] size-[13px] rounded-full border-2 border-[#c8c8c8] bg-[#151515]" /></div><div className="mt-6 flex items-center justify-between text-[10px] text-white/32"><span>{id === "volume" ? "QUIET" : "DIM"}</span><span>{id === "volume" ? "CLEAR" : "BRIGHT"}</span></div></div>;
   if (id === "calculator") return <div className="w-full max-w-[230px]"><p className="mb-3 border-b border-white/10 pb-3 text-right font-mono text-[28px] font-light">1,248<span className="text-white/30">.00</span></p><div className="grid grid-cols-4 gap-2">{["AC", "Â±", "%", "Ã·", "7", "8", "9", "Ã—", "4", "5", "6", "âˆ’", "1", "2", "3", "+", "âŒ«", "0", ".", "="].map((key, i) => <span key={key} className={`grid h-8 place-items-center text-[11px] ${[3, 7, 11, 15, 19].includes(i) ? "bg-[#c8c8c8]/15 text-[#f0f0f0]" : "bg-white/[0.045] text-white/65"}`}>{key}</span>)}</div></div>;
   if (id === "todo") return <div className="w-full max-w-[255px]"><p className="mb-5 text-[18px] font-light">A clear little list</p><div className="space-y-4">{[["Review the week", true], ["Send that note", false], ["Take a proper break", false], ["Pick up groceries", false]].map(([label, done]) => <div key={String(label)} className="flex items-center gap-3"><span className={`grid size-4 place-items-center border ${done ? "border-[#c8c8c8] bg-[#c8c8c8] text-[#171916]" : "border-white/25"}`}>{done ? "âœ“" : ""}</span><span className={`text-[12px] ${done ? "text-white/35 line-through" : "text-white/75"}`}>{label}</span></div>)}</div></div>;
   if (id === "gym") return <div className="w-full max-w-[265px]"><div className="flex items-end justify-between"><div><p className="text-[10px] tracking-[0.12em] text-white/38">TODAY'S TRAINING</p><p className="mt-2 text-[24px] font-light">Upper body</p></div><span className="mb-1 font-mono text-[12px] text-[#c8c8c8]">45 min</span></div><div className="mt-6 space-y-3">{[["Bench press", "3 x 8"], ["Pull-ups", "3 x 10"], ["Shoulder press", "3 x 12"]].map(([exercise, sets]) => <div key={exercise} className="flex items-center justify-between border-b border-white/[0.08] pb-3"><span className="text-[12px] text-white/70">{exercise}</span><span className="font-mono text-[10px] text-white/38">{sets}</span></div>)}</div></div>;

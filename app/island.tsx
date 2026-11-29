@@ -7,6 +7,7 @@ import { ArrowUp, BatteryMedium, BellRing, Calculator, CalendarDays, ChartNoAxes
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ClockIslandTools } from "@/components/clock-island-tools";
+import { FinanceIslandCompact, FinanceIslandTool } from "@/components/finance-island-tool";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { useChatHistory } from "@/lib/use-chat-history";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
@@ -17,6 +18,8 @@ const PLAYING_HEIGHT = 40;
 const CLASSIC_WINDOW = { w: 206, h: 36 };
 const EXPANDED = { w: 560, h: 360 };
 const EXPANDED_WINDOW = { w: 648, h: 360 };
+const FINANCE_EXPANDED = { w: 680, h: 460 };
+const FINANCE_EXPANDED_WINDOW = { w: 768, h: 460 };
 const FLOATING_TOP_GAP = 5;
 const SCREEN_GAP = 8;
 type IslandToolId = "chat" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym";
@@ -99,17 +102,20 @@ export default function Island() {
   const floating = settings.islandStyle === "floating";
   const collapsedContents = normalizeCollapsedContent(settings.collapsedContent);
   const musicContents = normalizeMusicContent(settings.musicContent);
-  const expandedSize = EXPANDED;
-  const expandedWindowSize = EXPANDED_WINDOW;
+  const expandedSize = activeTool === "finance" ? FINANCE_EXPANDED : EXPANDED;
+  const expandedWindowSize = activeTool === "finance" ? FINANCE_EXPANDED_WINDOW : EXPANDED_WINDOW;
   const compactDisplayWidth = getCollapsedContentWidth(collapsedContents);
   const musicDisplayWidth = musicContents.reduce((width, content) => width + ({ face: 32, time: 44, battery: 44, visualizer: 28, artwork: 32, track: 92 })[content], 24 + Math.max(0, musicContents.length - 1) * 8);
   const classicCompactDisplayWidth = Math.max(CLASSIC_WINDOW.w, compactDisplayWidth);
   const classicMusicDisplayWidth = Math.max(CLASSIC_WINDOW.w, musicDisplayWidth);
   const showPomodoroInCollapsed = activeTool === "pomodoro" && pomodoroTimer.hasStarted;
+  const showFinanceInCollapsed = activeTool === "finance" && !supportedMediaPlayback;
   const compactWindowSize = clockAlarmSounding
     ? floating ? { w: Math.max(classicMusicDisplayWidth, 154), h: PLAYING_HEIGHT } : { w: Math.max(classicMusicDisplayWidth, CLASSIC_WINDOW.w) + 56, h: PLAYING_HEIGHT }
     : supportedMediaPlayback
     ? floating ? { w: showPomodoroInCollapsed ? Math.max(classicMusicDisplayWidth, 150) : classicMusicDisplayWidth, h: PLAYING_HEIGHT } : { w: showPomodoroInCollapsed ? Math.max(classicMusicDisplayWidth, CLASSIC_WINDOW.w) + 56 : classicMusicDisplayWidth + 56, h: PLAYING_HEIGHT }
+    : showFinanceInCollapsed
+    ? floating ? { w: 260, h: PLAYING_HEIGHT } : { w: 316, h: PLAYING_HEIGHT }
     : floating ? { w: showPomodoroInCollapsed ? Math.max(classicCompactDisplayWidth, 150) : classicCompactDisplayWidth, h: COLLAPSED.h } : { w: classicCompactDisplayWidth + 56, h: CLASSIC_WINDOW.h };
   const waveColor = supportedMediaPlayback && settings.randomWaveColor
     ? `hsl(${trackHue(`${supportedMediaPlayback.title}:${supportedMediaPlayback.artist}`)} 90% 65%)`
@@ -229,6 +235,17 @@ export default function Island() {
     closingAccessoriesRef.current.clear();
     setAccessoriesVisible(false);
   };
+  useEffect(() => {
+    const handleFinanceQuickAdd = (event: KeyboardEvent) => {
+      if (!event.altKey || !event.shiftKey || event.key.toLowerCase() !== "e") return;
+      event.preventDefault();
+      setActiveTool("finance");
+      void expand();
+      window.setTimeout(() => window.dispatchEvent(new Event("fudge-finance-quick-add")), 280);
+    };
+    window.addEventListener("keydown", handleFinanceQuickAdd);
+    return () => window.removeEventListener("keydown", handleFinanceQuickAdd);
+  }, [activeTool, expanded]);
   const finishAccessoryTransition = (event: React.TransitionEvent<HTMLElement>, accessory: "volume" | "brightness") => {
     if (accessoriesVisible || !expanded || event.target !== event.currentTarget || event.propertyName !== "transform") return;
     closingAccessoriesRef.current.add(accessory);
@@ -340,7 +357,7 @@ export default function Island() {
     <main className="flex h-screen w-screen justify-center bg-transparent">
       <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onTransitionEnd={finishIslandTransition} onClick={!expanded ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
         className={`relative top-0 flex shrink-0 flex-col select-none overflow-visible border-0 text-white ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""} ${!floating ? "[--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : ""}`}
-        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : clockAlarmSounding ? Math.max(CLASSIC_WINDOW.w, classicCompactDisplayWidth) : showPomodoroInCollapsed ? Math.max(CLASSIC_WINDOW.w, classicCompactDisplayWidth) : supportedMediaPlayback ? classicMusicDisplayWidth : classicCompactDisplayWidth, height: expanded ? expandedSize.h : floating ? compactSize.h : clockAlarmSounding || supportedMediaPlayback ? PLAYING_HEIGHT : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
+        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : clockAlarmSounding ? Math.max(CLASSIC_WINDOW.w, classicCompactDisplayWidth) : showFinanceInCollapsed ? 260 : showPomodoroInCollapsed ? Math.max(CLASSIC_WINDOW.w, classicCompactDisplayWidth) : supportedMediaPlayback ? classicMusicDisplayWidth : classicCompactDisplayWidth, height: expanded ? expandedSize.h : floating ? compactSize.h : clockAlarmSounding || supportedMediaPlayback || showFinanceInCollapsed ? PLAYING_HEIGHT : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
           backgroundColor: "#050505",
           boxShadow: "none",
           backdropFilter: "none",
@@ -371,10 +388,11 @@ export default function Island() {
             <Input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 cursor-text select-text border-0 bg-transparent px-0 text-[11px] text-white placeholder:text-white/30 shadow-none focus-visible:ring-0" />
             <Button type="submit" disabled={!message.trim()} size="icon-sm" aria-label="Run command" className="size-8 rounded-lg bg-white text-black shadow-none hover:bg-white/85 disabled:bg-white/[0.07] disabled:text-white/25"><ArrowUp className="size-4" /></Button>
           </div><p className="mt-2 text-center text-[9px] text-white/25">“open [app name]” · “list apps”</p></form>
-          </> : <div key={activeTool} aria-live="polite" className="flex min-h-0 flex-1 items-center justify-center px-8 py-5" onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
+          </> : <div key={activeTool} aria-live="polite" className={`flex min-h-0 flex-1 ${activeTool === "finance" ? "touch-pan-y overflow-hidden px-4 py-2" : "items-center justify-center px-8 py-5"}`} onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
             const startX = toolTouchStartXRef.current;
             const endX = event.changedTouches[0]?.clientX;
             toolTouchStartXRef.current = null;
+            if (activeTool === "finance") return;
             if (startX === null || endX === undefined || Math.abs(startX - endX) < 40) return;
             stepTool(startX > endX ? 1 : -1);
           }}>
@@ -385,7 +403,7 @@ export default function Island() {
           </nav>
         </div> : clockAlarmSounding ? <div role="alert" className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><button type="button" aria-label="Stop alarm" onClick={(event) => { event.stopPropagation(); stopClockAlarmRef.current?.(); }} onKeyDown={(event) => event.stopPropagation()} className="ml-1 rounded-md bg-white px-2.5 py-1 text-[9px] font-medium text-black transition-colors hover:bg-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60">Stop</button></div> : showPomodoroInCollapsed ? <div aria-label={pomodoroTimer.countdown !== null ? `Pomodoro starts in ${pomodoroTimer.countdown} seconds` : `${ISLAND_POMODORO_LABELS[pomodoroTimer.phase]} ${formatPomodoroTime(pomodoroTimer.remaining)}`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><Timer aria-hidden="true" className="size-3.5 text-white/45" /><span className="font-mono text-[14px] font-medium tabular-nums text-white/90">{pomodoroTimer.countdown !== null ? `0:0${pomodoroTimer.countdown}` : formatPomodoroTime(pomodoroTimer.remaining)}</span><span className="text-[9px] text-white/40">{pomodoroTimer.countdown !== null ? "Starting" : ISLAND_POMODORO_LABELS[pomodoroTimer.phase]}</span></div> : supportedMediaPlayback ? <p aria-label={`Now playing ${supportedMediaPlayback.title} by ${supportedMediaPlayback.artist} in ${supportedMediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
           {musicContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : content === "battery" ? <span key={content} className="flex shrink-0 items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span> : content === "track" ? <span key={content} className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate text-[10px] font-medium text-white/85">{supportedMediaPlayback.title}</span><span className="truncate text-[9px] text-white/45">{supportedMediaPlayback.artist}</span></span> : content === "artwork" ? <span key={content} className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={supportedMediaPlayback.artwork ? { backgroundImage: `url(${supportedMediaPlayback.artwork})` } : undefined} /> : <span key={content} aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${supportedMediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>)}
-        </p> : <div className={`island-compact-content flex h-full w-full items-center justify-center px-2.5 ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>
+        </p> : showFinanceInCollapsed ? <div className="island-compact-content h-full w-full"><FinanceIslandCompact hideAmounts={settings.financeAmountsHidden} /></div> : <div className={`island-compact-content flex h-full w-full items-center justify-center px-2.5 ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>
           {collapsedContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}
         </div>}
         <div className={`absolute left-0 right-0 z-20 ${expanded && activeTool === "clock" ? "block" : "hidden"}`} style={{ top: 86, bottom: 36 }}><ClockIslandTools now={currentTime} alarmSound={settings.pomodoroAlarmSound} alarmSounding={clockAlarmSounding} onAlarmSounding={setClockAlarmSounding} stopAlarmRef={stopClockAlarmRef} /></div>
@@ -394,12 +412,12 @@ export default function Island() {
           <input aria-label={`Screen brightness ${brightness}%`} type="range" min="0" max="100" step="1" value={brightness} disabled={!brightnessAvailable} onPointerDown={() => { brightnessInteractionRef.current = true; }} onPointerUp={() => { brightnessInteractionRef.current = false; }} onPointerCancel={() => { brightnessInteractionRef.current = false; }} onKeyDown={() => { brightnessInteractionRef.current = true; }} onKeyUp={() => { brightnessInteractionRef.current = false; }} onBlur={() => { brightnessInteractionRef.current = false; }} onChange={(event) => controlBrightness(Number(event.currentTarget.value))} className="island-volume-slider h-24 w-5 cursor-pointer accent-white disabled:cursor-not-allowed disabled:opacity-30" />
           <SunDim aria-hidden="true" className="size-3.5 text-white/50" />
         </aside>}
-        {accessoriesMounted && <aside aria-label="System volume" aria-hidden={!accessoriesVisible} onTransitionEnd={(event) => finishAccessoryTransition(event, "volume")} className="absolute left-[568px] top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3" style={{ transform: `translate(${accessoriesVisible ? "0" : "-24px"}, -50%)`, opacity: accessoriesVisible ? 1 : 0, pointerEvents: accessoriesVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
+        {accessoriesMounted && <aside aria-label="System volume" aria-hidden={!accessoriesVisible} onTransitionEnd={(event) => finishAccessoryTransition(event, "volume")} className="absolute top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3" style={{ left: expandedSize.w + 8, transform: `translate(${accessoriesVisible ? "0" : "-24px"}, -50%)`, opacity: accessoriesVisible ? 1 : 0, pointerEvents: accessoriesVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
           <Volume2 aria-hidden="true" className="size-4 text-white/75" />
           <input aria-label={`System volume ${volume}%`} type="range" min="0" max="100" step="2" value={volume} onChange={(event) => void controlVolume(Number(event.currentTarget.value))} className="island-volume-slider h-24 w-5 cursor-pointer accent-white" />
           <Volume1 aria-hidden="true" className="size-3.5 text-white/50" />
         </aside>}
-        {expanded && <button type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={collapse} onContextMenu={(event) => event.preventDefault()} className="absolute z-20 flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60" style={{ left: 520, top: 8 }}><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>}
+        {expanded && <button type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={collapse} onContextMenu={(event) => event.preventDefault()} className="absolute z-20 flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60" style={{ left: expandedSize.w - 40, top: 8 }}><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>}
       </section>
     </main>
   );
@@ -418,7 +436,8 @@ function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercent
   if (id === "calculator") return <div className="flex w-full items-center justify-between px-3"><p className="text-[11px] text-white/40">Calculator preview</p><p className="font-mono text-[26px] font-light">1,248<span className="text-white/35">.00</span></p></div>;
   if (id === "todo") return <div className="flex w-full items-center justify-between px-3"><div><p className="mb-2 text-[13px]">A short list</p><p className="text-[10px] text-white/65">□ Review the week <span className="mx-2 text-white/20">·</span> □ Take a break</p></div><span className="text-[10px] text-white/35">Draft</span></div>;
   if (id === "gym") return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[13px]">Gym Buddy</p><p className="mt-1 text-[10px] text-white/40">Today: 3 workouts planned</p></div><span className="text-[10px] text-white/35">Draft</span></div>;
-  return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[13px]">Finance tracker</p><p className="mt-1 text-[10px] text-white/40">A simple monthly overview</p></div><p className="font-mono text-[24px] font-light">$2,480<span className="ml-2 text-[10px] text-white/35">sample</span></p></div>;
+  if (id === "finance") return <FinanceIslandTool />;
+  return null;
 }
 
 type IslandPomodoroPhase = "focus" | "short-break" | "long-break";

@@ -8,6 +8,23 @@ export const POMODORO_ALARM_SOUNDS = {
   soft: { label: "Soft chime", src: "/alarms/u_inx5oo5fv3-alarm-327234.mp3" },
 } as const;
 export type PomodoroAlarmSound = keyof typeof POMODORO_ALARM_SOUNDS;
+export const FINANCE_COUNTRIES = {
+  PH: { label: "Philippines", currency: "PHP" }, US: { label: "United States", currency: "USD" },
+  CA: { label: "Canada", currency: "CAD" }, GB: { label: "United Kingdom", currency: "GBP" },
+  AU: { label: "Australia", currency: "AUD" }, NZ: { label: "New Zealand", currency: "NZD" },
+  JP: { label: "Japan", currency: "JPY" }, KR: { label: "South Korea", currency: "KRW" },
+  CN: { label: "China", currency: "CNY" }, IN: { label: "India", currency: "INR" },
+  SG: { label: "Singapore", currency: "SGD" }, MY: { label: "Malaysia", currency: "MYR" },
+  ID: { label: "Indonesia", currency: "IDR" }, TH: { label: "Thailand", currency: "THB" },
+  VN: { label: "Vietnam", currency: "VND" }, HK: { label: "Hong Kong", currency: "HKD" },
+  TW: { label: "Taiwan", currency: "TWD" }, CH: { label: "Switzerland", currency: "CHF" },
+  DE: { label: "Germany", currency: "EUR" }, FR: { label: "France", currency: "EUR" },
+  ES: { label: "Spain", currency: "EUR" }, IT: { label: "Italy", currency: "EUR" },
+  BR: { label: "Brazil", currency: "BRL" }, MX: { label: "Mexico", currency: "MXN" },
+  AE: { label: "United Arab Emirates", currency: "AED" }, SA: { label: "Saudi Arabia", currency: "SAR" },
+  ZA: { label: "South Africa", currency: "ZAR" },
+} as const;
+export type FinanceCountry = keyof typeof FINANCE_COUNTRIES;
 
 export type FudgeSettings = {
   islandStyle: "classic" | "floating";
@@ -18,6 +35,8 @@ export type FudgeSettings = {
   animateWave: boolean;
   pomodoroSessionsUntilLongBreak: number;
   pomodoroAlarmSound: PomodoroAlarmSound;
+  financeCountry: FinanceCountry;
+  financeAmountsHidden: boolean;
 };
 
 export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
@@ -29,6 +48,8 @@ export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
   animateWave: true,
   pomodoroSessionsUntilLongBreak: 4,
   pomodoroAlarmSound: "digital",
+  financeCountry: "PH",
+  financeAmountsHidden: false,
 };
 
 export function normalizePomodoroSessions(value: unknown): number {
@@ -41,6 +62,12 @@ export function normalizePomodoroAlarmSound(value: unknown): PomodoroAlarmSound 
   return typeof value === "string" && value in POMODORO_ALARM_SOUNDS
     ? value as PomodoroAlarmSound
     : DEFAULT_FUDGE_SETTINGS.pomodoroAlarmSound;
+}
+
+export function normalizeFinanceCountry(value: unknown): FinanceCountry {
+  return typeof value === "string" && Object.hasOwn(FINANCE_COUNTRIES, value)
+    ? value as FinanceCountry
+    : DEFAULT_FUDGE_SETTINGS.financeCountry;
 }
 
 export function normalizeCollapsedContent(value: unknown): CollapsedContent[] {

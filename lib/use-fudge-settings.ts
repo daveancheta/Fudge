@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { DEFAULT_FUDGE_SETTINGS, normalizeCollapsedContent, normalizeMusicContent, normalizePomodoroAlarmSound, normalizePomodoroSessions, type FudgeSettings } from "@/lib/fudge-settings";
+import { DEFAULT_FUDGE_SETTINGS, normalizeCollapsedContent, normalizeFinanceCountry, normalizeMusicContent, normalizePomodoroAlarmSound, normalizePomodoroSessions, type FudgeSettings } from "@/lib/fudge-settings";
 
 const STORAGE_KEY = "fudge-settings";
 
@@ -18,6 +18,8 @@ function readSettings(): FudgeSettings {
         musicContent: normalizeMusicContent(value.musicContent),
         pomodoroSessionsUntilLongBreak: normalizePomodoroSessions(value.pomodoroSessionsUntilLongBreak),
         pomodoroAlarmSound: normalizePomodoroAlarmSound(value.pomodoroAlarmSound),
+        financeCountry: normalizeFinanceCountry(value.financeCountry),
+        financeAmountsHidden: value.financeAmountsHidden === true,
       };
     }
   } catch { /* Use defaults when storage is unavailable or invalid. */ }
@@ -32,8 +34,13 @@ export function useFudgeSettings() {
     const handleStorage = (event: StorageEvent) => {
       if (event.key === STORAGE_KEY) setSettings(readSettings());
     };
+    const handleSettingsUpdate = () => setSettings(readSettings());
     window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
+    window.addEventListener("fudge-settings-updated", handleSettingsUpdate);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("fudge-settings-updated", handleSettingsUpdate);
+    };
   }, []);
 
   const saveSettings = useCallback((next: FudgeSettings) => {
@@ -44,9 +51,14 @@ export function useFudgeSettings() {
       musicContent: normalizeMusicContent(next.musicContent),
       pomodoroSessionsUntilLongBreak: normalizePomodoroSessions(next.pomodoroSessionsUntilLongBreak),
       pomodoroAlarmSound: normalizePomodoroAlarmSound(next.pomodoroAlarmSound),
+      financeCountry: normalizeFinanceCountry(next.financeCountry),
+      financeAmountsHidden: next.financeAmountsHidden === true,
     };
     setSettings(normalized);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized)); } catch { /* Keep in-memory settings usable. */ }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      window.dispatchEvent(new Event("fudge-settings-updated"));
+    } catch { /* Keep in-memory settings usable. */ }
   }, []);
 
   return { settings, saveSettings };
