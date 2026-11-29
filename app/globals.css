@@ -339,6 +339,27 @@ body {
   scroll-behavior: smooth;
 }
 
+.preview-classic-flare::before,
+.preview-classic-flare::after {
+  position: absolute;
+  top: 0;
+  z-index: 10;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  content: "";
+}
+
+.preview-classic-flare::before {
+  right: calc(100% - 1px);
+  background: radial-gradient(circle at 0 100%, transparent 23.5px, #050505 24px);
+}
+
+.preview-classic-flare::after {
+  left: calc(100% - 1px);
+  background: radial-gradient(circle at 100% 100%, transparent 23.5px, #050505 24px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-scroll {
     scroll-behavior: auto;

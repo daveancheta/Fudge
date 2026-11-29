@@ -14,8 +14,8 @@ const installers = [
 
 const tools = [
   { icon: CalendarDays, name: "Calendar", description: "Keep upcoming dates and plans close at hand.", done: false },
-  { icon: Timer, name: "Pomodoro", description: "Focus in timed sessions, take restorative breaks, and keep your timer close.", done: true },
-  { icon: AlarmClock, name: "Clock", description: "Set alarms, check world clocks, run a timer, or track laps on a stopwatch.", done: true },
+  { icon: Timer, name: "Pomodoro", description: "Focus in timed sessions, take restorative breaks, and keep your timer close.", done: false },
+  { icon: AlarmClock, name: "Clock", description: "Set alarms, check world clocks, run a timer, or track laps on a stopwatch.", done: false },
   { icon: Video, name: "Meeting", description: "Keep meeting details and your next session in view.", done: false },
   { icon: Calculator, name: "Calculator", description: "Make quick calculations without leaving your current task.", done: false },
   { icon: ListChecks, name: "To-do list", description: "Capture tasks, organize projects, and see what needs your attention today." },
