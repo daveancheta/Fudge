@@ -1,190 +1,73 @@
 import type { Metadata } from "next";
-import { ArrowDownToLine, AudioLines, Check, Download, ArrowUpRight } from "lucide-react";
+import { AlarmClock, ArrowDownToLine, AudioLines, Calculator, CalendarDays, Check, ChartNoAxesCombined, Download, Dumbbell, ListChecks, Timer, Video } from "lucide-react";
 import AppPreview from "./app-preview";
 
 export const metadata: Metadata = {
-  title: "Download Fudge for Windows",
-  description: "Download Fudge for Windows. Choose the recommended setup installer or the MSI package.",
+  title: "Fudge — your desktop, in better flow",
+  description: "A thoughtful Windows companion for focus, time, money, tasks, and media controls, right in your Dynamic Island.",
 };
 
 const installers = [
-  {
-    name: "Fudge Setup",
-    detail: "Recommended for most people",
-    file: "fudge_0.1.0_x64-setup.exe",
-    size: "10.94 MiB",
-    href: "/downloads/fudge_0.1.0_x64-setup.exe",
-    primary: true,
-  },
-  {
-    name: "Windows Installer",
-    detail: "MSI package",
-    file: "fudge_0.1.0_x64_en-US.msi",
-    size: "11.80 MiB",
-    href: "/downloads/fudge_0.1.0_x64_en-US.msi",
-    primary: false,
-  },
+  { name: "Fudge Setup", detail: "Recommended · guided installation", file: "fudge_0.1.0_x64-setup.exe", size: "10.94 MiB", href: "/downloads/fudge_0.1.0_x64-setup.exe", primary: true },
+  { name: "Windows Installer", detail: "MSI package", file: "fudge_0.1.0_x64_en-US.msi", size: "11.80 MiB", href: "/downloads/fudge_0.1.0_x64_en-US.msi", primary: false },
+];
+
+const tools = [
+  { icon: CalendarDays, name: "Calendar", description: "Keep upcoming dates and plans close at hand.", done: false },
+  { icon: Timer, name: "Pomodoro", description: "Focus in timed sessions, take restorative breaks, and keep your timer close.", done: true },
+  { icon: AlarmClock, name: "Clock", description: "Set alarms, check world clocks, run a timer, or track laps on a stopwatch.", done: true },
+  { icon: Video, name: "Meeting", description: "Keep meeting details and your next session in view.", done: false },
+  { icon: Calculator, name: "Calculator", description: "Make quick calculations without leaving your current task.", done: false },
+  { icon: ListChecks, name: "To-do list", description: "Capture tasks, organize projects, and see what needs your attention today." },
+  { icon: ChartNoAxesCombined, name: "Finance tracker", description: "Log spending, follow budgets, and keep account balances in view." },
+  { icon: Dumbbell, name: "Gym Buddy", description: "Keep workout plans and progress close during your day.", done: false },
 ];
 
 export default function DownloadPage() {
   return (
-    <main className="home-scroll relative isolate flex h-dvh min-h-[560px] flex-col overflow-x-hidden overflow-y-auto bg-[#f7f5f0] text-[#27251f]">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute -left-40 -top-52 size-[520px] rounded-full bg-[#f0e4d7]/60 blur-[100px]" />
-        <div className="absolute -right-48 top-28 size-[540px] rounded-full bg-[#e7e9e4]/75 blur-[110px]" />
-      </div>
-
+    <main className="home-scroll min-h-dvh overflow-x-hidden bg-white text-[#17191c]">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-9 sm:py-7">
-        <a href="/download" aria-label="Fudge downloads" className="group inline-flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-[13px] bg-[#25231f] text-white shadow-[0_5px_15px_rgba(44,37,27,.13)] transition-transform group-hover:-rotate-6">
-            <AudioLines className="size-[17px]" strokeWidth={2.2} />
-          </span>
+        <a href="/home" aria-label="Fudge home" className="inline-flex items-center gap-2.5">
+          <span className="grid size-9 place-items-center rounded-xl bg-[#17191c] text-white"><AudioLines className="size-[17px]" strokeWidth={2.2} /></span>
           <span className="text-[19px] font-semibold tracking-[-.055em]">fudge</span>
         </a>
-        <nav aria-label="Page navigation" className="flex items-center gap-5 text-[12px] text-[#777168] sm:gap-7">
-          <a href="#about" className="transition-colors hover:text-[#27251f]">About</a>
-          <a href="#features" className="transition-colors hover:text-[#27251f]">Features</a>
-          <a href="#download" className="inline-flex items-center gap-1.5 rounded-full bg-[#292722] px-4 py-2.5 font-medium text-white transition-colors hover:bg-[#514a41]">Get Fudge <ArrowUpRight aria-hidden="true" className="size-3.5" /></a>
+        <nav aria-label="Page navigation" className="flex items-center gap-5 text-[12px] text-[#69717a] sm:gap-8">
+          <a href="#tools" className="transition-colors hover:text-[#17191c]">Features</a>
+          <a href="#preview" className="transition-colors hover:text-[#17191c]">Preview</a>
+          <a href="#download" className="rounded-full bg-[#17191c] px-4 py-2.5 font-medium text-white transition-colors hover:bg-[#34383d]">Download</a>
         </nav>
       </header>
 
-      <section id="download" className="mx-auto flex w-full max-w-5xl flex-col items-center px-5 pb-14 pt-8 text-center sm:px-9 sm:pb-20 sm:pt-12">
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#e8dfd4] bg-white/65 px-3.5 py-2 text-[10px] font-semibold tracking-[.14em] text-[#87796c] shadow-[0_3px_12px_rgba(74,55,30,.04)] backdrop-blur">
-          <span className="size-1.5 rounded-full bg-[#88a27d]" />
-          VERSION 0.1.0 <span className="text-[#d2c5b7]">/</span> WINDOWS
+      <section className="mx-auto grid w-full max-w-6xl gap-12 px-5 pb-12 pt-14 sm:px-9 sm:pb-16 sm:pt-20 lg:grid-cols-[1fr_.72fr] lg:items-end lg:gap-20">
+        <div>
+          <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#e8eaed] px-3 py-1.5 text-[11px] text-[#69717a]"><span className="size-1.5 rounded-full bg-[#5e9a78]" /> A focused companion for Windows</p>
+          <h1 className="max-w-2xl text-[clamp(3.3rem,8vw,6.5rem)] font-medium leading-[.94] tracking-[-.075em]">Make room for<br />what matters.</h1>
+          <p className="mt-6 max-w-lg text-[15px] leading-7 text-[#69717a]">Focus, plan your day, track spending, and keep useful controls a glance away in the Fudge Dynamic Island.</p>
         </div>
-
-        <h1 className="max-w-3xl text-[clamp(3.2rem,8vw,6.7rem)] font-medium leading-[.92] tracking-[-.078em] text-[#25231f]">
-          A little more
-          <br />
-          in your <span className="italic text-[#b8785d]">flow.</span>
-        </h1>
-        <p className="mt-6 max-w-lg text-[14px] leading-7 text-[#777168] sm:text-[16px]">
-          A small offline Windows companion for local app shortcuts and media controls, ready when you need them.
-        </p>
-
-        <div className="mt-11 grid w-full max-w-[760px] gap-3 text-left sm:mt-14 sm:grid-cols-2 sm:gap-4">
-          {installers.map((installer) => (
-            <article
-              key={installer.file}
-              className={`group relative flex min-h-[230px] flex-col rounded-[24px] border p-5 shadow-[0_16px_50px_rgba(54,43,29,.06)] backdrop-blur sm:p-6 ${installer.primary
-                ? "border-[#2c2924] bg-[#292722] text-white shadow-[0_22px_60px_rgba(44,37,27,.16)]"
-                : "border-white/90 bg-[#fffdf9]/80 text-[#292722]"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-[17px] font-semibold tracking-[-.03em]">{installer.name}</h2>
-                  <p className={`mt-1 text-[11px] ${installer.primary ? "text-white/45" : "text-[#928b81]"}`}>{installer.detail}</p>
-                </div>
-                <span className={`grid size-10 place-items-center rounded-[14px] ${installer.primary ? "bg-white/10 text-[#efc5a7]" : "bg-[#f3ece3] text-[#a8775c]"}`}>
-                  {installer.primary ? <Download aria-hidden="true" className="size-[18px]" /> : <ArrowDownToLine aria-hidden="true" className="size-[18px]" />}
-                </span>
-              </div>
-
-              <div className={`mt-6 flex items-center gap-2 border-t pt-4 text-[10px] ${installer.primary ? "border-white/10 text-white/40" : "border-[#eee8df] text-[#948d83]"}`}>
-                <span className="rounded-md bg-black/[.04] px-2 py-1 font-medium">{installer.file.endsWith(".exe") ? "EXE" : "MSI"}</span>
-                <span>{installer.size}</span>
-                <span className="ml-auto">Windows · x64</span>
-              </div>
-
-              <a
-                href={installer.href}
-                download={installer.file}
-                className={`mt-auto flex h-12 items-center justify-center gap-2 rounded-[14px] text-[12px] font-semibold transition duration-200 hover:-translate-y-0.5 ${installer.primary
-                  ? "bg-[#f4e8dc] text-[#2b2823] shadow-[0_5px_18px_rgba(0,0,0,.12)] hover:bg-white"
-                  : "border border-[#e7dfd4] bg-white text-[#38342e] hover:border-[#d5c5b4] hover:bg-[#fffaf4]"
-                }`}
-              >
-                <Download aria-hidden="true" className="size-4" />
-                Download {installer.primary ? "Setup" : "MSI"}
-              </a>
-            </article>
-          ))}
-        </div>
-
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[10px] text-[#928b81]">
-          <span className="inline-flex items-center gap-1.5"><Check aria-hidden="true" className="size-3.5 text-[#829778]" /> Two installer formats</span>
-          <span className="hidden size-1 rounded-full bg-[#d4c9bc] sm:block" />
-          <span>Choose the setup file for a guided install</span>
+        <div id="download" className="scroll-mt-8 border-t border-[#e7e9ec]">
+          {installers.map((installer) => <div key={installer.file} className="flex items-center gap-4 border-b border-[#e7e9ec] py-4">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f3f4f5] text-[#444b53]">{installer.primary ? <Download className="size-4" /> : <ArrowDownToLine className="size-4" />}</span>
+            <span className="min-w-0 flex-1"><span className="block text-[13px] font-medium">{installer.name}</span><span className="mt-1 block truncate text-[11px] text-[#818890]">{installer.detail} · {installer.size}</span></span>
+            <a href={installer.href} download={installer.file} aria-label={`Download ${installer.name}`} className={`rounded-lg px-3.5 py-2.5 text-[11px] font-medium transition-colors ${installer.primary ? "bg-[#17191c] text-white hover:bg-[#34383d]" : "border border-[#e2e5e8] text-[#34383d] hover:bg-[#f6f7f8]"}`}>Download</a>
+          </div>)}
+          <p className="mt-3 flex items-center gap-1.5 text-[10px] text-[#858c93]"><Check className="size-3 text-[#5e9a78]" /> Windows 10 and 11 · x64</p>
         </div>
       </section>
 
-      <AppPreview />
+      <div id="preview" className="scroll-mt-6 border-y border-[#eceef0] bg-[#f7f8f9] pt-12 sm:pt-16"><AppPreview /></div>
 
-      <section id="about" className="border-y border-[#e8e1d8] bg-[#efe9df] px-5 py-16 sm:px-9 sm:py-24">
-        <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-[.8fr_1.2fr] md:gap-16">
-          <div>
-            <p className="text-[10px] font-semibold tracking-[.18em] text-[#a8775c]">A DESKTOP COMPANION</p>
-            <h2 className="mt-4 text-4xl font-medium leading-[1.02] tracking-[-.065em] sm:text-5xl">What is Fudge?</h2>
-          </div>
-          <div className="max-w-2xl text-[14px] leading-7 text-[#777168] sm:text-[15px]">
-            <p>Fudge is a Windows desktop companion built around one simple idea: make it easier to return to what you meant to be doing. It lives in a small island above your other windows, ready when you need it.</p>
-            <p className="mt-4">Fudge keeps useful local controls close at hand. Open or close installed apps, control supported Windows media sessions, and customize the island on your device.</p>
-          </div>
+      <section id="tools" className="mx-auto w-full max-w-6xl scroll-mt-8 px-5 py-16 sm:px-9 sm:py-24">
+        <div className="max-w-xl"><p className="text-[12px] font-medium text-[#69717a]">One small place for the essentials</p><h2 className="mt-3 text-4xl font-medium leading-[1.02] tracking-[-.06em] sm:text-5xl">Your day, within reach.</h2><p className="mt-4 text-[14px] leading-6 text-[#69717a]">Open the Island when you need more room. Collapse it to keep the next useful thing in sight.</p></div>
+        <div className="mt-10 grid border-t border-[#e7e9ec] sm:grid-cols-2">
+          {tools.map(({ icon: Icon, name, description, done }, index) => <article key={name} className={`flex gap-4 border-b border-[#e7e9ec] py-6 ${index % 2 === 0 ? "sm:pr-8" : "sm:border-l sm:pl-8"}`}>
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f3f4f5] text-[#3f474f]"><Icon aria-hidden="true" className="size-[17px]" /></span>
+            <div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-3"><h3 className="text-[14px] font-semibold">{name}</h3>{done && <span className="shrink-0 rounded-full bg-[#edf5ef] px-2 py-1 text-[9px] font-medium text-[#4b7c5b]">Done</span>}</div><p className="mt-1.5 max-w-sm text-[12px] leading-5 text-[#737b83]">{description}</p></div>
+          </article>)}
         </div>
+        <p className="mt-8 max-w-2xl text-[12px] leading-6 text-[#858c93]">The Island also brings together media controls, quick commands, and customizable settings. Your tasks, budgets, and preferences stay on your device.</p>
       </section>
 
-      <section id="features" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-9 sm:py-24">
-        <div className="grid gap-8 md:grid-cols-[.8fr_1.2fr] md:items-end md:gap-16">
-          <div>
-            <p className="text-[10px] font-semibold tracking-[.18em] text-[#a8775c]">THE TOOLKIT</p>
-            <h2 className="mt-4 max-w-md text-4xl font-medium leading-[1.02] tracking-[-.065em] sm:text-5xl">Small controls.<br />Close at hand.</h2>
-          </div>
-          <p className="max-w-xl pb-1 text-[14px] leading-7 text-[#777168]">Use quick local commands, adjust the island’s appearance, and manage media without leaving your workspace.</p>
-        </div>
-
-        <div className="mt-10 overflow-hidden rounded-[28px] bg-[#292722] text-white sm:mt-14">
-          <div className="grid md:grid-cols-[.78fr_1.22fr]">
-            <div className="flex flex-col justify-between border-b border-white/10 p-6 sm:p-9 md:border-b-0 md:border-r">
-              <span className="text-[10px] font-semibold tracking-[.16em] text-[#d9aa8e]">LOCAL CONTROLS</span>
-              <div className="mt-12 md:mt-24">
-                <h3 className="max-w-sm text-3xl font-medium leading-tight tracking-[-.055em] sm:text-4xl">Useful things, within reach.</h3>
-                <p className="mt-4 max-w-sm text-[13px] leading-6 text-white/55">Fudge stays compact until you need a shortcut, a setting, or a music control.</p>
-              </div>
-            </div>
-            <ol className="divide-y divide-white/10 px-6 sm:px-9">
-              {[
-                ["App shortcuts", "List installed apps, then open or close one by name."],
-                ["Media controls", "Control supported Windows media sessions from the island."],
-                ["Private by design", "Commands and settings stay on this device."],
-              ].map(([title, text], index) => (
-                <li key={title} className="grid gap-2 py-6 sm:grid-cols-[34px_1fr] sm:gap-4 sm:py-7">
-                  <span className="pt-0.5 font-mono text-[11px] text-[#d9aa8e]">0{index + 1}</span>
-                  <div><h4 className="text-[14px] font-medium">{title}</h4><p className="mt-1.5 max-w-lg text-[12px] leading-6 text-white/50">{text}</p></div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-
-        <div className="mt-14 grid gap-10 md:grid-cols-2 md:gap-16">
-          <div>
-            <p className="text-[10px] font-semibold tracking-[.16em] text-[#a8775c]">01 / LOCAL CONTROLS</p>
-            <ul className="mt-5 divide-y divide-[#e7e0d7] border-y border-[#e7e0d7]">
-              {[
-                ["App shortcuts", "List installed apps, then open or close one by name."],
-                ["Local settings", "Choose appearance and music visualizer options on this device."],
-              ].map(([title, text]) => <li key={title} className="py-4"><h3 className="text-[13px] font-semibold">{title}</h3><p className="mt-1 text-[12px] leading-5 text-[#817a70]">{text}</p></li>)}
-            </ul>
-          </div>
-          <div>
-            <p className="text-[10px] font-semibold tracking-[.16em] text-[#a8775c]">02 / KEEP IT CLOSE</p>
-            <ul className="mt-5 divide-y divide-[#e7e0d7] border-y border-[#e7e0d7]">
-              {[
-                ["App shortcuts", "Find installed Windows apps, then ask Fudge to open or close one."],
-                ["Media controls", "See supported Windows media sessions and adjust the music visualizer in Settings."],
-              ].map(([title, text]) => <li key={title} className="py-4"><h3 className="text-[13px] font-semibold">{title}</h3><p className="mt-1 text-[12px] leading-5 text-[#817a70]">{text}</p></li>)}
-            </ul>
-          </div>
-        </div>
-        <p className="mx-auto mt-12 max-w-3xl border-t border-[#e7e0d7] pt-5 text-center text-[11px] leading-6 text-[#9a9388]">Fudge’s app shortcuts, media controls, and settings run locally on your device.</p>
-      </section>
-
-      <footer className="mx-auto flex w-full max-w-6xl items-center justify-between border-t border-[#e7e0d7] px-5 py-5 text-[10px] text-[#a19a90] sm:px-9">
-        <span>© {new Date().getFullYear()} Fudge</span>
-        <span className="inline-flex items-center gap-1.5"><AudioLines aria-hidden="true" className="size-3.5" /> A little more in your flow</span>
-      </footer>
+      <footer className="mx-auto flex w-full max-w-6xl items-center justify-between border-t border-[#e7e9ec] px-5 py-5 text-[10px] text-[#858c93] sm:px-9"><span>© {new Date().getFullYear()} Fudge</span><span className="inline-flex items-center gap-1.5"><AudioLines aria-hidden="true" className="size-3.5" /> Built to stay out of the way</span></footer>
     </main>
   );
 }
