@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AlarmClock, ArrowDownToLine, AudioLines, Calculator, CalendarDays, Check, ChartNoAxesCombined, Download, Dumbbell, ListChecks, Timer, Video } from "lucide-react";
+import { AlarmClock, ArrowDownToLine, Calculator, CalendarDays, Check, ChartNoAxesCombined, Download, Dumbbell, ListChecks, Timer, Video } from "lucide-react";
 import AppPreview from "./app-preview";
 
 export const metadata: Metadata = {
@@ -28,7 +28,7 @@ export default function DownloadPage() {
     <main className="home-scroll min-h-dvh overflow-x-hidden bg-white text-[#17191c]">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-9 sm:py-7">
         <a href="/home" aria-label="Fudge home" className="inline-flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-xl bg-[#17191c] text-white"><AudioLines className="size-[17px]" strokeWidth={2.2} /></span>
+          <FudgeMark />
           <span className="text-[19px] font-semibold tracking-[-.055em]">fudge</span>
         </a>
         <nav aria-label="Page navigation" className="flex items-center gap-5 text-[12px] text-[#69717a] sm:gap-8">
@@ -67,7 +67,17 @@ export default function DownloadPage() {
         <p className="mt-8 max-w-2xl text-[12px] leading-6 text-[#858c93]">The Island also brings together media controls, quick commands, and customizable settings. Your tasks, budgets, and preferences stay on your device.</p>
       </section>
 
-      <footer className="mx-auto flex w-full max-w-6xl items-center justify-between border-t border-[#e7e9ec] px-5 py-5 text-[10px] text-[#858c93] sm:px-9"><span>© {new Date().getFullYear()} Fudge</span><span className="inline-flex items-center gap-1.5"><AudioLines aria-hidden="true" className="size-3.5" /> Built to stay out of the way</span></footer>
+      <footer className="mx-auto flex w-full max-w-6xl items-center justify-between border-t border-[#e7e9ec] px-5 py-5 text-[10px] text-[#858c93] sm:px-9"><span>© {new Date().getFullYear()} Fudge</span><span className="inline-flex items-center gap-2"><FudgeMark small /> Built to stay out of the way</span></footer>
     </main>
   );
+}
+
+function FudgeMark({ small = false }: { small?: boolean }) {
+  return <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-xl bg-[#17191c] text-white ${small ? "size-6 rounded-lg" : "size-9"}`}>
+    <svg viewBox="0 0 36 36" className={small ? "size-4" : "size-[23px]"} fill="none">
+      <circle cx="12" cy="12.5" r="1.8" fill="currentColor" />
+      <circle cx="24" cy="12.5" r="1.8" fill="currentColor" />
+      <path d="M9 22.5h2.4l2-3.5 3.1 7 3.1-7 2 3.5H27" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  </span>;
 }
