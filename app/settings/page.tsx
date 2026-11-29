@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
-import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, type CollapsedContent, type MusicContent } from "@/lib/fudge-settings";
+import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type MusicContent } from "@/lib/fudge-settings";
 
 type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance";
 type SectionItem = { id: SectionId; label: string; icon: LucideIcon; description: string };
@@ -102,6 +102,8 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
   };
   const toggleMusicContent = (content: MusicContent) => {
     const selected = musicContents.includes(content);
+    if (selected && REQUIRED_MUSIC_CONTENT.includes(content)) return;
+    if (!selected && musicContents.length >= 4) return;
     const musicContent = selected
       ? musicContents.length > 1 ? musicContents.filter((item) => item !== content) : musicContents
       : [...musicContents, content];
@@ -128,11 +130,12 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
         </div>
       </div>
       <div className="mt-7 border-t border-white/[0.08] pt-5">
-        <div className="mb-3 flex items-end justify-between gap-4"><div><h3 className="text-[12px] font-medium">When music is playing</h3><p className="mt-1 text-[10px] text-white/38">Choose what appears in the compact island.</p></div><span className="shrink-0 font-mono text-[9px] tabular-nums text-white/30">{musicContents.length} selected</span></div>
+        <div className="mb-3 flex items-end justify-between gap-4"><div><h3 className="text-[12px] font-medium">When music is playing</h3><p className="mt-1 text-[10px] text-white/38">Waveform, track details, and cover art stay on. Add up to one more item.</p></div><span className="shrink-0 font-mono text-[9px] tabular-nums text-white/30">{musicContents.length} / 4</span></div>
         <div role="group" aria-label="Compact island content while music is playing" className="grid grid-cols-3 gap-2">
           {([ ["visualizer", "Waveform", "Playback bars"], ["time", "Time", "Local clock"], ["artwork", "Cover art", "Album artwork"], ["track", "Track details", "Song and artist"], ["face", "Face", "Just the face"], ["battery", "Battery", "Device charge"] ] as const).map(([content, label, description]) => {
             const selected = musicContents.includes(content);
-            return <SelectionTile key={content} label={label} description={description} selected={selected} disabled={selected && musicContents.length <= 1} onClick={() => toggleMusicContent(content)} />;
+            const required = REQUIRED_MUSIC_CONTENT.includes(content);
+            return <SelectionTile key={content} label={label} description={required ? "Always shown" : description} selected={selected} disabled={required || (!selected && musicContents.length >= 4)} title={required ? "Always shown while music is playing" : undefined} onClick={() => toggleMusicContent(content)} />;
           })}
         </div>
       </div>
@@ -166,14 +169,15 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
   </div>;
 }
 
-function SelectionTile({ label, description, selected, disabled, onClick }: {
+function SelectionTile({ label, description, selected, disabled, title, onClick }: {
   label: string;
   description: string;
   selected: boolean;
   disabled: boolean;
+  title?: string;
   onClick: () => void;
 }) {
-  return <button type="button" aria-pressed={selected} disabled={disabled} onClick={onClick}
+  return <button type="button" aria-pressed={selected} disabled={disabled} title={title} onClick={onClick}
     className={`min-h-[78px] border p-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 disabled:cursor-not-allowed ${selected ? "border-white/35 bg-white/[0.07] text-white" : "border-white/[0.09] bg-transparent text-white/48 hover:border-white/20 hover:bg-white/[0.025] hover:text-white/80"}`}>
     <span className="mb-3 flex items-center justify-between"><span className={`size-1.5 rounded-full ${selected ? "bg-white" : "bg-white/20"}`} />{selected && <Check aria-hidden="true" className="size-3 text-white/75" />}</span>
     <span className="block text-[11px] font-medium">{label}</span>

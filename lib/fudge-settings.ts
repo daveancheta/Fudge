@@ -1,5 +1,6 @@
 export type CollapsedContent = "face" | "time" | "battery";
 export type MusicContent = "face" | "time" | "battery" | "track" | "artwork" | "visualizer";
+export const REQUIRED_MUSIC_CONTENT: MusicContent[] = ["visualizer", "track", "artwork"];
 
 export type FudgeSettings = {
   islandStyle: "classic" | "floating";
@@ -13,7 +14,7 @@ export type FudgeSettings = {
 export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
   islandStyle: "classic",
   collapsedContent: ["face", "time"],
-  musicContent: ["visualizer", "time", "artwork"],
+  musicContent: [...REQUIRED_MUSIC_CONTENT],
   waveColor: "#ff637d",
   randomWaveColor: true,
   animateWave: true,
@@ -33,7 +34,10 @@ export function normalizeMusicContent(value: unknown): MusicContent[] {
     ? [...new Set(value.filter((item): item is MusicContent => allowed.includes(item as MusicContent)))]
     : [];
   if (valid.length === 0) return [...DEFAULT_FUDGE_SETTINGS.musicContent];
-  return valid;
+  const wasPreviousDefault = valid.length === 3
+    && ["visualizer", "time", "artwork"].every((item) => valid.includes(item as MusicContent));
+  const optional = wasPreviousDefault ? [] : valid.filter((item) => !REQUIRED_MUSIC_CONTENT.includes(item)).slice(0, 1);
+  return [...REQUIRED_MUSIC_CONTENT, ...optional];
 }
 
 export function getCollapsedContentWidth(value: unknown) {
