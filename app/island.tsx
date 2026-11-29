@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { useChatHistory } from "@/lib/use-chat-history";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
-import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent } from "@/lib/fudge-settings";
+import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS } from "@/lib/fudge-settings";
 
 const COLLAPSED = { h: 34 };
 const PLAYING_HEIGHT = 40;
@@ -77,7 +77,7 @@ export default function Island() {
   const batteryPercentage = useBatteryPercentage();
   const [activeTool, setActiveTool] = useState<IslandToolId>("chat");
   const [currentTime, setCurrentTime] = useState(() => new Date());
-  const pomodoroTimer = useIslandPomodoroTimer(settings.pomodoroSessionsUntilLongBreak);
+  const pomodoroTimer = useIslandPomodoroTimer(settings.pomodoroSessionsUntilLongBreak, settings.pomodoroAlarmSound);
   const [thinking, setThinking] = useState(false);
   const brightnessTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const brightnessInteractionRef = useRef(false);
@@ -417,12 +417,13 @@ type IslandPomodoroPhase = "focus" | "short-break" | "long-break";
 const ISLAND_POMODORO_DURATIONS: Record<IslandPomodoroPhase, number> = { focus: 25 * 60, "short-break": 5 * 60, "long-break": 15 * 60 };
 const ISLAND_POMODORO_LABELS: Record<IslandPomodoroPhase, string> = { focus: "Focus session", "short-break": "Short break", "long-break": "Long break" };
 
-function useIslandPomodoroTimer(sessionsUntilLongBreak: number) {
+function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: ReturnType<typeof useFudgeSettings>["settings"]["pomodoroAlarmSound"]) {
   const [phase, setPhase] = useState<IslandPomodoroPhase>("focus");
   const [remaining, setRemaining] = useState(ISLAND_POMODORO_DURATIONS.focus);
   const [completedFocus, setCompletedFocus] = useState(0);
   const [running, setRunning] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
+  const alarmRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     if (!running) return;
@@ -432,6 +433,11 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number) {
 
   useEffect(() => {
     if (!running || remaining !== 0) return;
+    const alarm = alarmRef.current ?? new Audio();
+    alarmRef.current = alarm;
+    alarm.src = POMODORO_ALARM_SOUNDS[alarmSound].src;
+    alarm.currentTime = 0;
+    void alarm.play().catch(() => {});
     if (phase === "focus") {
       const nextCount = completedFocus + 1;
       const nextPhase: IslandPomodoroPhase = nextCount % sessionsUntilLongBreak === 0 ? "long-break" : "short-break";
@@ -442,7 +448,7 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number) {
       setPhase("focus");
       setRemaining(ISLAND_POMODORO_DURATIONS.focus);
     }
-  }, [completedFocus, phase, remaining, running, sessionsUntilLongBreak]);
+  }, [alarmSound, completedFocus, phase, remaining, running, sessionsUntilLongBreak]);
 
   const startPause = () => { setHasStarted(true); setRunning((value) => !value); };
   const reset = () => { setRunning(false); setHasStarted(false); setPhase("focus"); setRemaining(ISLAND_POMODORO_DURATIONS.focus); setCompletedFocus(0); };

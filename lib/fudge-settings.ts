@@ -1,6 +1,13 @@
 export type CollapsedContent = "face" | "time" | "battery";
 export type MusicContent = "face" | "time" | "battery" | "track" | "artwork" | "visualizer";
 export const REQUIRED_MUSIC_CONTENT: MusicContent[] = ["visualizer", "track", "artwork"];
+export const POMODORO_ALARM_SOUNDS = {
+  digital: { label: "Digital alarm", src: "/alarms/universfield-digital-alarm-clock-151920.mp3" },
+  ringing: { label: "Classic ringing", src: "/alarms/universfield-alarm-clock-ringing-229175.mp3" },
+  gentle: { label: "Gentle alarm", src: "/alarms/soundsgoodmusic-alarm-2-375697.mp3" },
+  soft: { label: "Soft chime", src: "/alarms/u_inx5oo5fv3-alarm-327234.mp3" },
+} as const;
+export type PomodoroAlarmSound = keyof typeof POMODORO_ALARM_SOUNDS;
 
 export type FudgeSettings = {
   islandStyle: "classic" | "floating";
@@ -10,6 +17,7 @@ export type FudgeSettings = {
   randomWaveColor: boolean;
   animateWave: boolean;
   pomodoroSessionsUntilLongBreak: number;
+  pomodoroAlarmSound: PomodoroAlarmSound;
 };
 
 export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
@@ -20,12 +28,19 @@ export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
   randomWaveColor: true,
   animateWave: true,
   pomodoroSessionsUntilLongBreak: 4,
+  pomodoroAlarmSound: "digital",
 };
 
 export function normalizePomodoroSessions(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value)
     ? Math.min(8, Math.max(2, Math.round(value)))
     : DEFAULT_FUDGE_SETTINGS.pomodoroSessionsUntilLongBreak;
+}
+
+export function normalizePomodoroAlarmSound(value: unknown): PomodoroAlarmSound {
+  return typeof value === "string" && value in POMODORO_ALARM_SOUNDS
+    ? value as PomodoroAlarmSound
+    : DEFAULT_FUDGE_SETTINGS.pomodoroAlarmSound;
 }
 
 export function normalizeCollapsedContent(value: unknown): CollapsedContent[] {

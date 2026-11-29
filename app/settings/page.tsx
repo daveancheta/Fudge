@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BatteryMedium,
   Calculator,
@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
-import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type MusicContent } from "@/lib/fudge-settings";
+import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type MusicContent } from "@/lib/fudge-settings";
 
 type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym";
 type SectionItem = { id: SectionId; label: string; icon: LucideIcon; description: string };
@@ -193,8 +193,30 @@ function PomodoroSettings({ settings, saveSettings }: {
   settings: ReturnType<typeof useFudgeSettings>["settings"];
   saveSettings: ReturnType<typeof useFudgeSettings>["saveSettings"];
 }) {
+  const alarmRef = useRef<HTMLAudioElement | null>(null);
+  const [previewPlaying, setPreviewPlaying] = useState(false);
+  useEffect(() => () => { alarmRef.current?.pause(); }, []);
   const sessionCount = settings.pomodoroSessionsUntilLongBreak;
   const updateSessionCount = (count: number) => saveSettings({ ...settings, pomodoroSessionsUntilLongBreak: Math.min(8, Math.max(2, count)) });
+  const previewAlarm = () => {
+    if (previewPlaying) {
+      alarmRef.current?.pause();
+      setPreviewPlaying(false);
+      return;
+    }
+    const audio = alarmRef.current ?? new Audio();
+    alarmRef.current = audio;
+    audio.src = POMODORO_ALARM_SOUNDS[settings.pomodoroAlarmSound].src;
+    audio.currentTime = 0;
+    audio.onended = () => setPreviewPlaying(false);
+    setPreviewPlaying(true);
+    void audio.play().catch(() => setPreviewPlaying(false));
+  };
+  const updateAlarmSound = (sound: typeof settings.pomodoroAlarmSound) => {
+    alarmRef.current?.pause();
+    setPreviewPlaying(false);
+    saveSettings({ ...settings, pomodoroAlarmSound: sound });
+  };
   return <section className="max-w-[620px] border-y border-white/[0.09]">
     <div className="flex min-h-[112px] items-center justify-between gap-6 py-5">
       <div><h2 className="text-[12px] font-medium">Focus sessions before a long break</h2><p className="mt-1.5 max-w-sm text-[10px] leading-5 text-white/38">Choose how many focus sessions make one cycle. Short breaks still follow each session.</p></div>
@@ -208,6 +230,15 @@ function PomodoroSettings({ settings, saveSettings }: {
       </div>
     </div>
     <div aria-hidden="true" className="flex items-center gap-2 border-t border-white/[0.07] py-4">{Array.from({ length: 8 }, (_, index) => <span key={index} className={`h-1 flex-1 rounded-full transition-colors ${index < sessionCount ? "bg-[#c8c8c8]" : "bg-white/[0.08]"}`} />)}<span className="ml-2 text-[9px] text-white/35">long break</span></div>
+    <div className="flex min-h-[76px] items-center justify-between gap-5 border-t border-white/[0.07] py-4">
+      <div><h3 className="text-[11px] font-medium">Alarm sound</h3><p className="mt-1 text-[10px] text-white/38">Plays when a focus session or break ends.</p></div>
+      <div className="flex shrink-0 items-center gap-2">
+        <select aria-label="Pomodoro alarm sound" value={settings.pomodoroAlarmSound} onChange={(event) => updateAlarmSound(event.target.value as typeof settings.pomodoroAlarmSound)} className="h-9 max-w-[150px] border border-white/15 bg-[#151515] px-2 text-[10px] text-white outline-none focus:border-white/45">
+          {Object.entries(POMODORO_ALARM_SOUNDS).map(([value, sound]) => <option key={value} value={value}>{sound.label}</option>)}
+        </select>
+        <button type="button" onClick={previewAlarm} aria-label={previewPlaying ? "Stop alarm preview" : "Preview alarm sound"} className="flex h-9 items-center gap-1.5 border border-white/15 px-2.5 text-[10px] text-white/65 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"><Volume2 aria-hidden="true" className="size-3.5" />{previewPlaying ? "Stop" : "Preview"}</button>
+      </div>
+    </div>
     <p className="border-t border-white/[0.07] py-3 text-[10px] text-white/35">Focus: 25 min <span className="mx-2 text-white/20">·</span> Short break: 5 min <span className="mx-2 text-white/20">·</span> Long break: 15 min</p>
   </section>;
 }
