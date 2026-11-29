@@ -298,6 +298,103 @@ fn get_system_volume() -> Result<f32, String> {
 }
 
 #[tauri::command]
+fn get_system_brightness() -> Result<u8, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let output = hidden_powershell()
+            .args([
+                "-NoProfile",
+                "-Command",
+                "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $brightness = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1 -ExpandProperty CurrentBrightness; if ($null -eq $brightness) { exit 2 }; [Console]::Write([int]$brightness)",
+            ])
+            .output()
+            .map_err(|error| format!("Could not read display brightness: {error}"))?;
+        if !output.status.success() {
+            return Err("This display does not support brightness controls.".into());
+        }
+        return String::from_utf8_lossy(&output.stdout)
+            .trim()
+            .parse::<u8>()
+            .map_err(|error| format!("Could not read display brightness: {error}"));
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    Err("Display brightness controls are currently available on Windows.".into())
+}
+
+#[tauri::command]
+fn set_system_brightness(brightness: u8) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        let brightness = brightness.min(100);
+        let script = format!(
+            "$display = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Select-Object -First 1; if ($null -eq $display) {{ exit 2 }}; Invoke-CimMethod -InputObject $display -MethodName WmiSetBrightness -Arguments @{{Timeout=1; Brightness={brightness}}} -ErrorAction Stop | Out-Null",
+        );
+        let output = hidden_powershell()
+            .args(["-NoProfile", "-Command", &script])
+            .output()
+            .map_err(|error| format!("Could not set display brightness: {error}"))?;
+        if !output.status.success() {
+            return Err("This display does not support brightness controls.".into());
+        }
+        return Ok(());
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    Err("Display brightness controls are currently available on Windows.".into())
+}
+
+#[tauri::command]
+async fn set_island_bounds(
+    window: tauri::WebviewWindow,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    scale_factor: f64,
+) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER,
+        };
+
+        let hwnd = window.hwnd().map_err(|error| error.to_string())?;
+        let physical_x = (x * scale_factor).round() as i32;
+        let physical_y = (y * scale_factor).round() as i32;
+        let physical_width = (width * scale_factor).round() as i32;
+        let physical_height = (height * scale_factor).round() as i32;
+        unsafe {
+            SetWindowPos(
+                hwnd,
+                None,
+                physical_x,
+                physical_y,
+                physical_width,
+                physical_height,
+                SWP_NOACTIVATE | SWP_NOZORDER,
+            )
+        }
+        .map_err(|error| format!("Could not resize the island window: {error}"))?;
+        return Ok(());
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = scale_factor;
+        window
+            .set_size(tauri::LogicalSize::new(width, height))
+            .await
+            .map_err(|error| error.to_string())?;
+        window
+            .set_position(tauri::LogicalPosition::new(x, y))
+            .await
+            .map_err(|error| error.to_string())?;
+        Ok(())
+    }
+}
+
+#[tauri::command]
 fn list_installed_apps() -> Result<Vec<InstalledApp>, String> {
     #[cfg(target_os = "windows")]
     {
@@ -486,6 +583,9 @@ pub fn run() {
             control_media_session,
             adjust_system_volume,
             get_system_volume,
+            get_system_brightness,
+            set_system_brightness,
+            set_island_bounds,
             open_settings
         ])
         .run(tauri::generate_context!())

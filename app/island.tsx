@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWindow, primaryMonitor, LogicalSize, LogicalPosition } from "@tauri-apps/api/window";
-import { ArrowUp, Pause, Play, SkipBack, SkipForward, Volume1, Volume2 } from "lucide-react";
+import { getCurrentWindow, primaryMonitor } from "@tauri-apps/api/window";
+import { ArrowUp, Pause, Play, SkipBack, SkipForward, Sun, SunDim, Volume1, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
@@ -36,30 +36,37 @@ async function placeWindow(w: number, h: number, style: "classic" | "floating") 
   const maxY = screenTop + screenH - h - SCREEN_GAP;
   const desiredX = screenLeft + (screenW - w) / 2;
   const desiredY = minY;
-  // Apply size and position together so the transparent native window does not
-  // briefly resize around its old top-left corner before being recentered.
-  await Promise.all([
-    win.setSize(new LogicalSize(w, h)),
-    win.setPosition(new LogicalPosition(
-      Math.max(screenLeft + SCREEN_GAP, Math.min(maxX, desiredX)),
-      Math.max(minY, Math.min(maxY, desiredY)),
-    )),
-  ]);
+  await invoke("set_island_bounds", {
+    x: Math.max(screenLeft + SCREEN_GAP, Math.min(maxX, desiredX)),
+    y: Math.max(minY, Math.min(maxY, desiredY)),
+    width: w,
+    height: h,
+    scaleFactor: scale,
+  });
 }
 
 export default function Island() {
   const { settings } = useFudgeSettings();
   const [expanded, setExpanded] = useState(false);
   const [windowExpanded, setWindowExpanded] = useState(false);
-  const [volumeMounted, setVolumeMounted] = useState(false);
-  const [volumeVisible, setVolumeVisible] = useState(false);
+  const [accessoriesMounted, setAccessoriesMounted] = useState(false);
+  const [accessoriesVisible, setAccessoriesVisible] = useState(false);
   const [message, setMessage] = useState("");
   const [installedApps, setInstalledApps] = useState<InstalledApp[]>([]);
   const [mediaPlayback, setMediaPlayback] = useState<MediaPlayback | null>(null);
   const [volume, setVolume] = useState(50);
+  const [brightness, setBrightness] = useState(50);
+  const [brightnessAvailable, setBrightnessAvailable] = useState(false);
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [thinking, setThinking] = useState(false);
+  const brightnessTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const brightnessInteractionRef = useRef(false);
+  const brightnessWritePendingRef = useRef(0);
+  const brightnessWriteQueueRef = useRef(Promise.resolve());
+  const expandingRef = useRef(false);
+  const skipWindowPlacementRef = useRef(false);
   const styleTransitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closingAccessoriesRef = useRef(new Set<"volume" | "brightness">());
   const previousIslandStyle = useRef(settings.islandStyle);
   const [styleTransitioning, setStyleTransitioning] = useState(false);
   const chatListRef = useRef<HTMLOListElement>(null);
@@ -123,42 +130,75 @@ export default function Island() {
         if (active) setVolume(Math.max(0, Math.min(100, Math.round(current / 2) * 2)));
       } catch (error) { console.error("Could not read system volume:", error); }
     };
+    const refreshBrightness = async () => {
+      if (!active || brightnessInteractionRef.current || brightnessTimer.current || brightnessWritePendingRef.current) return;
+      try {
+        const current = await invoke<number>("get_system_brightness");
+        if (active && !brightnessInteractionRef.current && !brightnessTimer.current && !brightnessWritePendingRef.current) {
+          setBrightness(Math.max(0, Math.min(100, current)));
+          setBrightnessAvailable(true);
+        }
+      } catch (error) { if (active) setBrightnessAvailable(false); console.error("Could not read display brightness:", error); }
+    };
+    void refreshBrightness();
     void refreshVolume();
-    const interval = setInterval(refreshVolume, 1000);
+    const interval = setInterval(() => { void refreshVolume(); void refreshBrightness(); }, 1000);
     return () => { active = false; clearInterval(interval); };
   }, [expanded]);
+
+  useEffect(() => () => {
+    if (brightnessTimer.current) clearTimeout(brightnessTimer.current);
+  }, []);
 
   useEffect(() => {
     if (expanded && chatListRef.current) chatListRef.current.scrollTo({ top: chatListRef.current.scrollHeight, behavior: "smooth" });
   }, [expanded, messages, thinking]);
 
   useEffect(() => {
+    if (skipWindowPlacementRef.current) {
+      skipWindowPlacementRef.current = false;
+      return;
+    }
     const size = windowExpanded ? expandedWindowSize : compactWindowSize;
     // The island is centered by the window's flex layout, so center the window itself.
     void placeWindow(size.w, size.h, settings.islandStyle);
   }, [windowExpanded, compactWindowSize.w, compactWindowSize.h, expandedWindowSize.w, expandedWindowSize.h, settings.islandStyle]);
 
-  const expand = () => {
+  const expand = async () => {
+    if (expanded || expandingRef.current) return;
+    expandingRef.current = true;
+    try {
+      await placeWindow(expandedWindowSize.w, expandedWindowSize.h, settings.islandStyle);
+    } catch (error) {
+      expandingRef.current = false;
+      console.error("Could not expand the island window:", error);
+      return;
+    }
+    closingAccessoriesRef.current.clear();
+    setAccessoriesMounted(true);
+    setAccessoriesVisible(false);
+    skipWindowPlacementRef.current = true;
     setWindowExpanded(true);
-    setVolumeMounted(true);
-    setVolumeVisible(false);
     setExpanded(true);
+    expandingRef.current = false;
   };
   const collapse = () => {
-    if (!volumeVisible) setExpanded(false);
-    setVolumeVisible(false);
+    if (!accessoriesVisible) setExpanded(false);
+    closingAccessoriesRef.current.clear();
+    setAccessoriesVisible(false);
   };
-  const finishVolumeTransition = (event: React.TransitionEvent<HTMLElement>) => {
-    if (!volumeVisible && expanded && event.target === event.currentTarget && event.propertyName === "transform") {
-      setExpanded(false);
-    }
+  const finishAccessoryTransition = (event: React.TransitionEvent<HTMLElement>, accessory: "volume" | "brightness") => {
+    if (accessoriesVisible || !expanded || event.target !== event.currentTarget || event.propertyName !== "transform") return;
+    closingAccessoriesRef.current.add(accessory);
+    if (closingAccessoriesRef.current.size === 2) setExpanded(false);
   };
   const finishIslandTransition = (event: React.TransitionEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget || event.propertyName !== "width") return;
-    if (expanded) setVolumeVisible(true);
+    if (expanded) setAccessoriesVisible(true);
     else {
       setWindowExpanded(false);
-      setVolumeMounted(false);
+      setAccessoriesMounted(false);
+      closingAccessoriesRef.current.clear();
     }
   };
   const controlMedia = async (action: "previous" | "playPause" | "next") => {
@@ -177,6 +217,26 @@ export default function Island() {
       try { await invoke("adjust_system_volume", { direction: steps > 0 ? "up" : "down" }); }
       catch (error) { console.error("Could not adjust system volume:", error); break; }
     }
+  };
+
+  const controlBrightness = (nextBrightness: number) => {
+    const next = Math.max(0, Math.min(100, Math.round(nextBrightness)));
+    setBrightness(next);
+    if (brightnessTimer.current) clearTimeout(brightnessTimer.current);
+    brightnessTimer.current = setTimeout(() => {
+      brightnessTimer.current = null;
+      brightnessWritePendingRef.current += 1;
+      brightnessWriteQueueRef.current = brightnessWriteQueueRef.current.then(async () => {
+        try {
+          await invoke("set_system_brightness", { brightness: next });
+        } catch (error) {
+          setBrightnessAvailable(false);
+          console.error("Could not set display brightness:", error);
+        } finally {
+          brightnessWritePendingRef.current -= 1;
+        }
+      });
+    }, 120);
   };
 
   const executeCommand = async (text: string) => {
@@ -235,7 +295,7 @@ export default function Island() {
           boxShadow: "none",
           backdropFilter: "none",
           WebkitBackdropFilter: "none",
-          transition: "width 600ms cubic-bezier(0.4,0,0.2,1), height 600ms cubic-bezier(0.4,0,0.2,1), border-radius 600ms cubic-bezier(0.4,0,0.2,1), box-shadow 240ms ease" }}>
+          transition: "width 500ms cubic-bezier(0.22,1,0.36,1), height 500ms cubic-bezier(0.22,1,0.36,1), border-radius 500ms cubic-bezier(0.22,1,0.36,1), box-shadow 240ms ease" }}>
         {expanded ? <div className="island-expanded-content flex h-full w-full flex-col">
           <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-3.5">
             <div className="flex items-center gap-3"><img src="/icon.svg" alt="" width="32" height="32" className="size-8 rounded-[9px]" /><span className="text-[11px] font-semibold text-white/90">Fudge</span>
@@ -264,9 +324,14 @@ export default function Island() {
           <time className="font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time>
           <IslandFace />
         </div>}
-        {volumeMounted && <aside aria-label="System volume" aria-hidden={!volumeVisible} onTransitionEnd={finishVolumeTransition} className="absolute left-[568px] top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3 shadow-[0_8px_28px_rgba(0,0,0,.5)]" style={{ transform: `translate(${volumeVisible ? "0" : "-24px"}, -50%)`, opacity: volumeVisible ? 1 : 0, pointerEvents: volumeVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
+        {accessoriesMounted && <aside aria-label="Screen brightness" aria-hidden={!accessoriesVisible} onTransitionEnd={(event) => finishAccessoryTransition(event, "brightness")} className="absolute left-[-44px] top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3" style={{ transform: `translate(${accessoriesVisible ? "0" : "24px"}, -50%)`, opacity: accessoriesVisible ? 1 : 0, pointerEvents: accessoriesVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
+          <Sun aria-hidden="true" className="size-4 text-white/75" />
+          <input aria-label={`Screen brightness ${brightness}%`} type="range" min="0" max="100" step="1" value={brightness} disabled={!brightnessAvailable} onPointerDown={() => { brightnessInteractionRef.current = true; }} onPointerUp={() => { brightnessInteractionRef.current = false; }} onPointerCancel={() => { brightnessInteractionRef.current = false; }} onKeyDown={() => { brightnessInteractionRef.current = true; }} onKeyUp={() => { brightnessInteractionRef.current = false; }} onBlur={() => { brightnessInteractionRef.current = false; }} onChange={(event) => controlBrightness(Number(event.currentTarget.value))} className="island-volume-slider h-24 w-5 cursor-pointer accent-white disabled:cursor-not-allowed disabled:opacity-30" />
+          <SunDim aria-hidden="true" className="size-3.5 text-white/50" />
+        </aside>}
+        {accessoriesMounted && <aside aria-label="System volume" aria-hidden={!accessoriesVisible} onTransitionEnd={(event) => finishAccessoryTransition(event, "volume")} className="absolute left-[568px] top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3" style={{ transform: `translate(${accessoriesVisible ? "0" : "-24px"}, -50%)`, opacity: accessoriesVisible ? 1 : 0, pointerEvents: accessoriesVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
           <Volume2 aria-hidden="true" className="size-4 text-white/75" />
-          <input aria-label={`System volume ${volume}%`} title={`Volume ${volume}%`} type="range" min="0" max="100" step="2" value={volume} onChange={(event) => void controlVolume(Number(event.currentTarget.value))} className="island-volume-slider h-24 w-5 cursor-pointer accent-white" />
+          <input aria-label={`System volume ${volume}%`} type="range" min="0" max="100" step="2" value={volume} onChange={(event) => void controlVolume(Number(event.currentTarget.value))} className="island-volume-slider h-24 w-5 cursor-pointer accent-white" />
           <Volume1 aria-hidden="true" className="size-3.5 text-white/50" />
         </aside>}
         {expanded && <button type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={collapse} onContextMenu={(event) => event.preventDefault()} className="absolute z-20 flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60" style={{ left: 520, top: 8 }}><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>}
