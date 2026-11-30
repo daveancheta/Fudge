@@ -18,7 +18,7 @@ const ZONES = [
 ] as const;
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
-export function ClockIslandTools({ now, alarmSound, alarmSounding, onAlarmSounding, onUpcomingAlarm, stopAlarmRef }: { now: Date; alarmSound: PomodoroAlarmSound; alarmSounding: boolean; onAlarmSounding: Dispatch<SetStateAction<boolean>>; onUpcomingAlarm: (alarm: UpcomingAlarm | null) => void; stopAlarmRef: MutableRefObject<(() => void) | null> }) {
+export function ClockIslandTools({ now, alarmSound, alarmVolume, alarmSounding, onAlarmSounding, onUpcomingAlarm, stopAlarmRef }: { now: Date; alarmSound: PomodoroAlarmSound; alarmVolume: number; alarmSounding: boolean; onAlarmSounding: Dispatch<SetStateAction<boolean>>; onUpcomingAlarm: (alarm: UpcomingAlarm | null) => void; stopAlarmRef: MutableRefObject<(() => void) | null> }) {
   const [tab, setTab] = useState<ClockTab>("alarms");
   const [alarms, setAlarms] = useState<ClockAlarm[]>([]);
   const [timeZones, setTimeZones] = useState<string[]>(["Asia/Manila", "America/New_York", "Europe/London", "Asia/Tokyo"]);
@@ -78,8 +78,8 @@ export function ClockIslandTools({ now, alarmSound, alarmSounding, onAlarmSoundi
     const due = alarms.filter((alarm) => alarm.enabled && alarm.days.includes(now.getDay()) && alarm.time === currentTime && lastAlarmRef.current !== `${now.toDateString()}-${alarm.id}`);
     if (!due.length) return;
     lastAlarmRef.current = `${now.toDateString()}-${due[due.length - 1].id}`;
-    playAlarm(alarmRef, alarmTimeoutRef, alarmSound, stopAlarm, onAlarmSounding);
-  }, [alarmSound, alarms, now, stopAlarm]);
+    playAlarm(alarmRef, alarmTimeoutRef, alarmSound, alarmVolume, stopAlarm, onAlarmSounding);
+  }, [alarmSound, alarmVolume, alarms, now, stopAlarm]);
 
   useEffect(() => {
     let upcoming: { alarm: ClockAlarm; at: Date } | null = null;
@@ -107,8 +107,8 @@ export function ClockIslandTools({ now, alarmSound, alarmSounding, onAlarmSoundi
   useEffect(() => {
     if (!timerRunning || timerRemaining !== 0) return;
     setTimerRunning(false);
-    playAlarm(alarmRef, alarmTimeoutRef, alarmSound, stopAlarm, onAlarmSounding);
-  }, [alarmSound, stopAlarm, timerRemaining, timerRunning]);
+    playAlarm(alarmRef, alarmTimeoutRef, alarmSound, alarmVolume, stopAlarm, onAlarmSounding);
+  }, [alarmSound, alarmVolume, stopAlarm, timerRemaining, timerRunning]);
 
   useEffect(() => {
     if (!stopwatchRunning) return;
@@ -228,11 +228,12 @@ export function ClockIslandTools({ now, alarmSound, alarmSounding, onAlarmSoundi
   </div>;
 }
 
-function playAlarm(ref: MutableRefObject<HTMLAudioElement | null>, timeoutRef: MutableRefObject<ReturnType<typeof setTimeout> | null>, sound: PomodoroAlarmSound, stopAlarm: () => void, onSounding: Dispatch<SetStateAction<boolean>>) {
+function playAlarm(ref: MutableRefObject<HTMLAudioElement | null>, timeoutRef: MutableRefObject<ReturnType<typeof setTimeout> | null>, sound: PomodoroAlarmSound, volume: number, stopAlarm: () => void, onSounding: Dispatch<SetStateAction<boolean>>) {
   if (timeoutRef.current) clearTimeout(timeoutRef.current);
   const audio = ref.current ?? new Audio();
   ref.current = audio;
   audio.src = POMODORO_ALARM_SOUNDS[sound].src;
+  audio.volume = volume / 100;
   audio.currentTime = 0;
   audio.loop = true;
   onSounding(true);

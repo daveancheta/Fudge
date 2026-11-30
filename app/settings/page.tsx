@@ -79,7 +79,7 @@ export default function SettingsPage() {
               <span className="hidden pb-1 font-mono text-[11px] tabular-nums text-white/32 sm:block">{formatClockTime(currentTime)}</span>
           </header>
 
-          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} /> : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "clock" ? <ClockSoundSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "finance" ? <FinanceSettings settings={settings} saveSettings={saveSettings} /> : null}
+          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} /> : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "clock" ? <ClockSoundSettings kind="clock" settings={settings} saveSettings={saveSettings} /> : activeSection === "finance" ? <FinanceSettings settings={settings} saveSettings={saveSettings} /> : null}
           {activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && <DraftSection item={activeItem} />}
         </div>
       </section>
@@ -219,14 +219,24 @@ function PomodoroSettings({ settings, saveSettings }: {
     <div aria-hidden="true" className="flex items-center gap-2 border-t border-white/[0.07] py-4">{Array.from({ length: 8 }, (_, index) => <span key={index} className={`h-1 flex-1 rounded-full transition-colors ${index < sessionCount ? "bg-[#c8c8c8]" : "bg-white/[0.08]"}`} />)}<span className="ml-2 text-[9px] text-white/35">long break</span></div>
     <p className="border-t border-white/[0.07] py-3 text-[10px] text-white/35">Focus: 25 min <span className="mx-2 text-white/20">·</span> Short break: 5 min <span className="mx-2 text-white/20">·</span> Long break: 15 min</p>
   </section>
-  <ClockSoundSettings settings={settings} saveSettings={saveSettings} />
+  <section className="max-w-[620px] border-b border-white/[0.09] pb-6">
+    <div className="flex items-center justify-between gap-6"><div><h2 className="text-[12px] font-medium">Pomodoro start sound volume</h2><p className="mt-1.5 text-[10px] text-white/38">Adjust the three-second countdown sound.</p></div><output className="shrink-0 font-mono text-[11px] tabular-nums text-white/55">{settings.pomodoroStartSoundVolume}%</output></div>
+    <input aria-label="Pomodoro start sound volume" type="range" min="0" max="100" step="1" value={settings.pomodoroStartSoundVolume} onChange={(event) => saveSettings({ ...settings, pomodoroStartSoundVolume: Number(event.currentTarget.value) })} className="mt-4 w-full cursor-pointer accent-white" />
+    <div className="flex justify-between text-[9px] text-white/30"><span>Muted</span><span>Maximum</span></div>
+  </section>
+  <ClockSoundSettings kind="pomodoro" settings={settings} saveSettings={saveSettings} />
   </div>;
 }
 
-function ClockSoundSettings({ settings, saveSettings }: {
+function ClockSoundSettings({ kind, settings, saveSettings }: {
+  kind: "clock" | "pomodoro";
   settings: ReturnType<typeof useFudgeSettings>["settings"];
   saveSettings: ReturnType<typeof useFudgeSettings>["saveSettings"];
 }) {
+  const soundKey = kind === "clock" ? "clockAlarmSound" : "pomodoroAlarmSound";
+  const volumeKey = kind === "clock" ? "clockAlarmVolume" : "pomodoroAlarmVolume";
+  const sound = settings[soundKey];
+  const volume = settings[volumeKey];
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [previewPlaying, setPreviewPlaying] = useState(false);
   useEffect(() => () => { audioRef.current?.pause(); }, []);
@@ -238,19 +248,25 @@ function ClockSoundSettings({ settings, saveSettings }: {
     }
     const audio = audioRef.current ?? new Audio();
     audioRef.current = audio;
-    audio.src = POMODORO_ALARM_SOUNDS[settings.pomodoroAlarmSound].src;
+    audio.src = POMODORO_ALARM_SOUNDS[sound].src;
+    audio.volume = volume / 100;
     audio.currentTime = 0;
     audio.onended = () => setPreviewPlaying(false);
     setPreviewPlaying(true);
     void audio.play().catch(() => setPreviewPlaying(false));
   };
-  const choices = Object.entries(POMODORO_ALARM_SOUNDS) as [typeof settings.pomodoroAlarmSound, (typeof POMODORO_ALARM_SOUNDS)[typeof settings.pomodoroAlarmSound]][];
+  const choices = Object.entries(POMODORO_ALARM_SOUNDS) as [typeof sound, (typeof POMODORO_ALARM_SOUNDS)[typeof sound]][];
   return <section className="max-w-[720px]">
-    <div className="mb-5"><h2 className="text-[13px] font-medium">Alarm sound</h2><p className="mt-1.5 text-[11px] text-white/42">Choose the sound for Clock alarms and timers, and Pomodoro session changes.</p></div>
-    <div role="radiogroup" aria-label="Alarm sound effect" className="grid gap-2 sm:grid-cols-2">
+    <div className="mb-7 max-w-[620px] border-b border-white/[0.09] pb-6">
+      <div className="flex items-center justify-between gap-6"><div><h2 className="text-[13px] font-medium">{kind === "clock" ? "Clock alarm volume" : "Pomodoro alarm volume"}</h2><p className="mt-1.5 text-[11px] text-white/42">Adjust {kind === "clock" ? "Clock" : "Pomodoro"} alarm loudness.</p></div><output className="shrink-0 font-mono text-[11px] tabular-nums text-white/55">{volume}%</output></div>
+      <input aria-label={`${kind === "clock" ? "Clock" : "Pomodoro"} alarm volume`} type="range" min="0" max="100" step="1" value={volume} onChange={(event) => saveSettings({ ...settings, [volumeKey]: Number(event.currentTarget.value) })} className="mt-4 w-full cursor-pointer accent-white" />
+      <div className="flex justify-between text-[9px] text-white/30"><span>Muted</span><span>Maximum</span></div>
+    </div>
+    <div className="mb-5"><h2 className="text-[13px] font-medium">{kind === "clock" ? "Clock alarm sound" : "Pomodoro alarm sound"}</h2><p className="mt-1.5 text-[11px] text-white/42">Choose the sound for {kind === "clock" ? "Clock alarms and timers" : "Pomodoro session changes"}.</p></div>
+    <div role="radiogroup" aria-label={`${kind === "clock" ? "Clock" : "Pomodoro"} alarm sound`} className="grid gap-2 sm:grid-cols-2">
       {choices.map(([id, sound]) => {
-        const selected = settings.pomodoroAlarmSound === id;
-        return <button key={id} type="button" role="radio" aria-checked={selected} onClick={() => { audioRef.current?.pause(); setPreviewPlaying(false); saveSettings({ ...settings, pomodoroAlarmSound: id }); }} className={cn("group flex min-h-[70px] items-center gap-3 border px-3.5 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60", selected ? "border-white/40 bg-white/[0.07]" : "border-white/[0.09] hover:border-white/20 hover:bg-white/[0.025]")}>
+        const selected = sound === id;
+        return <button key={id} type="button" role="radio" aria-checked={selected} onClick={() => { audioRef.current?.pause(); setPreviewPlaying(false); saveSettings({ ...settings, [soundKey]: id }); }} className={cn("group flex min-h-[70px] items-center gap-3 border px-3.5 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60", selected ? "border-white/40 bg-white/[0.07]" : "border-white/[0.09] hover:border-white/20 hover:bg-white/[0.025]")}>
           <span className={cn("grid size-4 shrink-0 place-items-center rounded-full border", selected ? "border-white" : "border-white/25")}><span className={cn("size-2 rounded-full", selected ? "bg-white" : "bg-transparent")} /></span>
           <span className="min-w-0 flex-1"><span className={cn("block text-[11px] font-medium", selected ? "text-white" : "text-white/65")}>{sound.label}</span><span className="mt-1 block text-[9px] text-white/35">{selected ? "Selected sound" : "Use for alarms"}</span></span>
           <span aria-hidden="true" className={cn("flex h-5 items-end gap-[2px]", selected ? "text-white/65" : "text-white/20")}>{[5, 10, 7, 14, 8].map((height, index) => <span key={index} className="w-[2px] rounded-full bg-current" style={{ height }} />)}</span>

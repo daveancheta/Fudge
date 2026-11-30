@@ -83,7 +83,7 @@ export default function Island() {
   const batteryPercentage = useBatteryPercentage();
   const [activeTool, setActiveTool] = useState<IslandToolId>("chat");
   const [currentTime, setCurrentTime] = useState(() => new Date());
-  const pomodoroTimer = useIslandPomodoroTimer(settings.pomodoroSessionsUntilLongBreak, settings.pomodoroAlarmSound);
+  const pomodoroTimer = useIslandPomodoroTimer(settings.pomodoroSessionsUntilLongBreak, settings.pomodoroAlarmSound, settings.pomodoroAlarmVolume, settings.pomodoroStartSoundVolume);
   const [clockAlarmSounding, setClockAlarmSounding] = useState(false);
   const [upcomingAlarm, setUpcomingAlarm] = useState<{ id: string; time: string; minutes: number } | null>(null);
   const upcomingAlarmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -438,7 +438,7 @@ export default function Island() {
         </p> : showFinanceInCollapsed ? <div className="island-compact-content h-full w-full"><FinanceIslandCompact hideAmounts={settings.financeAmountsHidden} /></div> : <div className={`island-compact-content flex h-full w-full items-center justify-center px-2.5 ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>
           {collapsedContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}
         </div>}
-        <div className={`absolute left-0 right-0 z-20 ${expanded && activeTool === "clock" ? "block" : "hidden"}`} style={{ top: 86, bottom: 36 }}><ClockIslandTools now={currentTime} alarmSound={settings.pomodoroAlarmSound} alarmSounding={clockAlarmSounding} onAlarmSounding={setClockAlarmSounding} onUpcomingAlarm={handleUpcomingAlarm} stopAlarmRef={stopClockAlarmRef} /></div>
+        <div className={`absolute left-0 right-0 z-20 ${expanded && activeTool === "clock" ? "block" : "hidden"}`} style={{ top: 86, bottom: 36 }}><ClockIslandTools now={currentTime} alarmSound={settings.clockAlarmSound} alarmVolume={settings.clockAlarmVolume} alarmSounding={clockAlarmSounding} onAlarmSounding={setClockAlarmSounding} onUpcomingAlarm={handleUpcomingAlarm} stopAlarmRef={stopClockAlarmRef} /></div>
         {accessoriesMounted && <aside aria-label="Screen brightness" aria-hidden={!accessoriesVisible} onTransitionEnd={(event) => finishAccessoryTransition(event, "brightness")} className="absolute left-[-44px] top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3" style={{ transform: `translate(${accessoriesVisible ? "0" : "24px"}, -50%)`, opacity: accessoriesVisible ? 1 : 0, pointerEvents: accessoriesVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
           <Sun aria-hidden="true" className="size-4 text-white/75" />
           <input aria-label={`Screen brightness ${brightness}%`} type="range" min="0" max="100" step="1" value={brightness} disabled={!brightnessAvailable} onPointerDown={() => { brightnessInteractionRef.current = true; }} onPointerUp={() => { brightnessInteractionRef.current = false; }} onPointerCancel={() => { brightnessInteractionRef.current = false; }} onKeyDown={() => { brightnessInteractionRef.current = true; }} onKeyUp={() => { brightnessInteractionRef.current = false; }} onBlur={() => { brightnessInteractionRef.current = false; }} onChange={(event) => controlBrightness(Number(event.currentTarget.value))} className="island-volume-slider h-24 w-5 cursor-pointer accent-white disabled:cursor-not-allowed disabled:opacity-30" />
@@ -477,7 +477,7 @@ const ISLAND_POMODORO_DURATIONS: Record<IslandPomodoroPhase, number> = { focus: 
 const ISLAND_POMODORO_LABELS: Record<IslandPomodoroPhase, string> = { focus: "Focus session", "short-break": "Short break", "long-break": "Long break" };
 const POMODORO_COUNTDOWN_SOUND = "/u_lfmkadc0ha-timer_countdown-345137.mp3";
 
-function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: ReturnType<typeof useFudgeSettings>["settings"]["pomodoroAlarmSound"]) {
+function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: ReturnType<typeof useFudgeSettings>["settings"]["pomodoroAlarmSound"], alarmVolume: number, startSoundVolume: number) {
   const [phase, setPhase] = useState<IslandPomodoroPhase>("focus");
   const [remaining, setRemaining] = useState(ISLAND_POMODORO_DURATIONS.focus);
   const [completedFocus, setCompletedFocus] = useState(0);
@@ -513,6 +513,7 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: Retu
     const alarm = alarmRef.current ?? new Audio();
     alarmRef.current = alarm;
     alarm.src = POMODORO_ALARM_SOUNDS[alarmSound].src;
+    alarm.volume = alarmVolume / 100;
     alarm.currentTime = 0;
     void alarm.play().catch(() => {});
     if (phase === "focus") {
@@ -525,7 +526,7 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: Retu
       setPhase("focus");
       setRemaining(ISLAND_POMODORO_DURATIONS.focus);
     }
-  }, [alarmSound, completedFocus, phase, remaining, running, sessionsUntilLongBreak]);
+  }, [alarmSound, alarmVolume, completedFocus, phase, remaining, running, sessionsUntilLongBreak]);
 
   const startPause = () => {
     if (running) { setRunning(false); return; }
@@ -540,6 +541,7 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: Retu
     setCountdown(3);
     const audio = countdownAudioRef.current ?? new Audio(POMODORO_COUNTDOWN_SOUND);
     countdownAudioRef.current = audio;
+    audio.volume = startSoundVolume / 100;
     audio.currentTime = 0;
     void audio.play().catch(() => {});
   };

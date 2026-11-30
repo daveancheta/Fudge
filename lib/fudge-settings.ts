@@ -35,6 +35,10 @@ export type FudgeSettings = {
   animateWave: boolean;
   pomodoroSessionsUntilLongBreak: number;
   pomodoroAlarmSound: PomodoroAlarmSound;
+  clockAlarmSound: PomodoroAlarmSound;
+  pomodoroAlarmVolume: number;
+  pomodoroStartSoundVolume: number;
+  clockAlarmVolume: number;
   uiSoundVolume: number;
   financeCountry: FinanceCountry;
   financeAmountsHidden: boolean;
@@ -49,6 +53,10 @@ export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
   animateWave: true,
   pomodoroSessionsUntilLongBreak: 4,
   pomodoroAlarmSound: "digital",
+  clockAlarmSound: "digital",
+  pomodoroAlarmVolume: 100,
+  pomodoroStartSoundVolume: 100,
+  clockAlarmVolume: 100,
   uiSoundVolume: 90,
   financeCountry: "PH",
   financeAmountsHidden: false,
@@ -70,6 +78,12 @@ export function normalizeUiSoundVolume(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value)
     ? Math.min(100, Math.max(0, Math.round(value)))
     : DEFAULT_FUDGE_SETTINGS.uiSoundVolume;
+}
+
+export function normalizeAlarmVolume(value: unknown, fallback = 100): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(100, Math.max(0, Math.round(value)))
+    : fallback;
 }
 
 export function normalizeFinanceCountry(value: unknown): FinanceCountry {

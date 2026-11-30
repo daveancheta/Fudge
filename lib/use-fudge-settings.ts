@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { DEFAULT_FUDGE_SETTINGS, normalizeCollapsedContent, normalizeFinanceCountry, normalizeMusicContent, normalizePomodoroAlarmSound, normalizePomodoroSessions, normalizeUiSoundVolume, type FudgeSettings } from "@/lib/fudge-settings";
+import { DEFAULT_FUDGE_SETTINGS, normalizeAlarmVolume, normalizeCollapsedContent, normalizeFinanceCountry, normalizeMusicContent, normalizePomodoroAlarmSound, normalizePomodoroSessions, normalizeUiSoundVolume, type FudgeSettings } from "@/lib/fudge-settings";
 
 const STORAGE_KEY = "fudge-settings";
 
@@ -18,6 +18,10 @@ function readSettings(): FudgeSettings {
         musicContent: normalizeMusicContent(value.musicContent),
         pomodoroSessionsUntilLongBreak: normalizePomodoroSessions(value.pomodoroSessionsUntilLongBreak),
         pomodoroAlarmSound: normalizePomodoroAlarmSound(value.pomodoroAlarmSound),
+        clockAlarmSound: normalizePomodoroAlarmSound(value.clockAlarmSound ?? value.pomodoroAlarmSound),
+        pomodoroAlarmVolume: normalizeAlarmVolume(value.pomodoroAlarmVolume ?? value.alarmVolume),
+        pomodoroStartSoundVolume: normalizeAlarmVolume(value.pomodoroStartSoundVolume),
+        clockAlarmVolume: normalizeAlarmVolume(value.clockAlarmVolume ?? value.alarmVolume),
         uiSoundVolume: normalizeUiSoundVolume(value.uiSoundVolume),
         financeCountry: normalizeFinanceCountry(value.financeCountry),
         financeAmountsHidden: value.financeAmountsHidden === true,
@@ -52,6 +56,10 @@ export function useFudgeSettings() {
       musicContent: normalizeMusicContent(next.musicContent),
       pomodoroSessionsUntilLongBreak: normalizePomodoroSessions(next.pomodoroSessionsUntilLongBreak),
       pomodoroAlarmSound: normalizePomodoroAlarmSound(next.pomodoroAlarmSound),
+      clockAlarmSound: normalizePomodoroAlarmSound(next.clockAlarmSound),
+      pomodoroAlarmVolume: normalizeAlarmVolume(next.pomodoroAlarmVolume),
+      pomodoroStartSoundVolume: normalizeAlarmVolume(next.pomodoroStartSoundVolume),
+      clockAlarmVolume: normalizeAlarmVolume(next.clockAlarmVolume),
       uiSoundVolume: normalizeUiSoundVolume(next.uiSoundVolume),
       financeCountry: normalizeFinanceCountry(next.financeCountry),
       financeAmountsHidden: next.financeAmountsHidden === true,
