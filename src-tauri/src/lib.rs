@@ -374,16 +374,23 @@ async fn set_island_bounds(
 ) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
-        use std::sync::Mutex;
-        use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, SetWindowRgn};
+        use std::sync::{
+            atomic::{AtomicBool, Ordering},
+            Mutex, OnceLock,
+        };
+        use windows::Win32::Foundation::POINT;
         use windows::Win32::UI::WindowsAndMessaging::{
-            SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER,
+            GetCursorPos, SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER,
         };
 
         // Keep the WebView2 HWND at a fixed container size so expand/collapse
         // never triggers a WebView2 surface reallocation or 1-frame crop blink,
-        // and clip hit-testing/painting to the active island bounds with SetWindowRgn.
+        // and without SetWindowRgn so DWM per-pixel alpha transparency stays intact.
+        // A lightweight cursor hit-test toggles set_ignore_cursor_events so clicks
+        // outside the active island bounds pass through to underlying windows.
         static CONTAINER_BOUNDS: Mutex<Option<(i32, i32, i32, i32)>> = Mutex::new(None);
+        static ACTIVE_RECT: Mutex<(i32, i32, i32, i32)> = Mutex::new((0, 0, 0, 0));
+        static HIT_TEST_STARTED: OnceLock<()> = OnceLock::new();
         const MAX_ISLAND_W: f64 = 808.0;
         const MAX_ISLAND_H: f64 = 505.0;
 
@@ -401,8 +408,12 @@ async fn set_island_bounds(
             let mon_y = monitor.position().y;
             let mon_w = monitor.size().width as i32;
             let mon_h = monitor.size().height as i32;
-            let max_w = ((MAX_ISLAND_W * scale_factor).round() as i32).max(physical_width).min(mon_w);
-            let max_h = ((MAX_ISLAND_H * scale_factor).round() as i32).max(physical_height).min(mon_h);
+            let max_w = ((MAX_ISLAND_W * scale_factor).round() as i32)
+                .max(physical_width)
+                .min(mon_w);
+            let max_h = ((MAX_ISLAND_H * scale_factor).round() as i32)
+                .max(physical_height)
+                .min(mon_h);
             let cx = mon_x + (mon_w - max_w) / 2;
             let cy = mon_y;
             (cx, cy, max_w, max_h)
@@ -410,43 +421,58 @@ async fn set_island_bounds(
             (physical_x, physical_y, physical_width, physical_height)
         };
 
-        let mut prev_container = CONTAINER_BOUNDS.lock().unwrap();
-        let next_container = (container_x, container_y, container_w, container_h);
-        if *prev_container != Some(next_container) {
-            unsafe {
-                SetWindowPos(
-                    hwnd,
-                    None,
-                    container_x,
-                    container_y,
-                    container_w,
-                    container_h,
-                    SWP_NOACTIVATE | SWP_NOZORDER,
-                )
-            }
-            .map_err(|error| format!("Could not resize the island window: {error}"))?;
-            *prev_container = Some(next_container);
-        }
-        drop(prev_container);
-
-        let rel_x = (physical_x - container_x).max(0);
-        let rel_y = (physical_y - container_y).max(0);
-        let hrgn = unsafe {
-            CreateRectRgn(
-                rel_x,
-                rel_y,
-                rel_x + physical_width,
-                rel_y + physical_height,
-            )
-        };
-        if !hrgn.is_invalid() {
-            let applied = unsafe { SetWindowRgn(hwnd, Some(hrgn), true) };
-            if applied == 0 {
+        {
+            let mut prev_container = CONTAINER_BOUNDS.lock().unwrap();
+            let next_container = (container_x, container_y, container_w, container_h);
+            if *prev_container != Some(next_container) {
                 unsafe {
-                    let _ = DeleteObject(hrgn.into());
+                    SetWindowPos(
+                        hwnd,
+                        None,
+                        container_x,
+                        container_y,
+                        container_w,
+                        container_h,
+                        SWP_NOACTIVATE | SWP_NOZORDER,
+                    )
                 }
+                .map_err(|error| format!("Could not resize the island window: {error}"))?;
+                *prev_container = Some(next_container);
             }
         }
+
+        let rect = (
+            physical_x,
+            physical_y,
+            physical_x + physical_width,
+            physical_y + physical_height,
+        );
+        *ACTIVE_RECT.lock().unwrap() = rect;
+
+        let mut pt = POINT::default();
+        if unsafe { GetCursorPos(&mut pt) }.is_ok() {
+            let inside = pt.x >= rect.0 && pt.x < rect.2 && pt.y >= rect.1 && pt.y < rect.3;
+            let _ = window.set_ignore_cursor_events(!inside);
+        }
+
+        HIT_TEST_STARTED.get_or_init(|| {
+            let win = window.clone();
+            static LAST_IGNORED: AtomicBool = AtomicBool::new(false);
+            std::thread::spawn(move || loop {
+                std::thread::sleep(std::time::Duration::from_millis(16));
+                let r = *ACTIVE_RECT.lock().unwrap();
+                let mut cursor = POINT::default();
+                if unsafe { GetCursorPos(&mut cursor) }.is_ok() {
+                    let inside =
+                        cursor.x >= r.0 && cursor.x < r.2 && cursor.y >= r.1 && cursor.y < r.3;
+                    let should_ignore = !inside;
+                    if LAST_IGNORED.swap(should_ignore, Ordering::Relaxed) != should_ignore {
+                        let _ = win.set_ignore_cursor_events(should_ignore);
+                    }
+                }
+            });
+        });
+
         return Ok(());
     }
 
