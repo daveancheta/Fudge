@@ -545,7 +545,16 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: Retu
     countdownAudioRef.current?.pause();
     if (countdownAudioRef.current) countdownAudioRef.current.currentTime = 0;
   };
-  return { phase, remaining, completedFocus, running, hasStarted, countdown, startPause, reset };
+  const selectBreak = (breakPhase: "short-break" | "long-break") => {
+    setRunning(false);
+    setCountdown(null);
+    setHasStarted(true);
+    setPhase(breakPhase);
+    setRemaining(ISLAND_POMODORO_DURATIONS[breakPhase]);
+    countdownAudioRef.current?.pause();
+    if (countdownAudioRef.current) countdownAudioRef.current.currentTime = 0;
+  };
+  return { phase, remaining, completedFocus, running, hasStarted, countdown, startPause, reset, selectBreak };
 }
 
 function formatPomodoroTime(remaining: number) {
@@ -553,7 +562,7 @@ function formatPomodoroTime(remaining: number) {
 }
 
 function PomodoroIslandTool({ sessionsUntilLongBreak, timer }: { sessionsUntilLongBreak: number; timer: ReturnType<typeof useIslandPomodoroTimer> }) {
-  const { phase, remaining, completedFocus, running, countdown, startPause, reset } = timer;
+  const { phase, remaining, completedFocus, running, countdown, startPause, reset, selectBreak } = timer;
   const progress = ((ISLAND_POMODORO_DURATIONS[phase] - remaining) / ISLAND_POMODORO_DURATIONS[phase]) * 100;
   const cycleProgress = phase === "long-break" ? sessionsUntilLongBreak : completedFocus % sessionsUntilLongBreak;
   const minutes = Math.floor(remaining / 60).toString().padStart(2, "0");
@@ -573,6 +582,10 @@ function PomodoroIslandTool({ sessionsUntilLongBreak, timer }: { sessionsUntilLo
       </div>
     </div>
     <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-white/75 transition-[width] duration-500" style={{ width: `${progress}%` }} /></div>
+    <div className="mt-3 flex items-center gap-2">
+      <Button type="button" variant="ghost" size="sm" aria-pressed={phase === "short-break"} onClick={() => selectBreak("short-break")} className={`h-7 rounded-lg px-2.5 text-[9px] ${phase === "short-break" ? "bg-white/15 text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>Short break · 5 min</Button>
+      <Button type="button" variant="ghost" size="sm" aria-pressed={phase === "long-break"} onClick={() => selectBreak("long-break")} className={`h-7 rounded-lg px-2.5 text-[9px] ${phase === "long-break" ? "bg-white/15 text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>Long break · 15 min</Button>
+    </div>
     <div className="mt-3 flex items-center justify-between gap-3 text-[9px] text-white/40">
       <span>{phase === "focus" ? "Focus on one task" : "Step away and recharge"}</span>
       <span className="shrink-0 font-mono tabular-nums">{cycleProgress}/{sessionsUntilLongBreak} sessions</span>
