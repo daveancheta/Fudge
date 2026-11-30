@@ -393,7 +393,7 @@ body {
 }
 
 .island-compact-content {
-  animation: island-fade-in 200ms ease 180ms both;
+  animation: island-fade-in 160ms ease both;
 }
 
 .island-tool-page {

@@ -97,6 +97,7 @@ export default function Island() {
   const { settings } = useFudgeSettings();
   const [expanded, setExpanded] = useState(false);
   const [renderExpanded, setRenderExpanded] = useState(false);
+  const [compactVisible, setCompactVisible] = useState(true);
   const [accessoriesMounted, setAccessoriesMounted] = useState(false);
   const [accessoriesVisible, setAccessoriesVisible] = useState(false);
   const [message, setMessage] = useState("");
@@ -142,6 +143,8 @@ export default function Island() {
   const brightnessWritePendingRef = useRef(0);
   const brightnessWriteQueueRef = useRef(Promise.resolve());
   const expandingRef = useRef(false);
+  const collapsingRef = useRef(false);
+  const compactWindowSizeRef = useRef({ w: 0, h: 0 });
   const transitionTimersRef = useRef<number[]>([]);
   const clearTransitionTimers = () => {
     transitionTimersRef.current.forEach((timer) => window.clearTimeout(timer));
@@ -178,6 +181,9 @@ export default function Island() {
     ? { w: 260, h: PLAYING_HEIGHT }
     : { w: floating && showPomodoroInCollapsed ? Math.max(classicCompactDisplayWidth, 150) : classicCompactDisplayWidth, h: floating ? COLLAPSED.h : CLASSIC_WINDOW.h };
   const compactWindowSize = { w: compactIsland.w + (floating ? 0 : 56), h: compactIsland.h };
+  useEffect(() => {
+    compactWindowSizeRef.current = { w: compactWindowSize.w, h: compactWindowSize.h };
+  }, [compactWindowSize.w, compactWindowSize.h]);
   const waveColor = supportedMediaPlayback && settings.randomWaveColor
     ? `hsl(${trackHue(`${supportedMediaPlayback.title}:${supportedMediaPlayback.artist}`)} 90% 65%)`
     : settings.waveColor;
@@ -286,6 +292,7 @@ export default function Island() {
   }, [workout.screen, workout.pausedAt, workout.restEndsAt, expanded, dispatchWorkout, settings.uiSoundVolume]);
 
   useEffect(() => {
+    if (collapsingRef.current) return;
     const size = expanded ? expandedWindowSize : compactWindowSize;
     const prev = lastWindowSize;
     const shrinking = size.w < prev.w || size.h < prev.h;
@@ -315,6 +322,8 @@ export default function Island() {
     } finally {
       expandingRef.current = false;
     }
+    collapsingRef.current = false;
+    setCompactVisible(false);
     setRenderExpanded(true);
     setAccessoriesMounted(true);
     setAccessoriesVisible(false);
@@ -322,18 +331,27 @@ export default function Island() {
     later(() => setAccessoriesVisible(true), TRANSITION_MS);
   };
   const collapse = () => {
-    if (!expanded) return;
+    if (!expanded || collapsingRef.current) return;
+    collapsingRef.current = true;
     clearTransitionTimers();
     playCollapse(settings.uiSoundVolume);
     const hadAccessories = accessoriesVisible;
     setAccessoriesVisible(false);
-    const shrink = () => {
-      setExpanded(false);
+    later(() => {
+      setCompactVisible(false);
+      setExpanded(false); // CSS pill shrinks, compact content stays hidden
       later(() => setRenderExpanded(false), CONTENT_FADE_MS);
       later(() => setAccessoriesMounted(false), TRANSITION_MS);
-    };
-    if (hadAccessories) later(shrink, ACCESSORY_MS);
-    else shrink();
+      later(() => {
+        void (async () => {
+          const size = compactWindowSizeRef.current;
+          try { await placeWindow(size.w, size.h, settings.islandStyle); } catch (error) { console.error(error); }
+          await nextFrames();
+          setCompactVisible(true); // fade compact content in after the native resize
+          collapsingRef.current = false;
+        })();
+      }, TRANSITION_MS + 40);
+    }, hadAccessories ? ACCESSORY_MS : 0);
   };
   const navigateToTool = useCallback((tool: IslandToolId) => {
     if (activeTool === tool) return;
@@ -452,7 +470,6 @@ export default function Island() {
           boxShadow: "none",
           backdropFilter: "none",
           WebkitBackdropFilter: "none",
-          willChange: "width, height",
           opacity: !expanded && gymRestPulse ? 0.82 : 1,
           transition: "width 500ms cubic-bezier(0.22,1,0.36,1), height 500ms cubic-bezier(0.22,1,0.36,1), border-radius 500ms cubic-bezier(0.22,1,0.36,1), opacity 180ms ease" }}>
         {renderExpanded ? <div className="absolute inset-0 flex justify-center overflow-hidden" style={{ borderRadius: "inherit" }}>
@@ -496,7 +513,7 @@ export default function Island() {
           </nav>
           {expanded && <button type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={collapse} onContextMenu={(event) => event.preventDefault()} className="absolute right-4 top-2 z-20 flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60"><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>}
         </div>
-        </div> : clockAlarmSounding ? <div role="alert" className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><button type="button" aria-label="Stop alarm" onClick={(event) => { event.stopPropagation(); stopClockAlarmRef.current?.(); }} onKeyDown={(event) => event.stopPropagation()} className="ml-1 rounded-md bg-white px-2.5 py-1 text-[9px] font-medium text-black transition-colors hover:bg-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60">Stop</button></div> : upcomingAlarm ? <div role="status" aria-label={`Alarm at ${upcomingAlarm.time}, in ${upcomingAlarm.minutes} minutes`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><span className="font-mono text-[11px] tabular-nums text-white/55">{upcomingAlarm.time}</span><span className="text-[9px] text-white/40">in {upcomingAlarm.minutes} min</span></div> : (workout.screen === "exercise" || workout.screen === "rest") ? <GymBuddyCollapsed workout={workout} /> : showPomodoroInCollapsed ? <div aria-label={pomodoroTimer.countdown !== null ? `Pomodoro starts in ${pomodoroTimer.countdown} seconds` : `${ISLAND_POMODORO_LABELS[pomodoroTimer.phase]} ${formatPomodoroTime(pomodoroTimer.remaining)}`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><Timer aria-hidden="true" className="size-3.5 text-white/45" /><span className="font-mono text-[14px] font-medium tabular-nums text-white/90">{pomodoroTimer.countdown !== null ? `0:0${pomodoroTimer.countdown}` : formatPomodoroTime(pomodoroTimer.remaining)}</span><span className="text-[9px] text-white/40">{pomodoroTimer.countdown !== null ? "Starting" : ISLAND_POMODORO_LABELS[pomodoroTimer.phase]}</span></div> : supportedMediaPlayback ? <p aria-label={`Now playing ${supportedMediaPlayback.title} by ${supportedMediaPlayback.artist} in ${supportedMediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
+        </div> : !compactVisible ? null : clockAlarmSounding ? <div role="alert" className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><button type="button" aria-label="Stop alarm" onClick={(event) => { event.stopPropagation(); stopClockAlarmRef.current?.(); }} onKeyDown={(event) => event.stopPropagation()} className="ml-1 rounded-md bg-white px-2.5 py-1 text-[9px] font-medium text-black transition-colors hover:bg-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60">Stop</button></div> : upcomingAlarm ? <div role="status" aria-label={`Alarm at ${upcomingAlarm.time}, in ${upcomingAlarm.minutes} minutes`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><span className="font-mono text-[11px] tabular-nums text-white/55">{upcomingAlarm.time}</span><span className="text-[9px] text-white/40">in {upcomingAlarm.minutes} min</span></div> : (workout.screen === "exercise" || workout.screen === "rest") ? <GymBuddyCollapsed workout={workout} /> : showPomodoroInCollapsed ? <div aria-label={pomodoroTimer.countdown !== null ? `Pomodoro starts in ${pomodoroTimer.countdown} seconds` : `${ISLAND_POMODORO_LABELS[pomodoroTimer.phase]} ${formatPomodoroTime(pomodoroTimer.remaining)}`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><Timer aria-hidden="true" className="size-3.5 text-white/45" /><span className="font-mono text-[14px] font-medium tabular-nums text-white/90">{pomodoroTimer.countdown !== null ? `0:0${pomodoroTimer.countdown}` : formatPomodoroTime(pomodoroTimer.remaining)}</span><span className="text-[9px] text-white/40">{pomodoroTimer.countdown !== null ? "Starting" : ISLAND_POMODORO_LABELS[pomodoroTimer.phase]}</span></div> : supportedMediaPlayback ? <p aria-label={`Now playing ${supportedMediaPlayback.title} by ${supportedMediaPlayback.artist} in ${supportedMediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
           {musicContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : content === "battery" ? <span key={content} className="flex shrink-0 items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span> : content === "track" ? <span key={content} className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate text-[10px] font-medium text-white/85">{supportedMediaPlayback.title}</span><span className="truncate text-[9px] text-white/45">{supportedMediaPlayback.artist}</span></span> : content === "artwork" ? <span key={content} className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={supportedMediaPlayback.artwork ? { backgroundImage: `url(${supportedMediaPlayback.artwork})` } : undefined} /> : <span key={content} aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${supportedMediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>)}
         </p> : showFinanceInCollapsed ? <div className="island-compact-content h-full w-full"><FinanceIslandCompact hideAmounts={settings.financeAmountsHidden} /></div> : <div className={`island-compact-content flex h-full w-full items-center justify-center px-2.5 ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>
           {collapsedContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}
