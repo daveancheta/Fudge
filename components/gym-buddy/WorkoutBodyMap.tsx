@@ -72,7 +72,7 @@ export function WorkoutBodyMap({ focus }: { focus: string }) {
     { id: "calf-front-right-coverage", d: "M299 934 L319 936 L331 951 L336 981 L334 1015 L328 1053 L321 1094 L318 1135 L318 1170 L311 1193 L303 1198 L296 1186 L292 1155 L293 1117 L289 1077 L285 1038 L284 1003 L288 971Z" },
   ] : [];
 
-  return <figure aria-label={`${focus} focus body map`} className="flex h-[320px] min-w-0 flex-col items-center justify-between overflow-hidden rounded-xl border border-white/[0.08] bg-[#17191d] px-2 pb-2 pt-1">
+  return <figure aria-label={`${focus} focus body map`} className="flex h-full min-h-[280px] min-w-0 flex-col items-center justify-between overflow-hidden rounded-xl border border-white/[0.08] bg-[#17191d] px-2 pb-2 pt-1">
     <svg viewBox="0 0 1126 1397" preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Front and back anatomy with ${focus} highlighted`} className="min-h-0 w-full flex-1">
       <image href="/body.png" x="0" y="0" width="1126" height="1397" preserveAspectRatio="xMidYMid meet" className="opacity-55 mix-blend-screen" />
       <defs><filter id="focus-glow" x="-35%" y="-20%" width="170%" height="140%" colorInterpolationFilters="sRGB"><feGaussianBlur stdDeviation="7" result="blur" /><feFlood floodColor="#ff302b" floodOpacity="0.78" /><feComposite in2="blur" operator="in" /><feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>

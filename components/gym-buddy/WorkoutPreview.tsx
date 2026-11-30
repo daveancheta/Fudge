@@ -15,7 +15,7 @@ export function WorkoutPreview({ settings, exercises, onStart, onRegenerate, onS
 }) {
   const prescription = getPrescription(settings.goal);
   const pool = getWorkoutExercises(settings);
-  return <section className="mx-auto flex w-full max-w-[680px] min-w-0 flex-col gap-3.5 pb-3">
+  return <section className="mx-auto flex h-full w-full min-w-0 flex-col gap-3.5 pb-3">
     <header className="flex items-center justify-between gap-4">
       <div className="min-w-0">
         <p className="text-[10px] text-white/45">Your workout</p>
@@ -28,7 +28,7 @@ export function WorkoutPreview({ settings, exercises, onStart, onRegenerate, onS
       <Button type="button" variant="ghost" onClick={onBack} className="h-11 shrink-0 rounded-xl px-3 text-[10px] text-white/65 hover:bg-white/[0.08] hover:text-white"><ArrowLeft className="mr-1.5 size-3.5" />Edit plan</Button>
     </header>
 
-    <ol aria-label="Exercises in this workout" className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+    <ol aria-label="Exercises in this workout" className="grid min-h-0 min-w-0 flex-1 content-start grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
         {exercises.map((exercise, index) => {
         const replacement = swapExercise(exercise, pool);
         return <li key={exercise.id} className="group flex h-[58px] min-w-0 items-center gap-2.5 rounded-xl border border-white/[0.09] bg-white/[0.025] px-2.5 transition-colors hover:border-white/[0.16] hover:bg-white/[0.045]">
@@ -43,7 +43,7 @@ export function WorkoutPreview({ settings, exercises, onStart, onRegenerate, onS
         {!exercises.length && <li className="col-span-full flex min-h-28 flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.14] px-4 text-center"><p className="text-[12px] text-white/75">No exercises match this plan.</p><p className="mt-1 text-[10px] text-white/40">Try another focus or equipment option.</p></li>}
     </ol>
 
-    <footer className="flex items-center gap-3 border-t border-white/[0.09] pt-3">
+    <footer className="mt-auto flex items-center gap-3 border-t border-white/[0.09] pt-3">
       <Button type="button" onClick={onRegenerate} className="h-11 shrink-0 rounded-xl border border-white/[0.14] bg-transparent px-3 text-[10px] text-white/70 shadow-none hover:bg-white/[0.07] hover:text-white"><RefreshCw className="mr-1.5 size-3.5" />Regenerate</Button>
       <p className="hidden flex-1 text-center text-[9px] text-white/35 sm:block">Stop if you feel pain. Not medical advice.</p>
       <Button type="button" disabled={!exercises.length} onClick={onStart} className="h-11 flex-1 rounded-xl bg-white px-5 text-[11px] font-medium text-[#17191d] shadow-none hover:bg-white/85 disabled:opacity-40 sm:flex-none sm:min-w-44">Start workout</Button>

@@ -45,7 +45,7 @@ export function ExerciseView({ exercise, nextExercise, goal, setNumber, exercise
     }
   };
 
-  return <section tabIndex={0} onKeyDown={handleKeyboard} aria-label="Current exercise" className="mx-auto flex w-full max-w-[680px] min-w-0 flex-col gap-3 pb-3 outline-none">
+  return <section tabIndex={0} onKeyDown={handleKeyboard} aria-label="Current exercise" className="mx-auto flex h-full w-full min-w-0 flex-col justify-between gap-3 pb-3 outline-none">
     <header className="flex items-center justify-between gap-2">
       <span className="text-[10px] text-white/45">Exercise {exerciseIndex + 1} of {exerciseCount}</span>
       <span aria-live="polite" className="rounded-full border border-white/[0.12] bg-white/[0.035] px-3 py-1.5 text-[10px] text-white/75">Set {setNumber} of {prescription.sets}</span>

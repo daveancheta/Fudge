@@ -18,7 +18,7 @@ export function RestView({ secondsRemaining, duration, nextExercise, paused, onA
   const radius = 34;
   const circumference = 2 * Math.PI * radius;
   const progress = Math.max(0, Math.min(1, secondsRemaining / Math.max(1, duration)));
-  return <section className="mx-auto flex w-full max-w-[620px] min-w-0 items-center gap-6 py-3">
+  return <section className="mx-auto flex h-full w-full min-w-0 items-center gap-6 py-3">
     <div className="relative grid size-[116px] shrink-0 place-items-center" aria-live="polite" aria-label={`Rest timer: ${secondsRemaining} seconds${paused ? ", paused" : ""}`}>
       <svg viewBox="0 0 84 84" className="absolute inset-0 size-full -rotate-90" aria-hidden="true"><circle cx="42" cy="42" r={radius} fill="none" stroke="#30343b" strokeWidth="5"/><circle cx="42" cy="42" r={radius} fill="none" stroke="#c4c8ce" strokeWidth="5" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - progress)} className="transition-[stroke-dashoffset] duration-300"/></svg>
       <span className="font-mono text-[22px] font-light tabular-nums text-white">{paused ? "Ⅱ" : secondsRemaining}</span>
