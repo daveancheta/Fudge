@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_FUDGE_SETTINGS, normalizeAlarmVolume, normalizeCollapsedContent, normalizeFinanceCountry, normalizeMusicContent, normalizePomodoroAlarmSound, normalizePomodoroSessions, normalizeUiSoundVolume, type FudgeSettings } from "@/lib/fudge-settings";
 
 const STORAGE_KEY = "fudge-settings";
+type StoredFudgeSettings = Partial<FudgeSettings> & { alarmVolume?: unknown };
 
 function readSettings(): FudgeSettings {
   try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") as Partial<FudgeSettings> | null;
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") as StoredFudgeSettings | null;
     if (value && typeof value.waveColor === "string" && /^#[\da-f]{6}$/i.test(value.waveColor)
       && typeof value.randomWaveColor === "boolean" && typeof value.animateWave === "boolean") {
       return {

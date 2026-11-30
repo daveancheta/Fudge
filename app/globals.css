@@ -398,10 +398,6 @@ body {
   outline: none;
 }
 
-.island-compact-content {
-  animation: island-content-in 180ms ease-out both;
-}
-
 @keyframes island-style-transition {
   0% { opacity: 0.55; filter: blur(7px); transform: scale(0.92); }
   52% { opacity: 1; filter: blur(0); transform: scale(1.035); }
@@ -421,8 +417,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .island-style-transition,
   .island-expanded-content,
-  .island-tool-page,
-  .island-compact-content { animation: none; }
+  .island-tool-page { animation: none; }
 }
 
 @keyframes music-bars {

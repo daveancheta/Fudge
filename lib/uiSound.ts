@@ -29,3 +29,10 @@ export const playCollapse = (volume = 90) => {
   if (!soundEnabled) return;
   tone(760, 380, 0.11, 0.36 * Math.max(0, Math.min(100, volume)) / 100);
 };
+
+export const playNavigate = (volume = 90) => {
+  if (!soundEnabled) return;
+  const level = Math.max(0, Math.min(100, volume)) / 100;
+  tone(520, 880, 0.12, 0.3 * level);
+  window.setTimeout(() => tone(880, 1120, 0.1, 0.22 * level), 65);
+};
