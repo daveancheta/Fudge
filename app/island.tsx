@@ -417,7 +417,7 @@ export default function Island() {
             <Input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 cursor-text select-text border-0 bg-transparent px-0 text-[11px] text-white placeholder:text-white/30 shadow-none focus-visible:ring-0" />
             <Button type="submit" disabled={!message.trim()} size="icon-sm" aria-label="Run command" className="size-8 rounded-lg bg-white text-black shadow-none hover:bg-white/85 disabled:bg-white/[0.07] disabled:text-white/25"><ArrowUp className="size-4" /></Button>
           </div><p className="mt-2 text-center text-[9px] text-white/25">“open [app name]” · “list apps”</p></form>
-          </> : <div key={activeTool} aria-live="polite" className={`flex min-h-0 flex-1 ${activeTool === "finance" ? "touch-pan-y overflow-hidden px-4 py-2" : "items-center justify-center px-8 py-5"}`} onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
+          </> : <div key={activeTool} aria-live="polite" className={`island-tool-page flex min-h-0 flex-1 ${activeTool === "finance" ? "touch-pan-y overflow-hidden px-4 py-2" : "items-center justify-center px-8 py-5"}`} onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
             const startX = toolTouchStartXRef.current;
             const endX = event.changedTouches[0]?.clientX;
             toolTouchStartXRef.current = null;
@@ -428,7 +428,7 @@ export default function Island() {
             <IslandToolPreview id={activeTool} currentTime={currentTime} volume={volume} brightness={brightness} batteryPercentage={batteryPercentage} pomodoroSessionsUntilLongBreak={settings.pomodoroSessionsUntilLongBreak} pomodoroTimer={pomodoroTimer} />
           </div>}
           <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center gap-[7px] border-t border-white/[0.08]">
-            {TOOL_PAGES.map(({ id, label }) => <button key={id} type="button" aria-label={label} aria-current={activeTool === id ? "page" : undefined} title={label} onClick={() => setActiveTool(id)} className={`h-[5px] rounded-full transition-[width,background-color] duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${activeTool === id ? "w-[18px] bg-white" : "w-[5px] bg-white/30 hover:bg-white/65"}`} />)}
+            {TOOL_PAGES.map(({ id, label }) => <button key={id} type="button" aria-label={label} aria-current={activeTool === id ? "page" : undefined} title={label} onMouseEnter={() => setActiveTool(id)} onClick={() => setActiveTool(id)} className={`h-[5px] rounded-full transition-[width,background-color] duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${activeTool === id ? "w-[18px] bg-white" : "w-[5px] bg-white/30 hover:bg-white/65"}`} />)}
           </nav>
         </div> : clockAlarmSounding ? <div role="alert" className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><button type="button" aria-label="Stop alarm" onClick={(event) => { event.stopPropagation(); stopClockAlarmRef.current?.(); }} onKeyDown={(event) => event.stopPropagation()} className="ml-1 rounded-md bg-white px-2.5 py-1 text-[9px] font-medium text-black transition-colors hover:bg-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60">Stop</button></div> : upcomingAlarm ? <div role="status" aria-label={`Alarm at ${upcomingAlarm.time}, in ${upcomingAlarm.minutes} minutes`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><span className="font-mono text-[11px] tabular-nums text-white/55">{upcomingAlarm.time}</span><span className="text-[9px] text-white/40">in {upcomingAlarm.minutes} min</span></div> : showPomodoroInCollapsed ? <div aria-label={pomodoroTimer.countdown !== null ? `Pomodoro starts in ${pomodoroTimer.countdown} seconds` : `${ISLAND_POMODORO_LABELS[pomodoroTimer.phase]} ${formatPomodoroTime(pomodoroTimer.remaining)}`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><Timer aria-hidden="true" className="size-3.5 text-white/45" /><span className="font-mono text-[14px] font-medium tabular-nums text-white/90">{pomodoroTimer.countdown !== null ? `0:0${pomodoroTimer.countdown}` : formatPomodoroTime(pomodoroTimer.remaining)}</span><span className="text-[9px] text-white/40">{pomodoroTimer.countdown !== null ? "Starting" : ISLAND_POMODORO_LABELS[pomodoroTimer.phase]}</span></div> : supportedMediaPlayback ? <p aria-label={`Now playing ${supportedMediaPlayback.title} by ${supportedMediaPlayback.artist} in ${supportedMediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
           {musicContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : content === "battery" ? <span key={content} className="flex shrink-0 items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span> : content === "track" ? <span key={content} className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate text-[10px] font-medium text-white/85">{supportedMediaPlayback.title}</span><span className="truncate text-[9px] text-white/45">{supportedMediaPlayback.artist}</span></span> : content === "artwork" ? <span key={content} className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={supportedMediaPlayback.artwork ? { backgroundImage: `url(${supportedMediaPlayback.artwork})` } : undefined} /> : <span key={content} aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${supportedMediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>)}
@@ -545,16 +545,16 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: Retu
     countdownAudioRef.current?.pause();
     if (countdownAudioRef.current) countdownAudioRef.current.currentTime = 0;
   };
-  const selectBreak = (breakPhase: "short-break" | "long-break") => {
+  const selectPhase = (nextPhase: IslandPomodoroPhase) => {
     setRunning(false);
     setCountdown(null);
     setHasStarted(true);
-    setPhase(breakPhase);
-    setRemaining(ISLAND_POMODORO_DURATIONS[breakPhase]);
+    setPhase(nextPhase);
+    setRemaining(ISLAND_POMODORO_DURATIONS[nextPhase]);
     countdownAudioRef.current?.pause();
     if (countdownAudioRef.current) countdownAudioRef.current.currentTime = 0;
   };
-  return { phase, remaining, completedFocus, running, hasStarted, countdown, startPause, reset, selectBreak };
+  return { phase, remaining, completedFocus, running, hasStarted, countdown, startPause, reset, selectPhase };
 }
 
 function formatPomodoroTime(remaining: number) {
@@ -562,7 +562,7 @@ function formatPomodoroTime(remaining: number) {
 }
 
 function PomodoroIslandTool({ sessionsUntilLongBreak, timer }: { sessionsUntilLongBreak: number; timer: ReturnType<typeof useIslandPomodoroTimer> }) {
-  const { phase, remaining, completedFocus, running, countdown, startPause, reset, selectBreak } = timer;
+  const { phase, remaining, completedFocus, running, countdown, startPause, reset, selectPhase } = timer;
   const progress = ((ISLAND_POMODORO_DURATIONS[phase] - remaining) / ISLAND_POMODORO_DURATIONS[phase]) * 100;
   const cycleProgress = phase === "long-break" ? sessionsUntilLongBreak : completedFocus % sessionsUntilLongBreak;
   const minutes = Math.floor(remaining / 60).toString().padStart(2, "0");
@@ -583,8 +583,9 @@ function PomodoroIslandTool({ sessionsUntilLongBreak, timer }: { sessionsUntilLo
     </div>
     <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-white/75 transition-[width] duration-500" style={{ width: `${progress}%` }} /></div>
     <div className="mt-3 flex items-center gap-2">
-      <Button type="button" variant="ghost" size="sm" aria-pressed={phase === "short-break"} onClick={() => selectBreak("short-break")} className={`h-7 rounded-lg px-2.5 text-[9px] ${phase === "short-break" ? "bg-white/15 text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>Short break · 5 min</Button>
-      <Button type="button" variant="ghost" size="sm" aria-pressed={phase === "long-break"} onClick={() => selectBreak("long-break")} className={`h-7 rounded-lg px-2.5 text-[9px] ${phase === "long-break" ? "bg-white/15 text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>Long break · 15 min</Button>
+      <Button type="button" variant="ghost" size="sm" aria-pressed={phase === "focus"} onClick={() => selectPhase("focus")} className={`h-7 rounded-lg px-2.5 text-[9px] ${phase === "focus" ? "bg-white/15 text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>Focus · 25 min</Button>
+      <Button type="button" variant="ghost" size="sm" aria-pressed={phase === "short-break"} onClick={() => selectPhase("short-break")} className={`h-7 rounded-lg px-2.5 text-[9px] ${phase === "short-break" ? "bg-white/15 text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>Short break · 5 min</Button>
+      <Button type="button" variant="ghost" size="sm" aria-pressed={phase === "long-break"} onClick={() => selectPhase("long-break")} className={`h-7 rounded-lg px-2.5 text-[9px] ${phase === "long-break" ? "bg-white/15 text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>Long break · 15 min</Button>
     </div>
     <div className="mt-3 flex items-center justify-between gap-3 text-[9px] text-white/40">
       <span>{phase === "focus" ? "Focus on one task" : "Step away and recharge"}</span>
