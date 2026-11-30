@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { getCurrentWindow, primaryMonitor } from "@tauri-apps/api/window";
+import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
 import { ArrowUp, BatteryMedium, BellRing, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,8 @@ const FINANCE_EXPANDED = { w: 680, h: 460 };
 const FINANCE_EXPANDED_WINDOW = { w: 768, h: 460 };
 const FLOATING_TOP_GAP = 5;
 const SCREEN_GAP = 8;
+let islandPlacementQueue = Promise.resolve();
+let lastAppliedIslandPlacement: string | null = null;
 type IslandToolId = "chat" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym";
 const ISLAND_TOOLS: { id: IslandToolId; label: string; icon: LucideIcon }[] = [
   { id: "chat", label: "Chat", icon: MessageSquareText },
@@ -51,26 +53,33 @@ type MediaPlayback = {
 };
 async function placeWindow(w: number, h: number, style: "classic" | "floating") {
   if (!isTauri()) return;
-  const win = getCurrentWindow();
-  const monitor = await primaryMonitor();
-  if (!monitor) return;
-  const scale = monitor.scaleFactor;
-  const screenW = monitor.size.width / scale;
-  const screenH = monitor.size.height / scale;
-  const screenLeft = monitor.position.x / scale;
-  const screenTop = monitor.position.y / scale;
-  const maxX = screenLeft + screenW - w - SCREEN_GAP;
-  const minY = screenTop + (style === "floating" ? FLOATING_TOP_GAP : 0);
-  const maxY = screenTop + screenH - h - SCREEN_GAP;
-  const desiredX = screenLeft + (screenW - w) / 2;
-  const desiredY = minY;
-  await invoke("set_island_bounds", {
-    x: Math.max(screenLeft + SCREEN_GAP, Math.min(maxX, desiredX)),
-    y: Math.max(minY, Math.min(maxY, desiredY)),
-    width: w,
-    height: h,
-    scaleFactor: scale,
+  const placementKey = `${w}:${h}:${style}`;
+  const placement = islandPlacementQueue.then(async () => {
+    if (lastAppliedIslandPlacement === placementKey) return;
+
+    const monitor = await currentMonitor();
+    if (!monitor) return;
+    const scale = monitor.scaleFactor;
+    const screenW = monitor.size.width / scale;
+    const screenH = monitor.size.height / scale;
+    const screenLeft = monitor.position.x / scale;
+    const screenTop = monitor.position.y / scale;
+    const maxX = screenLeft + screenW - w - SCREEN_GAP;
+    const minY = screenTop + (style === "floating" ? FLOATING_TOP_GAP : 0);
+    const maxY = screenTop + screenH - h - SCREEN_GAP;
+    const desiredX = screenLeft + (screenW - w) / 2;
+    const desiredY = minY;
+    await invoke("set_island_bounds", {
+      x: Math.max(screenLeft + SCREEN_GAP, Math.min(maxX, desiredX)),
+      y: Math.max(minY, Math.min(maxY, desiredY)),
+      width: w,
+      height: h,
+      scaleFactor: scale,
+    });
+    lastAppliedIslandPlacement = placementKey;
   });
+  islandPlacementQueue = placement.catch(() => undefined);
+  await placement;
 }
 
 export default function Island() {
@@ -291,6 +300,13 @@ export default function Island() {
     if (!accessoriesVisible) {
       islandTransitionPropsRef.current.clear();
       setExpanded(false);
+      // Resize the native window to the compact size immediately so it
+      // animates in parallel with the CSS transition.  When the CSS
+      // transition ends, finishIslandTransition will only clean up the
+      // mount state without triggering another placement.
+      skipWindowPlacementRef.current = true;
+      setWindowExpanded(false);
+      void placeWindow(compactWindowSize.w, compactWindowSize.h, settings.islandStyle);
     }
     closingAccessoriesRef.current.clear();
     setAccessoriesVisible(false);
@@ -317,6 +333,12 @@ export default function Island() {
     if (closingAccessoriesRef.current.size === 2) {
       islandTransitionPropsRef.current.clear();
       setExpanded(false);
+      // Resize the native window in parallel with the CSS collapse
+      // transition so the final transition-end handler doesn't cause a
+      // second repositioning blink.
+      skipWindowPlacementRef.current = true;
+      setWindowExpanded(false);
+      void placeWindow(compactWindowSize.w, compactWindowSize.h, settings.islandStyle);
     }
   };
   const finishIslandTransition = (event: React.TransitionEvent<HTMLElement>) => {
@@ -326,7 +348,8 @@ export default function Island() {
     islandTransitionPropsRef.current.clear();
     if (expanded) setAccessoriesVisible(true);
     else {
-      setWindowExpanded(false);
+      // The window was already resized in collapse(), so only clean up
+      // the mounted state without triggering another placement.
       setAccessoriesMounted(false);
       closingAccessoriesRef.current.clear();
     }
