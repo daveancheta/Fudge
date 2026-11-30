@@ -15,13 +15,15 @@ import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { useChatHistory } from "@/lib/use-chat-history";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
 import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS } from "@/lib/fudge-settings";
-import { playCollapse, playExpand, playNavigate } from "@/lib/uiSound";
+import { playCollapse, playExpand, playNavigate, playRestComplete } from "@/lib/uiSound";
 
 const COLLAPSED = { h: 34 };
 const PLAYING_HEIGHT = 40;
 const CLASSIC_WINDOW = { w: 206, h: 36 };
 const EXPANDED = { w: 560, h: 360 };
 const EXPANDED_WINDOW = { w: 648, h: 360 };
+const GYM_EXPANDED = { w: 720, h: 500 };
+const GYM_EXPANDED_WINDOW = { w: 808, h: 500 };
 const FINANCE_EXPANDED = { w: 680, h: 460 };
 const FINANCE_EXPANDED_WINDOW = { w: 768, h: 460 };
 const FLOATING_TOP_GAP = 5;
@@ -133,8 +135,8 @@ export default function Island() {
   const floating = settings.islandStyle === "floating";
   const collapsedContents = normalizeCollapsedContent(settings.collapsedContent);
   const musicContents = normalizeMusicContent(settings.musicContent);
-  const expandedSize = activeTool === "finance" ? FINANCE_EXPANDED : EXPANDED;
-  const expandedWindowSize = activeTool === "finance" ? FINANCE_EXPANDED_WINDOW : EXPANDED_WINDOW;
+  const expandedSize = activeTool === "gym" ? GYM_EXPANDED : activeTool === "finance" ? FINANCE_EXPANDED : EXPANDED;
+  const expandedWindowSize = activeTool === "gym" ? GYM_EXPANDED_WINDOW : activeTool === "finance" ? FINANCE_EXPANDED_WINDOW : EXPANDED_WINDOW;
   const compactDisplayWidth = getCollapsedContentWidth(collapsedContents);
   const musicDisplayWidth = musicContents.reduce((width, content) => width + ({ face: 32, time: 44, battery: 44, visualizer: 28, artwork: 32, track: 92 })[content], 24 + Math.max(0, musicContents.length - 1) * 8);
   const classicCompactDisplayWidth = Math.max(CLASSIC_WINDOW.w, compactDisplayWidth);
@@ -244,7 +246,7 @@ export default function Island() {
     const timer = window.setTimeout(() => {
       const now = Date.now();
       dispatchWorkout({ type: "rest-done", now });
-      playExpand(settings.uiSoundVolume);
+      playRestComplete(settings.uiSoundVolume);
       if (!expanded) {
         setGymRestPulse(true);
         if (gymRestPulseTimerRef.current) clearTimeout(gymRestPulseTimerRef.current);
@@ -458,7 +460,7 @@ export default function Island() {
             <Input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 cursor-text select-text border-0 bg-transparent px-0 text-[11px] text-white placeholder:text-white/30 shadow-none focus-visible:ring-0" />
             <Button type="submit" disabled={!message.trim()} size="icon-sm" aria-label="Run command" className="size-8 rounded-lg bg-white text-black shadow-none hover:bg-white/85 disabled:bg-white/[0.07] disabled:text-white/25"><ArrowUp className="size-4" /></Button>
           </div><p className="mt-2 text-center text-[9px] text-white/25">“open [app name]” · “list apps”</p></form>
-          </> : <div key={activeTool} aria-live="polite" className={`island-tool-page flex min-h-0 flex-1 ${activeTool === "finance" ? "touch-pan-y overflow-hidden px-4 py-2" : activeTool === "gym" ? "touch-pan-y items-start overflow-y-auto px-4 py-2" : "items-center justify-center px-8 py-5"}`} onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
+          </> : <div key={activeTool} aria-live="polite" className={`island-tool-page flex min-h-0 flex-1 ${activeTool === "finance" ? "touch-pan-y overflow-hidden px-4 py-2" : activeTool === "gym" ? "scrollable-div touch-pan-y items-start overflow-y-auto px-4 py-2" : "items-center justify-center px-8 py-5"}`} onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
             const startX = toolTouchStartXRef.current;
             const endX = event.changedTouches[0]?.clientX;
             toolTouchStartXRef.current = null;
@@ -466,7 +468,7 @@ export default function Island() {
             if (startX === null || endX === undefined || Math.abs(startX - endX) < 40) return;
             stepTool(startX > endX ? 1 : -1);
           }}>
-            {activeTool === "gym" ? <GymBuddyExpanded workout={workout} dispatch={dispatchWorkout} onCollapse={collapse} onDone={() => { dispatchWorkout({ type: "done" }); collapse(); }} /> : <IslandToolPreview id={activeTool} currentTime={currentTime} volume={volume} brightness={brightness} batteryPercentage={batteryPercentage} pomodoroSessionsUntilLongBreak={settings.pomodoroSessionsUntilLongBreak} pomodoroTimer={pomodoroTimer} />}
+          {activeTool === "gym" ? <GymBuddyExpanded workout={workout} dispatch={dispatchWorkout} onCollapse={collapse} onDone={() => { dispatchWorkout({ type: "done" }); collapse(); }} /> : <IslandToolPreview id={activeTool} currentTime={currentTime} volume={volume} brightness={brightness} batteryPercentage={batteryPercentage} pomodoroSessionsUntilLongBreak={settings.pomodoroSessionsUntilLongBreak} pomodoroTimer={pomodoroTimer} />}
           </div>}
           <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center border-t border-white/[0.08]">
             {TOOL_PAGES.map(({ id, label }) => <button key={id} type="button" aria-label={label} aria-current={activeTool === id ? "page" : undefined} title={label} onMouseEnter={() => navigateToTool(id)} onClick={() => navigateToTool(id)} className="group grid h-8 w-5 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70"><span aria-hidden="true" className={`h-[7px] rounded-full transition-[width,background-color] duration-200 ${activeTool === id ? "w-[18px] bg-white" : "w-1.5 bg-white/35 group-hover:bg-white/65"}`} /></button>)}

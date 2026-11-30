@@ -36,3 +36,10 @@ export const playNavigate = (volume = 90) => {
   tone(520, 880, 0.12, 0.3 * level);
   window.setTimeout(() => tone(880, 1120, 0.1, 0.22 * level), 65);
 };
+
+export const playRestComplete = (volume = 90) => {
+  if (!soundEnabled) return;
+  const level = Math.max(0, Math.min(100, volume)) / 100;
+  tone(660, 880, 0.2, 0.38 * level);
+  window.setTimeout(() => tone(880, 1175, 0.24, 0.3 * level), 110);
+};

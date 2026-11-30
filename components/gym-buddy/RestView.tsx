@@ -18,14 +18,14 @@ export function RestView({ secondsRemaining, duration, nextExercise, paused, onA
   const radius = 34;
   const circumference = 2 * Math.PI * radius;
   const progress = Math.max(0, Math.min(1, secondsRemaining / Math.max(1, duration)));
-  return <section className="mx-auto flex w-full max-w-[520px] min-w-0 items-center gap-4 py-2">
-    <div className="relative grid size-[100px] shrink-0 place-items-center" aria-live="polite" aria-label={`Rest timer: ${secondsRemaining} seconds${paused ? ", paused" : ""}`}>
+  return <section className="mx-auto flex w-full max-w-[620px] min-w-0 items-center gap-6 py-3">
+    <div className="relative grid size-[116px] shrink-0 place-items-center" aria-live="polite" aria-label={`Rest timer: ${secondsRemaining} seconds${paused ? ", paused" : ""}`}>
       <svg viewBox="0 0 84 84" className="absolute inset-0 size-full -rotate-90" aria-hidden="true"><circle cx="42" cy="42" r={radius} fill="none" stroke="#30343b" strokeWidth="5"/><circle cx="42" cy="42" r={radius} fill="none" stroke="#c4c8ce" strokeWidth="5" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - progress)} className="transition-[stroke-dashoffset] duration-300"/></svg>
       <span className="font-mono text-[22px] font-light tabular-nums text-white">{paused ? "Ⅱ" : secondsRemaining}</span>
     </div>
     <div className="min-w-0 flex-1">
       <p className="text-[9px] font-medium uppercase tracking-[0.16em] text-white/40">Recovery</p>
-      <h2 className="mt-1 text-[17px] font-medium text-white/90">Rest between sets</h2>
+      <h2 className="mt-1 text-[20px] font-medium tracking-[-0.03em] text-white/90">Rest between sets</h2>
       <div className="mt-2 flex min-w-0 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-2 py-1.5">
         <div className="grid size-[48px] shrink-0 place-items-center overflow-hidden rounded-lg bg-[#141619]"><ExerciseFrames exercise={nextExercise} animate={false} size="small" /></div>
         <span className="min-w-0"><span className="block truncate text-[10px] font-medium text-white/80">Next: {nextExercise.name}</span><span className="mt-0.5 block truncate text-[8px] text-white/40">{nextExercise.primaryMuscle} · {nextExercise.equipment}</span></span>

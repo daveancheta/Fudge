@@ -11,8 +11,8 @@ function formatDuration(seconds: number) {
 }
 
 export function SummaryView({ summary, onDone }: { summary: WorkoutHistoryEntry; onDone: () => void }) {
-  return <section className="mx-auto flex w-full max-w-[480px] flex-col gap-3 pb-4">
-    <header className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-full border border-white/[0.16] text-white/80"><Check className="size-5" /></span><div><p className="text-[9px] font-medium uppercase tracking-[0.16em] text-white/40">Workout complete</p><h2 className="mt-0.5 text-[22px] font-light tracking-[-0.04em]">Good work.</h2></div></header>
+  return <section className="mx-auto flex w-full max-w-[680px] flex-col gap-4 pb-4">
+    <header className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-2xl border border-white/[0.12] bg-white/[0.04] text-white/80"><Check className="size-5" /></span><div><p className="text-[10px] text-white/45">Workout complete</p><h2 className="mt-0.5 text-[26px] font-medium tracking-[-0.05em]">Good work.</h2></div></header>
     <div className="grid grid-cols-3 gap-2">
       {[{ label: "Time", value: formatDuration(summary.durationSeconds) }, { label: "Sets", value: String(summary.setsCompleted) }, { label: "Exercises", value: String(summary.exerciseIds.length) }].map((stat) => <div key={stat.label} className="rounded-xl border border-white/[0.08] bg-white/[0.025] px-3 py-2.5"><p className="text-[8px] uppercase tracking-[0.14em] text-white/40">{stat.label}</p><p className="mt-1 font-mono text-[16px] tabular-nums text-white/90">{stat.value}</p></div>)}
     </div>
