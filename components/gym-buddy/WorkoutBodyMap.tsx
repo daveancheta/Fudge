@@ -69,7 +69,8 @@ export function WorkoutBodyMap({ focus }: { focus: string }) {
   return <figure aria-label={`${focus} focus body map`} className="flex h-[320px] min-w-0 flex-col items-center justify-between overflow-hidden rounded-xl border border-white/[0.08] bg-[#17191d] px-2 pb-2 pt-1">
     <svg viewBox="0 0 1126 1397" preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Front and back anatomy with ${focus} highlighted`} className="min-h-0 w-full flex-1">
       <image href="/body.png" x="0" y="0" width="1126" height="1397" preserveAspectRatio="xMidYMid meet" className="opacity-55 mix-blend-screen" />
-      {regions.map((region) => <path key={region.id} id={region.id} data-muscle={region.muscle} d={region.d} fill="#cf3545" fillOpacity="0.72" fillRule="evenodd" stroke="#f27b83" strokeOpacity="0.58" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />)}
+      <defs><filter id="focus-glow" x="-35%" y="-20%" width="170%" height="140%" colorInterpolationFilters="sRGB"><feGaussianBlur stdDeviation="7" result="blur" /><feFlood floodColor="#ff302b" floodOpacity="0.78" /><feComposite in2="blur" operator="in" /><feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+      {regions.map((region) => <path key={region.id} id={region.id} data-muscle={region.muscle} d={region.d} fill="#ff302b" fillOpacity="0.82" fillRule="evenodd" stroke="#ff8d77" strokeOpacity="0.9" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" filter="url(#focus-glow)" />)}
     </svg>
     <figcaption className="w-full truncate text-center text-[9px] font-medium capitalize text-white/65">{focus === "Full body" ? "Full body focus" : `${focus} focus`}</figcaption>
   </figure>;
