@@ -29,7 +29,7 @@ export function WorkoutPreview({ settings, exercises, onStart, onRegenerate, onS
     </header>
 
     <ol aria-label="Exercises in this workout" className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-      {exercises.map((exercise, index) => {
+        {exercises.map((exercise, index) => {
         const replacement = swapExercise(exercise, pool);
         return <li key={exercise.id} className="group flex h-[58px] min-w-0 items-center gap-2.5 rounded-xl border border-white/[0.09] bg-white/[0.025] px-2.5 transition-colors hover:border-white/[0.16] hover:bg-white/[0.045]">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/[0.06] font-mono text-[9px] tabular-nums text-white/45">{String(index + 1).padStart(2, "0")}</span>
@@ -39,8 +39,8 @@ export function WorkoutPreview({ settings, exercises, onStart, onRegenerate, onS
           </span>
           <Button type="button" variant="ghost" disabled={!replacement} onClick={() => replacement && onSwap(index, replacement)} aria-label={`Swap ${exercise.name}`} title="Swap exercise" className="size-11 shrink-0 rounded-lg p-0 text-white/45 transition-colors hover:bg-white/[0.08] hover:text-white disabled:opacity-25"><Shuffle className="size-3.5" /></Button>
         </li>;
-      })}
-      {!exercises.length && <li className="col-span-full flex min-h-28 flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.14] px-4 text-center"><p className="text-[12px] text-white/75">No exercises match this plan.</p><p className="mt-1 text-[10px] text-white/40">Try another focus or equipment option.</p></li>}
+        })}
+        {!exercises.length && <li className="col-span-full flex min-h-28 flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.14] px-4 text-center"><p className="text-[12px] text-white/75">No exercises match this plan.</p><p className="mt-1 text-[10px] text-white/40">Try another focus or equipment option.</p></li>}
     </ol>
 
     <footer className="flex items-center gap-3 border-t border-white/[0.09] pt-3">
