@@ -235,7 +235,7 @@ function ClockSoundSettings({ kind, settings, saveSettings }: {
 }) {
   const soundKey = kind === "clock" ? "clockAlarmSound" : "pomodoroAlarmSound";
   const volumeKey = kind === "clock" ? "clockAlarmVolume" : "pomodoroAlarmVolume";
-  const sound = settings[soundKey];
+  const selectedSound = settings[soundKey];
   const volume = settings[volumeKey];
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [previewPlaying, setPreviewPlaying] = useState(false);
@@ -248,14 +248,14 @@ function ClockSoundSettings({ kind, settings, saveSettings }: {
     }
     const audio = audioRef.current ?? new Audio();
     audioRef.current = audio;
-    audio.src = POMODORO_ALARM_SOUNDS[sound].src;
+    audio.src = POMODORO_ALARM_SOUNDS[selectedSound].src;
     audio.volume = volume / 100;
     audio.currentTime = 0;
     audio.onended = () => setPreviewPlaying(false);
     setPreviewPlaying(true);
     void audio.play().catch(() => setPreviewPlaying(false));
   };
-  const choices = Object.entries(POMODORO_ALARM_SOUNDS) as [typeof sound, (typeof POMODORO_ALARM_SOUNDS)[typeof sound]][];
+  const choices = Object.entries(POMODORO_ALARM_SOUNDS) as [typeof selectedSound, (typeof POMODORO_ALARM_SOUNDS)[typeof selectedSound]][];
   return <section className="max-w-[720px]">
     <div className="mb-7 max-w-[620px] border-b border-white/[0.09] pb-6">
       <div className="flex items-center justify-between gap-6"><div><h2 className="text-[13px] font-medium">{kind === "clock" ? "Clock alarm volume" : "Pomodoro alarm volume"}</h2><p className="mt-1.5 text-[11px] text-white/42">Adjust {kind === "clock" ? "Clock" : "Pomodoro"} alarm loudness.</p></div><output className="shrink-0 font-mono text-[11px] tabular-nums text-white/55">{volume}%</output></div>
@@ -264,11 +264,11 @@ function ClockSoundSettings({ kind, settings, saveSettings }: {
     </div>
     <div className="mb-5"><h2 className="text-[13px] font-medium">{kind === "clock" ? "Clock alarm sound" : "Pomodoro alarm sound"}</h2><p className="mt-1.5 text-[11px] text-white/42">Choose the sound for {kind === "clock" ? "Clock alarms and timers" : "Pomodoro session changes"}.</p></div>
     <div role="radiogroup" aria-label={`${kind === "clock" ? "Clock" : "Pomodoro"} alarm sound`} className="grid gap-2 sm:grid-cols-2">
-      {choices.map(([id, sound]) => {
-        const selected = sound === id;
+      {choices.map(([id, soundOption]) => {
+        const selected = selectedSound === id;
         return <button key={id} type="button" role="radio" aria-checked={selected} onClick={() => { audioRef.current?.pause(); setPreviewPlaying(false); saveSettings({ ...settings, [soundKey]: id }); }} className={cn("group flex min-h-[70px] items-center gap-3 border px-3.5 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60", selected ? "border-white/40 bg-white/[0.07]" : "border-white/[0.09] hover:border-white/20 hover:bg-white/[0.025]")}>
           <span className={cn("grid size-4 shrink-0 place-items-center rounded-full border", selected ? "border-white" : "border-white/25")}><span className={cn("size-2 rounded-full", selected ? "bg-white" : "bg-transparent")} /></span>
-          <span className="min-w-0 flex-1"><span className={cn("block text-[11px] font-medium", selected ? "text-white" : "text-white/65")}>{sound.label}</span><span className="mt-1 block text-[9px] text-white/35">{selected ? "Selected sound" : "Use for alarms"}</span></span>
+          <span className="min-w-0 flex-1"><span className={cn("block text-[11px] font-medium", selected ? "text-white" : "text-white/65")}>{soundOption.label}</span><span className="mt-1 block text-[9px] text-white/35">{selected ? "Selected sound" : "Use for alarms"}</span></span>
           <span aria-hidden="true" className={cn("flex h-5 items-end gap-[2px]", selected ? "text-white/65" : "text-white/20")}>{[5, 10, 7, 14, 8].map((height, index) => <span key={index} className="w-[2px] rounded-full bg-current" style={{ height }} />)}</span>
         </button>;
       })}
