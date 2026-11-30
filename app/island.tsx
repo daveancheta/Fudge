@@ -30,7 +30,17 @@ const FLOATING_TOP_GAP = 5;
 const SCREEN_GAP = 8;
 let islandPlacementQueue = Promise.resolve();
 let lastAppliedIslandPlacement: string | null = null;
+const TRANSITION_MS = 500;
+const CONTENT_FADE_MS = 160;
+const ACCESSORY_MS = 300;
+let lastWindowSize = { w: 0, h: 0 };
 type IslandToolId = "chat" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym";
+function getExpandedSizes(tool: IslandToolId) {
+  if (tool === "gym") return { island: GYM_EXPANDED, window: GYM_EXPANDED_WINDOW };
+  if (tool === "finance") return { island: FINANCE_EXPANDED, window: FINANCE_EXPANDED_WINDOW };
+  return { island: EXPANDED, window: EXPANDED_WINDOW };
+}
+const nextFrames = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 const ISLAND_TOOLS: { id: IslandToolId; label: string; icon: LucideIcon }[] = [
   { id: "chat", label: "Chat", icon: MessageSquareText },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
@@ -77,6 +87,7 @@ async function placeWindow(w: number, h: number, style: "classic" | "floating") 
       scaleFactor: scale,
     });
     lastAppliedIslandPlacement = placementKey;
+    lastWindowSize = { w, h };
   });
   islandPlacementQueue = placement.catch(() => undefined);
   await placement;
@@ -85,7 +96,7 @@ async function placeWindow(w: number, h: number, style: "classic" | "floating") 
 export default function Island() {
   const { settings } = useFudgeSettings();
   const [expanded, setExpanded] = useState(false);
-  const [windowExpanded, setWindowExpanded] = useState(false);
+  const [renderExpanded, setRenderExpanded] = useState(false);
   const [accessoriesMounted, setAccessoriesMounted] = useState(false);
   const [accessoriesVisible, setAccessoriesVisible] = useState(false);
   const [message, setMessage] = useState("");
@@ -131,10 +142,15 @@ export default function Island() {
   const brightnessWritePendingRef = useRef(0);
   const brightnessWriteQueueRef = useRef(Promise.resolve());
   const expandingRef = useRef(false);
-  const skipWindowPlacementRef = useRef(false);
+  const transitionTimersRef = useRef<number[]>([]);
+  const clearTransitionTimers = () => {
+    transitionTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+    transitionTimersRef.current = [];
+  };
+  const later = (fn: () => void, ms: number) => {
+    transitionTimersRef.current.push(window.setTimeout(fn, ms));
+  };
   const styleTransitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const closingAccessoriesRef = useRef(new Set<"volume" | "brightness">());
-  const islandTransitionPropsRef = useRef(new Set<string>());
   const toolTouchStartXRef = useRef<number | null>(null);
   const previousIslandStyle = useRef(settings.islandStyle);
   const [styleTransitioning, setStyleTransitioning] = useState(false);
@@ -144,23 +160,24 @@ export default function Island() {
   const floating = settings.islandStyle === "floating";
   const collapsedContents = normalizeCollapsedContent(settings.collapsedContent);
   const musicContents = normalizeMusicContent(settings.musicContent);
-  const expandedSize = activeTool === "gym" ? GYM_EXPANDED : activeTool === "finance" ? FINANCE_EXPANDED : EXPANDED;
-  const expandedWindowSize = activeTool === "gym" ? GYM_EXPANDED_WINDOW : activeTool === "finance" ? FINANCE_EXPANDED_WINDOW : EXPANDED_WINDOW;
+  const expandedSize = getExpandedSizes(activeTool).island;
+  const expandedWindowSize = getExpandedSizes(activeTool).window;
   const compactDisplayWidth = getCollapsedContentWidth(collapsedContents);
   const musicDisplayWidth = musicContents.reduce((width, content) => width + ({ face: 32, time: 44, battery: 44, visualizer: 28, artwork: 32, track: 92 })[content], 24 + Math.max(0, musicContents.length - 1) * 8);
   const classicCompactDisplayWidth = Math.max(CLASSIC_WINDOW.w, compactDisplayWidth);
   const classicMusicDisplayWidth = Math.max(CLASSIC_WINDOW.w, musicDisplayWidth);
   const showPomodoroInCollapsed = activeTool === "pomodoro" && pomodoroTimer.hasStarted;
   const showFinanceInCollapsed = activeTool === "finance" && !supportedMediaPlayback;
-  const compactWindowSize = clockAlarmSounding
-    ? floating ? { w: Math.max(classicMusicDisplayWidth, 154), h: PLAYING_HEIGHT } : { w: Math.max(classicMusicDisplayWidth, CLASSIC_WINDOW.w) + 56, h: PLAYING_HEIGHT }
+  const compactIsland = clockAlarmSounding
+    ? { w: floating ? Math.max(classicMusicDisplayWidth, 154) : classicMusicDisplayWidth, h: PLAYING_HEIGHT }
     : upcomingAlarm
-    ? floating ? { w: 190, h: PLAYING_HEIGHT } : { w: 246, h: PLAYING_HEIGHT }
+    ? { w: floating ? 190 : 246, h: PLAYING_HEIGHT }
     : supportedMediaPlayback
-    ? floating ? { w: showPomodoroInCollapsed ? Math.max(classicMusicDisplayWidth, 150) : classicMusicDisplayWidth, h: PLAYING_HEIGHT } : { w: showPomodoroInCollapsed ? Math.max(classicMusicDisplayWidth, CLASSIC_WINDOW.w) + 56 : classicMusicDisplayWidth + 56, h: PLAYING_HEIGHT }
+    ? { w: floating && showPomodoroInCollapsed ? Math.max(classicMusicDisplayWidth, 150) : classicMusicDisplayWidth, h: PLAYING_HEIGHT }
     : showFinanceInCollapsed
-    ? floating ? { w: 260, h: PLAYING_HEIGHT } : { w: 316, h: PLAYING_HEIGHT }
-    : floating ? { w: showPomodoroInCollapsed ? Math.max(classicCompactDisplayWidth, 150) : classicCompactDisplayWidth, h: COLLAPSED.h } : { w: classicCompactDisplayWidth + 56, h: CLASSIC_WINDOW.h };
+    ? { w: 260, h: PLAYING_HEIGHT }
+    : { w: floating && showPomodoroInCollapsed ? Math.max(classicCompactDisplayWidth, 150) : classicCompactDisplayWidth, h: floating ? COLLAPSED.h : CLASSIC_WINDOW.h };
+  const compactWindowSize = { w: compactIsland.w + (floating ? 0 : 56), h: compactIsland.h };
   const waveColor = supportedMediaPlayback && settings.randomWaveColor
     ? `hsl(${trackHue(`${supportedMediaPlayback.title}:${supportedMediaPlayback.artist}`)} 90% 65%)`
     : settings.waveColor;
@@ -171,6 +188,9 @@ export default function Island() {
   }, []);
   useEffect(() => () => {
     if (upcomingAlarmTimerRef.current) clearTimeout(upcomingAlarmTimerRef.current);
+  }, []);
+  useEffect(() => () => {
+    transitionTimersRef.current.forEach(window.clearTimeout);
   }, []);
 
   const reply = useCallback((text: string) => {
@@ -266,50 +286,54 @@ export default function Island() {
   }, [workout.screen, workout.pausedAt, workout.restEndsAt, expanded, dispatchWorkout, settings.uiSoundVolume]);
 
   useEffect(() => {
-    if (skipWindowPlacementRef.current) {
-      skipWindowPlacementRef.current = false;
+    const size = expanded ? expandedWindowSize : compactWindowSize;
+    const prev = lastWindowSize;
+    const shrinking = size.w < prev.w || size.h < prev.h;
+    if (!shrinking) {
+      void placeWindow(size.w, size.h, settings.islandStyle);
       return;
     }
-    const size = windowExpanded ? expandedWindowSize : compactWindowSize;
-    // The island is centered by the window's flex layout, so center the window itself.
-    void placeWindow(size.w, size.h, settings.islandStyle);
-  }, [windowExpanded, compactWindowSize.w, compactWindowSize.h, expandedWindowSize.w, expandedWindowSize.h, settings.islandStyle]);
+    if (size.w > prev.w || size.h > prev.h) {
+      void placeWindow(Math.max(size.w, prev.w), Math.max(size.h, prev.h), settings.islandStyle);
+    }
+    const timer = window.setTimeout(() => void placeWindow(size.w, size.h, settings.islandStyle), TRANSITION_MS + 60);
+    return () => window.clearTimeout(timer);
+  }, [expanded, compactWindowSize.w, compactWindowSize.h, expandedWindowSize.w, expandedWindowSize.h, settings.islandStyle]);
 
-  const expand = async () => {
+  const expand = async (tool: IslandToolId = activeTool) => {
     if (expanded || expandingRef.current) return;
     expandingRef.current = true;
+    clearTransitionTimers();
     playExpand(settings.uiSoundVolume);
+    const target = getExpandedSizes(tool).window;
     try {
-      await placeWindow(expandedWindowSize.w, expandedWindowSize.h, settings.islandStyle);
+      await placeWindow(target.w, target.h, settings.islandStyle);
+      await nextFrames();
     } catch (error) {
-      expandingRef.current = false;
       console.error("Could not expand the island window:", error);
       return;
+    } finally {
+      expandingRef.current = false;
     }
-    closingAccessoriesRef.current.clear();
+    setRenderExpanded(true);
     setAccessoriesMounted(true);
     setAccessoriesVisible(false);
-    skipWindowPlacementRef.current = true;
-    islandTransitionPropsRef.current.clear();
-    setWindowExpanded(true);
     setExpanded(true);
-    expandingRef.current = false;
+    later(() => setAccessoriesVisible(true), TRANSITION_MS);
   };
   const collapse = () => {
-    if (expanded) playCollapse(settings.uiSoundVolume);
-    if (!accessoriesVisible) {
-      islandTransitionPropsRef.current.clear();
-      setExpanded(false);
-      // Resize the native window to the compact size immediately so it
-      // animates in parallel with the CSS transition.  When the CSS
-      // transition ends, finishIslandTransition will only clean up the
-      // mount state without triggering another placement.
-      skipWindowPlacementRef.current = true;
-      setWindowExpanded(false);
-      void placeWindow(compactWindowSize.w, compactWindowSize.h, settings.islandStyle);
-    }
-    closingAccessoriesRef.current.clear();
+    if (!expanded) return;
+    clearTransitionTimers();
+    playCollapse(settings.uiSoundVolume);
+    const hadAccessories = accessoriesVisible;
     setAccessoriesVisible(false);
+    const shrink = () => {
+      setExpanded(false);
+      later(() => setRenderExpanded(false), CONTENT_FADE_MS);
+      later(() => setAccessoriesMounted(false), TRANSITION_MS);
+    };
+    if (hadAccessories) later(shrink, ACCESSORY_MS);
+    else shrink();
   };
   const navigateToTool = useCallback((tool: IslandToolId) => {
     if (activeTool === tool) return;
@@ -321,39 +345,12 @@ export default function Island() {
       if (!event.altKey || !event.shiftKey || event.key.toLowerCase() !== "e") return;
       event.preventDefault();
       navigateToTool("finance");
-      void expand();
+      void expand("finance");
       window.setTimeout(() => window.dispatchEvent(new Event("fudge-finance-quick-add")), 280);
     };
     window.addEventListener("keydown", handleFinanceQuickAdd);
     return () => window.removeEventListener("keydown", handleFinanceQuickAdd);
   }, [activeTool, expanded, navigateToTool]);
-  const finishAccessoryTransition = (event: React.TransitionEvent<HTMLElement>, accessory: "volume" | "brightness") => {
-    if (accessoriesVisible || !expanded || event.target !== event.currentTarget || event.propertyName !== "transform") return;
-    closingAccessoriesRef.current.add(accessory);
-    if (closingAccessoriesRef.current.size === 2) {
-      islandTransitionPropsRef.current.clear();
-      setExpanded(false);
-      // Resize the native window in parallel with the CSS collapse
-      // transition so the final transition-end handler doesn't cause a
-      // second repositioning blink.
-      skipWindowPlacementRef.current = true;
-      setWindowExpanded(false);
-      void placeWindow(compactWindowSize.w, compactWindowSize.h, settings.islandStyle);
-    }
-  };
-  const finishIslandTransition = (event: React.TransitionEvent<HTMLElement>) => {
-    if (event.target !== event.currentTarget || !["width", "height"].includes(event.propertyName)) return;
-    islandTransitionPropsRef.current.add(event.propertyName);
-    if (!islandTransitionPropsRef.current.has("width") || !islandTransitionPropsRef.current.has("height")) return;
-    islandTransitionPropsRef.current.clear();
-    if (expanded) setAccessoriesVisible(true);
-    else {
-      // The window was already resized in collapse(), so only clean up
-      // the mounted state without triggering another placement.
-      setAccessoriesMounted(false);
-      closingAccessoriesRef.current.clear();
-    }
-  };
   const controlMedia = async (action: "previous" | "playPause" | "next") => {
     if (!mediaPlayback) return;
     try {
@@ -444,21 +441,22 @@ export default function Island() {
     navigateToTool(TOOL_PAGES[nextIndex].id);
   };
 
-  const compactSize = compactWindowSize;
   const activeToolDetails = TOOL_PAGES.find((tool) => tool.id === activeTool);
   const ActiveToolIcon = activeToolDetails?.icon;
   return (
     <main className="flex h-screen w-screen justify-center bg-transparent">
-      <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onTransitionEnd={finishIslandTransition} onClick={!expanded ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
+      <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onClick={!expanded ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
         className={`relative top-0 flex shrink-0 flex-col select-none overflow-visible border-0 text-white ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""} ${!floating ? "[--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : ""}`}
-        style={{ width: expanded ? expandedSize.w : floating ? compactSize.w : clockAlarmSounding ? Math.max(CLASSIC_WINDOW.w, classicCompactDisplayWidth) : upcomingAlarm ? 246 : showFinanceInCollapsed ? 260 : showPomodoroInCollapsed ? Math.max(CLASSIC_WINDOW.w, classicCompactDisplayWidth) : supportedMediaPlayback ? classicMusicDisplayWidth : classicCompactDisplayWidth, height: expanded ? expandedSize.h : floating ? compactSize.h : clockAlarmSounding || upcomingAlarm || supportedMediaPlayback || showFinanceInCollapsed ? PLAYING_HEIGHT : CLASSIC_WINDOW.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
+        style={{ width: expanded ? expandedSize.w : compactIsland.w, height: expanded ? expandedSize.h : compactIsland.h, borderRadius: expanded ? (floating ? 28 : "0 0 28px 28px") : floating ? 9999 : "0 0 16px 16px",
           backgroundColor: "#050505",
           boxShadow: "none",
           backdropFilter: "none",
           WebkitBackdropFilter: "none",
-          transform: !expanded && gymRestPulse ? "scale(1.06)" : undefined,
-          transition: "width 500ms cubic-bezier(0.22,1,0.36,1), height 500ms cubic-bezier(0.22,1,0.36,1), border-radius 500ms cubic-bezier(0.22,1,0.36,1), box-shadow 240ms ease, transform 180ms ease" }}>
-        {expanded ? <div className="island-expanded-content flex h-full w-full flex-col">
+          willChange: "width, height",
+          opacity: !expanded && gymRestPulse ? 0.82 : 1,
+          transition: "width 500ms cubic-bezier(0.22,1,0.36,1), height 500ms cubic-bezier(0.22,1,0.36,1), border-radius 500ms cubic-bezier(0.22,1,0.36,1), opacity 180ms ease" }}>
+        {renderExpanded ? <div className="absolute inset-0 flex justify-center overflow-hidden" style={{ borderRadius: "inherit" }}>
+        <div data-closing={!expanded} className="island-expanded-content relative flex shrink-0 flex-col" style={{ width: expandedSize.w, height: expandedSize.h }}>
           <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-3">
             <div className="flex items-center gap-2.5"><img src="/icon.svg" alt="" width="28" height="28" className="size-7 rounded-[8px]" /><span className="text-[12px] font-medium tracking-[-0.02em] text-white/90">Fudge</span>
             </div>
@@ -496,23 +494,24 @@ export default function Island() {
           <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center border-t border-white/[0.08]">
             {TOOL_PAGES.map(({ id, label }) => <button key={id} type="button" aria-label={label} aria-current={activeTool === id ? "page" : undefined} title={label} onClick={() => navigateToTool(id)} className="group grid h-8 w-5 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70"><span aria-hidden="true" className={`h-[7px] rounded-full transition-[width,background-color] duration-200 ${activeTool === id ? "w-[18px] bg-white" : "w-1.5 bg-white/35 group-hover:bg-white/65"}`} /></button>)}
           </nav>
+          {expanded && <button type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={collapse} onContextMenu={(event) => event.preventDefault()} className="absolute right-4 top-2 z-20 flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60"><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>}
+        </div>
         </div> : clockAlarmSounding ? <div role="alert" className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><button type="button" aria-label="Stop alarm" onClick={(event) => { event.stopPropagation(); stopClockAlarmRef.current?.(); }} onKeyDown={(event) => event.stopPropagation()} className="ml-1 rounded-md bg-white px-2.5 py-1 text-[9px] font-medium text-black transition-colors hover:bg-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60">Stop</button></div> : upcomingAlarm ? <div role="status" aria-label={`Alarm at ${upcomingAlarm.time}, in ${upcomingAlarm.minutes} minutes`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><span className="font-mono text-[11px] tabular-nums text-white/55">{upcomingAlarm.time}</span><span className="text-[9px] text-white/40">in {upcomingAlarm.minutes} min</span></div> : (workout.screen === "exercise" || workout.screen === "rest") ? <GymBuddyCollapsed workout={workout} /> : showPomodoroInCollapsed ? <div aria-label={pomodoroTimer.countdown !== null ? `Pomodoro starts in ${pomodoroTimer.countdown} seconds` : `${ISLAND_POMODORO_LABELS[pomodoroTimer.phase]} ${formatPomodoroTime(pomodoroTimer.remaining)}`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><Timer aria-hidden="true" className="size-3.5 text-white/45" /><span className="font-mono text-[14px] font-medium tabular-nums text-white/90">{pomodoroTimer.countdown !== null ? `0:0${pomodoroTimer.countdown}` : formatPomodoroTime(pomodoroTimer.remaining)}</span><span className="text-[9px] text-white/40">{pomodoroTimer.countdown !== null ? "Starting" : ISLAND_POMODORO_LABELS[pomodoroTimer.phase]}</span></div> : supportedMediaPlayback ? <p aria-label={`Now playing ${supportedMediaPlayback.title} by ${supportedMediaPlayback.artist} in ${supportedMediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
           {musicContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : content === "battery" ? <span key={content} className="flex shrink-0 items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span> : content === "track" ? <span key={content} className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate text-[10px] font-medium text-white/85">{supportedMediaPlayback.title}</span><span className="truncate text-[9px] text-white/45">{supportedMediaPlayback.artist}</span></span> : content === "artwork" ? <span key={content} className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={supportedMediaPlayback.artwork ? { backgroundImage: `url(${supportedMediaPlayback.artwork})` } : undefined} /> : <span key={content} aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${supportedMediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>)}
         </p> : showFinanceInCollapsed ? <div className="island-compact-content h-full w-full"><FinanceIslandCompact hideAmounts={settings.financeAmountsHidden} /></div> : <div className={`island-compact-content flex h-full w-full items-center justify-center px-2.5 ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>
           {collapsedContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}
         </div>}
-        <div className={`absolute left-0 right-0 z-20 ${expanded && activeTool === "clock" ? "block" : "hidden"}`} style={{ top: 86, bottom: 36 }}><ClockIslandTools now={currentTime} alarmSound={settings.clockAlarmSound} alarmVolume={settings.clockAlarmVolume} alarmSounding={clockAlarmSounding} onAlarmSounding={setClockAlarmSounding} onUpcomingAlarm={handleUpcomingAlarm} stopAlarmRef={stopClockAlarmRef} /></div>
-        {accessoriesMounted && <aside aria-label="Screen brightness" aria-hidden={!accessoriesVisible} onTransitionEnd={(event) => finishAccessoryTransition(event, "brightness")} className="absolute left-[-44px] top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3" style={{ transform: `translate(${accessoriesVisible ? "0" : "24px"}, -50%)`, opacity: accessoriesVisible ? 1 : 0, pointerEvents: accessoriesVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
+        <div className="pointer-events-none absolute inset-0 z-20 flex justify-center overflow-hidden" style={{ borderRadius: "inherit" }}><div data-closing={!expanded} className={`island-expanded-content relative shrink-0 ${renderExpanded && activeTool === "clock" ? "block" : "hidden"}`} style={{ width: expandedSize.w, height: expandedSize.h }}><div className="pointer-events-auto absolute inset-x-0" style={{ top: 86, bottom: 36 }}><ClockIslandTools now={currentTime} alarmSound={settings.clockAlarmSound} alarmVolume={settings.clockAlarmVolume} alarmSounding={clockAlarmSounding} onAlarmSounding={setClockAlarmSounding} onUpcomingAlarm={handleUpcomingAlarm} stopAlarmRef={stopClockAlarmRef} /></div></div></div>
+        {accessoriesMounted && <aside aria-label="Screen brightness" aria-hidden={!accessoriesVisible} className="absolute left-[-44px] top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3" style={{ transform: `translate(${accessoriesVisible ? "0" : "24px"}, -50%)`, opacity: accessoriesVisible ? 1 : 0, pointerEvents: accessoriesVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
           <Sun aria-hidden="true" className="size-4 text-white/75" />
           <input aria-label={`Screen brightness ${brightness}%`} type="range" min="0" max="100" step="1" value={brightness} disabled={!brightnessAvailable} onPointerDown={() => { brightnessInteractionRef.current = true; }} onPointerUp={() => { brightnessInteractionRef.current = false; }} onPointerCancel={() => { brightnessInteractionRef.current = false; }} onKeyDown={() => { brightnessInteractionRef.current = true; }} onKeyUp={() => { brightnessInteractionRef.current = false; }} onBlur={() => { brightnessInteractionRef.current = false; }} onChange={(event) => controlBrightness(Number(event.currentTarget.value))} className="island-volume-slider h-24 w-5 cursor-pointer accent-white disabled:cursor-not-allowed disabled:opacity-30" />
           <SunDim aria-hidden="true" className="size-3.5 text-white/50" />
         </aside>}
-        {accessoriesMounted && <aside aria-label="System volume" aria-hidden={!accessoriesVisible} onTransitionEnd={(event) => finishAccessoryTransition(event, "volume")} className="absolute top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3" style={{ left: expandedSize.w + 8, transform: `translate(${accessoriesVisible ? "0" : "-24px"}, -50%)`, opacity: accessoriesVisible ? 1 : 0, pointerEvents: accessoriesVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
+        {accessoriesMounted && <aside aria-label="System volume" aria-hidden={!accessoriesVisible} className="absolute top-1/2 z-30 flex h-40 w-9 flex-col items-center justify-between rounded-full border border-white/[0.12] bg-[#111] py-3" style={{ left: "100%", marginLeft: 8, transform: `translate(${accessoriesVisible ? "0" : "-24px"}, -50%)`, opacity: accessoriesVisible ? 1 : 0, pointerEvents: accessoriesVisible ? "auto" : "none", transition: "transform 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease" }}>
           <Volume2 aria-hidden="true" className="size-4 text-white/75" />
           <input aria-label={`System volume ${volume}%`} type="range" min="0" max="100" step="2" value={volume} onChange={(event) => void controlVolume(Number(event.currentTarget.value))} className="island-volume-slider h-24 w-5 cursor-pointer accent-white" />
           <Volume1 aria-hidden="true" className="size-3.5 text-white/50" />
         </aside>}
-        {expanded && <button type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={collapse} onContextMenu={(event) => event.preventDefault()} className="absolute z-20 flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60" style={{ left: expandedSize.w - 40, top: 8 }}><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>}
       </section>
     </main>
   );
@@ -578,16 +577,19 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: Retu
     alarm.volume = alarmVolume / 100;
     alarm.currentTime = 0;
     void alarm.play().catch(() => {});
-    if (phase === "focus") {
-      const nextCount = completedFocus + 1;
-      const nextPhase: IslandPomodoroPhase = nextCount % sessionsUntilLongBreak === 0 ? "long-break" : "short-break";
-      setCompletedFocus(nextCount);
-      setPhase(nextPhase);
-      setRemaining(ISLAND_POMODORO_DURATIONS[nextPhase]);
-    } else {
-      setPhase("focus");
-      setRemaining(ISLAND_POMODORO_DURATIONS.focus);
-    }
+    const transition = window.setTimeout(() => {
+      if (phase === "focus") {
+        const nextCount = completedFocus + 1;
+        const nextPhase: IslandPomodoroPhase = nextCount % sessionsUntilLongBreak === 0 ? "long-break" : "short-break";
+        setCompletedFocus(nextCount);
+        setPhase(nextPhase);
+        setRemaining(ISLAND_POMODORO_DURATIONS[nextPhase]);
+      } else {
+        setPhase("focus");
+        setRemaining(ISLAND_POMODORO_DURATIONS.focus);
+      }
+    }, 0);
+    return () => window.clearTimeout(transition);
   }, [alarmSound, alarmVolume, completedFocus, phase, remaining, running, sessionsUntilLongBreak]);
 
   const startPause = () => {
@@ -601,10 +603,10 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: Retu
     }
     setHasStarted(true);
     setCountdown(3);
-    const audio = countdownAudioRef.current ?? new Audio(POMODORO_COUNTDOWN_SOUND);
-    countdownAudioRef.current = audio;
+    const audio = new Audio(POMODORO_COUNTDOWN_SOUND);
     audio.volume = startSoundVolume / 100;
     audio.currentTime = 0;
+    countdownAudioRef.current = audio;
     void audio.play().catch(() => {});
   };
   const reset = () => {
