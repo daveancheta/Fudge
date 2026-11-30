@@ -468,7 +468,7 @@ export default function Island() {
             if (startX === null || endX === undefined || Math.abs(startX - endX) < 40) return;
             stepTool(startX > endX ? 1 : -1);
           }}>
-          {activeTool === "gym" ? <GymBuddyExpanded workout={workout} dispatch={dispatchWorkout} onCollapse={collapse} onDone={() => { dispatchWorkout({ type: "done" }); collapse(); }} /> : <IslandToolPreview id={activeTool} currentTime={currentTime} volume={volume} brightness={brightness} batteryPercentage={batteryPercentage} pomodoroSessionsUntilLongBreak={settings.pomodoroSessionsUntilLongBreak} pomodoroTimer={pomodoroTimer} />}
+          {activeTool === "gym" ? <GymBuddyExpanded workout={workout} dispatch={dispatchWorkout} onCollapse={collapse} onDone={() => dispatchWorkout({ type: "done" })} /> : <IslandToolPreview id={activeTool} currentTime={currentTime} volume={volume} brightness={brightness} batteryPercentage={batteryPercentage} pomodoroSessionsUntilLongBreak={settings.pomodoroSessionsUntilLongBreak} pomodoroTimer={pomodoroTimer} />}
           </div>}
           <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center border-t border-white/[0.08]">
             {TOOL_PAGES.map(({ id, label }) => <button key={id} type="button" aria-label={label} aria-current={activeTool === id ? "page" : undefined} title={label} onClick={() => navigateToTool(id)} className="group grid h-8 w-5 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70"><span aria-hidden="true" className={`h-[7px] rounded-full transition-[width,background-color] duration-200 ${activeTool === id ? "w-[18px] bg-white" : "w-1.5 bg-white/35 group-hover:bg-white/65"}`} /></button>)}
