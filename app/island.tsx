@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow, primaryMonitor } from "@tauri-apps/api/window";
 import { ArrowUp, BatteryMedium, BellRing, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,7 @@ type MediaPlayback = {
   isPlaying: boolean; canPlay: boolean; canPause: boolean; canSkipPrevious: boolean; canSkipNext: boolean;
 };
 async function placeWindow(w: number, h: number, style: "classic" | "floating") {
+  if (!isTauri()) return;
   const win = getCurrentWindow();
   const monitor = await primaryMonitor();
   if (!monitor) return;
@@ -158,13 +159,14 @@ export default function Island() {
   }, [addMessage]);
 
   useEffect(() => {
+    if (!isTauri()) return;
     const win = getCurrentWindow();
     let disposed = false;
     void (async () => {
       try { await placeWindow(compactWindowSize.w, compactWindowSize.h, settings.islandStyle); }
       finally { if (!disposed) await win.show(); }
     })();
-    invoke<InstalledApp[]>("list_installed_apps").then(setInstalledApps).catch(() => setInstalledApps([]));
+    void invoke<InstalledApp[]>("list_installed_apps").then(setInstalledApps).catch(() => setInstalledApps([]));
     return () => { disposed = true; };
   }, []);
 
