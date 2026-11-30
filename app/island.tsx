@@ -483,7 +483,27 @@ function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercent
   }
   if (id === "calculator") return <div className="flex w-full items-center justify-between px-3"><p className="text-[11px] text-white/40">Calculator preview</p><p className="font-mono text-[26px] font-light">1,248<span className="text-white/35">.00</span></p></div>;
   if (id === "todo") return <div className="flex w-full items-center justify-between px-3"><div><p className="mb-2 text-[13px]">A short list</p><p className="text-[10px] text-white/65">□ Review the week <span className="mx-2 text-white/20">·</span> □ Take a break</p></div><span className="text-[10px] text-white/35">Draft</span></div>;
-  if (id === "gym") return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[13px]">Gym Buddy</p><p className="mt-1 text-[10px] text-white/40">Today: 3 workouts planned</p></div><span className="text-[10px] text-white/35">Draft</span></div>;
+  if (id === "gym") return <div className="grid w-full grid-cols-[.9fr_1.1fr] items-center gap-5 px-3">
+    <div className="min-w-0">
+      <p className="text-[9px] font-medium uppercase tracking-[0.16em] text-white/40">Muscle focus</p>
+      <div className="mt-2 overflow-hidden rounded-xl border border-white/[0.08] bg-[#15171b]">
+        <img src="/image.png" alt="Front and back muscle groups" className="block h-[202px] w-full object-contain grayscale" />
+      </div>
+      <p className="mt-2 text-center text-[9px] text-white/35">Front <span className="mx-2 text-white/15">·</span> Back</p>
+    </div>
+    <div className="min-w-0 self-stretch py-1">
+      <div className="flex items-start justify-between gap-2">
+        <div><p className="text-[9px] font-medium uppercase tracking-[0.16em] text-white/40">Today’s training</p><h2 className="mt-1 text-[22px] font-light tracking-[-0.04em]">Lower body</h2></div>
+        <span className="mt-1 shrink-0 rounded-full border border-white/[0.12] px-2 py-1 text-[8px] text-white/50">45 min</span>
+      </div>
+      <div className="mt-4 border-t border-white/[0.08]">
+        {[["01", "Barbell squat", "4 × 8"], ["02", "Romanian deadlift", "3 × 10"], ["03", "Walking lunge", "3 × 12"]].map(([number, name, sets]) => <div key={number} className="flex items-center gap-2.5 border-b border-white/[0.08] py-3">
+          <span className="font-mono text-[9px] tabular-nums text-white/30">{number}</span><span className="min-w-0 flex-1 truncate text-[11px] text-white/80">{name}</span><span className="shrink-0 font-mono text-[9px] tabular-nums text-white/45">{sets}</span>
+        </div>)}
+      </div>
+      <p className="mt-3 text-[9px] text-white/35">Quads <span className="mx-1.5">·</span> Glutes <span className="mx-1.5">·</span> Hamstrings</p>
+    </div>
+  </div>;
   if (id === "finance") return <FinanceIslandTool />;
   return null;
 }
