@@ -374,27 +374,79 @@ async fn set_island_bounds(
 ) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
+        use std::sync::Mutex;
+        use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, SetWindowRgn};
         use windows::Win32::UI::WindowsAndMessaging::{
             SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER,
         };
+
+        // Keep the WebView2 HWND at a fixed container size so expand/collapse
+        // never triggers a WebView2 surface reallocation or 1-frame crop blink,
+        // and clip hit-testing/painting to the active island bounds with SetWindowRgn.
+        static CONTAINER_BOUNDS: Mutex<Option<(i32, i32, i32, i32)>> = Mutex::new(None);
+        const MAX_ISLAND_W: f64 = 808.0;
+        const MAX_ISLAND_H: f64 = 505.0;
 
         let hwnd = window.hwnd().map_err(|error| error.to_string())?;
         let physical_x = (x * scale_factor).round() as i32;
         let physical_y = (y * scale_factor).round() as i32;
         let physical_width = (width * scale_factor).round() as i32;
         let physical_height = (height * scale_factor).round() as i32;
-        unsafe {
-            SetWindowPos(
-                hwnd,
-                None,
-                physical_x,
-                physical_y,
-                physical_width,
-                physical_height,
-                SWP_NOACTIVATE | SWP_NOZORDER,
-            )
+
+        let monitor = window
+            .current_monitor()
+            .map_err(|error| error.to_string())?;
+        let (container_x, container_y, container_w, container_h) = if let Some(monitor) = monitor {
+            let mon_x = monitor.position().x;
+            let mon_y = monitor.position().y;
+            let mon_w = monitor.size().width as i32;
+            let mon_h = monitor.size().height as i32;
+            let max_w = ((MAX_ISLAND_W * scale_factor).round() as i32).max(physical_width).min(mon_w);
+            let max_h = ((MAX_ISLAND_H * scale_factor).round() as i32).max(physical_height).min(mon_h);
+            let cx = mon_x + (mon_w - max_w) / 2;
+            let cy = mon_y;
+            (cx, cy, max_w, max_h)
+        } else {
+            (physical_x, physical_y, physical_width, physical_height)
+        };
+
+        let mut prev_container = CONTAINER_BOUNDS.lock().unwrap();
+        let next_container = (container_x, container_y, container_w, container_h);
+        if *prev_container != Some(next_container) {
+            unsafe {
+                SetWindowPos(
+                    hwnd,
+                    None,
+                    container_x,
+                    container_y,
+                    container_w,
+                    container_h,
+                    SWP_NOACTIVATE | SWP_NOZORDER,
+                )
+            }
+            .map_err(|error| format!("Could not resize the island window: {error}"))?;
+            *prev_container = Some(next_container);
         }
-        .map_err(|error| format!("Could not resize the island window: {error}"))?;
+        drop(prev_container);
+
+        let rel_x = (physical_x - container_x).max(0);
+        let rel_y = (physical_y - container_y).max(0);
+        let hrgn = unsafe {
+            CreateRectRgn(
+                rel_x,
+                rel_y,
+                rel_x + physical_width,
+                rel_y + physical_height,
+            )
+        };
+        if !hrgn.is_invalid() {
+            let applied = unsafe { SetWindowRgn(hwnd, Some(hrgn), true) };
+            if applied == 0 {
+                unsafe {
+                    let _ = DeleteObject(hrgn.into());
+                }
+            }
+        }
         return Ok(());
     }
 
