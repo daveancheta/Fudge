@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { DEFAULT_FUDGE_SETTINGS, normalizeCollapsedContent, normalizeFinanceCountry, normalizeMusicContent, normalizePomodoroAlarmSound, normalizePomodoroSessions, type FudgeSettings } from "@/lib/fudge-settings";
+import { DEFAULT_FUDGE_SETTINGS, normalizeCollapsedContent, normalizeFinanceCountry, normalizeMusicContent, normalizePomodoroAlarmSound, normalizePomodoroSessions, normalizeUiSoundVolume, type FudgeSettings } from "@/lib/fudge-settings";
 
 const STORAGE_KEY = "fudge-settings";
 
@@ -18,6 +18,7 @@ function readSettings(): FudgeSettings {
         musicContent: normalizeMusicContent(value.musicContent),
         pomodoroSessionsUntilLongBreak: normalizePomodoroSessions(value.pomodoroSessionsUntilLongBreak),
         pomodoroAlarmSound: normalizePomodoroAlarmSound(value.pomodoroAlarmSound),
+        uiSoundVolume: normalizeUiSoundVolume(value.uiSoundVolume),
         financeCountry: normalizeFinanceCountry(value.financeCountry),
         financeAmountsHidden: value.financeAmountsHidden === true,
       };
@@ -51,6 +52,7 @@ export function useFudgeSettings() {
       musicContent: normalizeMusicContent(next.musicContent),
       pomodoroSessionsUntilLongBreak: normalizePomodoroSessions(next.pomodoroSessionsUntilLongBreak),
       pomodoroAlarmSound: normalizePomodoroAlarmSound(next.pomodoroAlarmSound),
+      uiSoundVolume: normalizeUiSoundVolume(next.uiSoundVolume),
       financeCountry: normalizeFinanceCountry(next.financeCountry),
       financeAmountsHidden: next.financeAmountsHidden === true,
     };

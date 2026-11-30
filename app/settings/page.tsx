@@ -168,6 +168,14 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
           <input type="checkbox" checked={settings.animateWave} onChange={(event) => saveSettings({ ...settings, animateWave: event.target.checked })} className="size-4 accent-white" />
         </label>
       </div>
+      <div className="mt-7 border-b border-white/[0.08] pb-5">
+        <div className="flex items-center justify-between gap-4">
+          <span><span className="block text-[12px]">Island sound effects</span><span className="mt-1 block text-[10px] text-white/38">Expand and collapse volume</span></span>
+          <output className="font-mono text-[11px] tabular-nums text-white/55">{settings.uiSoundVolume}%</output>
+        </div>
+        <input aria-label="Island sound effects volume" type="range" min="0" max="100" step="1" value={settings.uiSoundVolume} onChange={(event) => saveSettings({ ...settings, uiSoundVolume: Number(event.currentTarget.value) })} className="mt-4 w-full cursor-pointer accent-white" />
+        <div className="flex justify-between text-[9px] text-white/30"><span>Muted</span><span>Maximum</span></div>
+      </div>
       <p className="mt-5 text-[10px] leading-5 text-white/30">Appearance choices stay on this device.</p>
     </section>
   </div>;

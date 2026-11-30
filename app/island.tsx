@@ -12,6 +12,7 @@ import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { useChatHistory } from "@/lib/use-chat-history";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
 import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS } from "@/lib/fudge-settings";
+import { playCollapse, playExpand } from "@/lib/uiSound";
 
 const COLLAPSED = { h: 34 };
 const PLAYING_HEIGHT = 40;
@@ -244,6 +245,7 @@ export default function Island() {
   const expand = async () => {
     if (expanded || expandingRef.current) return;
     expandingRef.current = true;
+    playExpand(settings.uiSoundVolume);
     try {
       await placeWindow(expandedWindowSize.w, expandedWindowSize.h, settings.islandStyle);
     } catch (error) {
@@ -260,6 +262,7 @@ export default function Island() {
     expandingRef.current = false;
   };
   const collapse = () => {
+    if (expanded) playCollapse(settings.uiSoundVolume);
     if (!accessoriesVisible) setExpanded(false);
     closingAccessoriesRef.current.clear();
     setAccessoriesVisible(false);

@@ -1,0 +1,31 @@
+let ctx: AudioContext | null = null;
+
+export let soundEnabled = true;
+
+function tone(from: number, to: number, dur = 0.14, vol = 0.12) {
+  if (typeof window === "undefined") return;
+  ctx ??= new AudioContext();
+  if (ctx.state === "suspended") void ctx.resume();
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(from, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + dur);
+}
+
+export const playExpand = (volume = 90) => {
+  if (!soundEnabled) return;
+  tone(420, 760, 0.14, 0.45 * Math.max(0, Math.min(100, volume)) / 100);
+};
+
+export const playCollapse = (volume = 90) => {
+  if (!soundEnabled) return;
+  tone(760, 380, 0.11, 0.36 * Math.max(0, Math.min(100, volume)) / 100);
+};
