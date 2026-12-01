@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -151,7 +151,7 @@ export default function AppPreview({
               className={"island-demo-shape absolute left-1/2 z-10 flex -translate-x-1/2 flex-col bg-[#050505] text-white shadow-none " + (islandStyle === "classic" ? "preview-classic-flare rounded-t-none rounded-b-[26px]" : "overflow-hidden rounded-[30px]")}
               style={{
                 top: islandStyle === "classic" ? 0 : 16,
-                width: expanded ? "min(560px, calc(100% - 22px))" : activeTool === "chat" ? "min(290px, calc(100% - 22px))" : "min(206px, calc(100% - 22px))",
+                width: expanded ? "min(560px, calc(100% - 22px))" : "min(208px, calc(100% - 22px))",
                 height: expanded ? "min(360px, calc(100vw - 48px))" : activeTool === "chat" ? 48 : 36,
                 scale: "0.82",
                 transformOrigin: "top center",
@@ -388,8 +388,8 @@ function ToolSurface({
 }
 
 function Waveform({ playing, color = "#ffffff" }: { playing: boolean; color?: string }) {
-  return <span aria-label={playing ? "Audio is playing" : "Audio is paused"} className="ml-2 flex h-6 items-center gap-[3px]">
-    {[7, 13, 19, 11, 16, 8, 15, 10, 18, 6].map((height, i) => <span key={i} className={"w-[2px] rounded-full " + (playing ? "media-wave" : "")} style={{ height, backgroundColor: color, animationDelay: (i * 65) + "ms" }} />)}
+  return <span aria-label={playing ? "Audio is playing" : "Audio is paused"} className="ml-2 flex h-6 items-center gap-[2px]">
+    {[8, 16, 11, 20, 13, 17].map((height, i) => <span key={i} className={"w-[3px] rounded-full " + (playing ? "media-wave" : "")} style={{ height, backgroundColor: color, animationDelay: (i * 90) + "ms" }} />)}
   </span>;
 }
 
