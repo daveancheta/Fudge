@@ -28,7 +28,7 @@ export function WorkoutPreview({ settings, exercises, onStart, onRegenerate, onS
       <Button type="button" variant="ghost" onClick={onBack} className="h-11 shrink-0 rounded-xl px-3 text-[10px] text-white/65 hover:bg-white/[0.08] hover:text-white"><ArrowLeft className="mr-1.5 size-3.5" />Edit plan</Button>
     </header>
 
-    <ol aria-label="Exercises in this workout" className="grid min-h-0 min-w-0 flex-1 content-start grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+    <ol aria-label="Exercises in this workout" className="scrollable-div grid min-h-0 min-w-0 flex-1 content-start grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
         {exercises.map((exercise, index) => {
         const replacement = swapExercise(exercise, pool);
         return <li key={exercise.id} className="group flex h-[58px] min-w-0 items-center gap-2.5 rounded-xl border border-white/[0.09] bg-white/[0.025] px-2.5 transition-colors hover:border-white/[0.16] hover:bg-white/[0.045]">

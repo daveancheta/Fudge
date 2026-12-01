@@ -23,6 +23,7 @@ import {
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { cn } from "@/lib/utils";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
+import { playButton, playSlider, playSwitch } from "@/lib/uiSound";
 import { FINANCE_COUNTRIES, getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type ExpandedIslandFeature, type FinanceCountry, type MusicContent } from "@/lib/fudge-settings";
 
 type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "meeting" | "calculator" | "todo" | "finance" | "gym";
@@ -69,7 +70,22 @@ export default function SettingsPage() {
   }, []);
 
   return (
-    <main className="settings-scroll flex h-screen min-h-[560px] overflow-hidden bg-[#101010] text-[#ededed]">
+    <main onClickCapture={(event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest("button");
+      if (!button || button.dataset.sound === "skip") return;
+      const role = button.getAttribute("role");
+      if (role === "switch") playSwitch(button.getAttribute("aria-checked") !== "true", settings.uiSoundVolume);
+      else if (role === "radio") playSwitch(button.getAttribute("aria-checked") !== "true", settings.uiSoundVolume);
+      else if (button.hasAttribute("aria-pressed")) playSwitch(button.getAttribute("aria-pressed") !== "true", settings.uiSoundVolume);
+      else playButton(settings.uiSoundVolume);
+    }} onChangeCapture={(event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) return;
+      if (target.type === "checkbox" || target.type === "radio") playSwitch(target.checked, settings.uiSoundVolume);
+      else if (target.type === "range") playSlider(Number(target.value), settings.uiSoundVolume);
+    }} className="settings-scroll flex h-screen min-h-[560px] overflow-hidden bg-[#101010] text-[#ededed]">
       <aside className="flex w-[232px] shrink-0 flex-col border-r border-white/[0.08] bg-[#151515] px-3 py-5">
         <nav aria-label="Settings sections" className="settings-sidebar-scroll flex-1 space-y-1 overflow-y-auto">
           {navigationItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={activeSection === id ? "page" : undefined} onClick={() => setActiveSection(id)}
@@ -193,7 +209,7 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
       </div>
       <div className="mt-7 border-b border-white/[0.08] pb-5">
         <div className="flex items-center justify-between gap-4">
-          <span><span className="block text-[12px]">Island sound effects</span><span className="mt-1 block text-[10px] text-white/38">Expand and collapse volume</span></span>
+          <span><span className="block text-[12px]">Interface sound effects</span><span className="mt-1 block text-[10px] text-white/38">Island controls, buttons, switches, volume, and brightness</span></span>
           <output className="font-mono text-[11px] tabular-nums text-white/55">{settings.uiSoundVolume}%</output>
         </div>
         <input aria-label="Island sound effects volume" type="range" min="0" max="100" step="1" value={settings.uiSoundVolume} onChange={(event) => saveSettings({ ...settings, uiSoundVolume: Number(event.currentTarget.value) })} className="mt-4 w-full cursor-pointer accent-white" />
@@ -296,7 +312,7 @@ function ClockSoundSettings({ kind, settings, saveSettings }: {
         </button>;
       })}
     </div>
-    <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] pt-4"><p className="text-[10px] text-white/35">Preview the selected sound before using it.</p><button type="button" onClick={playPreview} className="flex h-9 items-center gap-2 border border-white/15 px-3 text-[10px] text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"><Volume2 aria-hidden="true" className="size-3.5" />{previewPlaying ? "Stop preview" : "Play preview"}</button></div>
+    <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] pt-4"><p className="text-[10px] text-white/35">Preview the selected sound before using it.</p><button data-sound="skip" type="button" onClick={playPreview} className="flex h-9 items-center gap-2 border border-white/15 px-3 text-[10px] text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"><Volume2 aria-hidden="true" className="size-3.5" />{previewPlaying ? "Stop preview" : "Play preview"}</button></div>
   </section>;
 }
 
