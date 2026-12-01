@@ -1,0 +1,110 @@
+.island {
+  background-color: var(--bg);
+  color: var(--fg);
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.island[data-theme="white"] {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.island[data-theme="white"] :global([class*="text-white"]),
+.island[data-theme="white"] :global([class*="text-[#"]) {
+  color: var(--fg) !important;
+}
+
+.island[data-theme="white"] :global([class*="bg-[#"]),
+.island[data-theme="white"] :global([class*="bg-black"]),
+.island[data-theme="white"] :global([class*="bg-white/"]) {
+  background-color: color-mix(in srgb, var(--fg) 6%, var(--bg)) !important;
+}
+
+.island[data-theme="white"] :global([class*="border-white"]) {
+  border-color: color-mix(in srgb, var(--fg) 16%, transparent) !important;
+}
+
+.island[data-theme="white"] :global([class*="placeholder:text-white"])::placeholder {
+  color: color-mix(in srgb, var(--fg) 48%, transparent) !important;
+}
+
+.islandAccessory {
+  color: var(--fg);
+  background-color: var(--bg);
+  border-color: color-mix(in srgb, var(--fg) 16%, transparent);
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+
+.toolNavDot {
+  background-color: color-mix(in srgb, var(--fg) 56%, transparent);
+  transition: width 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+
+.toolNavDot[data-current="true"] {
+  background-color: var(--ac);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ac) 20%, transparent);
+}
+
+.group:hover .toolNavDot:not([data-current="true"]) {
+  background-color: color-mix(in srgb, var(--fg) 82%, transparent);
+}
+
+.island[data-style="classic"]::before,
+.themePreviewIsland[data-style="classic"]::before {
+  content: "";
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  right: 100%;
+  width: var(--f);
+  height: var(--f);
+  pointer-events: none;
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--f) - 0.5px), var(--bg) var(--f));
+}
+
+.island[data-style="classic"]::after,
+.themePreviewIsland[data-style="classic"]::after {
+  content: "";
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  left: 100%;
+  width: var(--f);
+  height: var(--f);
+  pointer-events: none;
+  background: radial-gradient(circle at 100% 100%, transparent calc(var(--f) - 0.5px), var(--bg) var(--f));
+}
+
+.themePreviewIsland {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 166px;
+  height: 46px;
+  color: var(--fg);
+  background-color: var(--bg);
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.themePreviewIsland[data-style="classic"] {
+  border-radius: 0 0 15px 15px;
+}
+
+.themePreviewIsland[data-style="floating"] {
+  margin-top: 10px;
+  border-radius: 9999px;
+}
+
+.themePreviewIsland[data-theme="white"] {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island,
+  .themePreviewIsland,
+  .islandAccessory,
+  .toolNavDot {
+    transition: none !important;
+  }
+}

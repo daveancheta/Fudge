@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   BatteryMedium,
   Calculator,
@@ -21,6 +21,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
+import { useIslandTheme } from "@/components/island-theme-provider";
+import islandThemeStyles from "../island-theme.module.css";
+import { getIslandTheme, ISLAND_THEMES, type IslandTheme, type IslandThemeId } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
 import { playButton, playSlider, playSwitch } from "@/lib/uiSound";
@@ -60,6 +63,7 @@ const navigationItems = sections.flatMap((group) => group.items);
 
 export default function SettingsPage() {
   const { settings, saveSettings } = useFudgeSettings();
+  const { themeId, setTheme } = useIslandTheme();
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [activeSection, setActiveSection] = useState<SectionId>("appearance");
   const activeItem = sections.flatMap((group) => group.items).find((item) => item.id === activeSection)!;
@@ -103,7 +107,7 @@ export default function SettingsPage() {
               <span className="hidden pb-1 font-mono text-[11px] tabular-nums text-white/32 sm:block">{formatClockTime(currentTime)}</span>
           </header>
 
-          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} /> : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "clock" ? <ClockSoundSettings kind="clock" settings={settings} saveSettings={saveSettings} /> : activeSection === "finance" ? <FinanceSettings settings={settings} saveSettings={saveSettings} /> : null}
+          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} themeId={themeId} setTheme={setTheme} /> : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "clock" ? <ClockSoundSettings kind="clock" settings={settings} saveSettings={saveSettings} /> : activeSection === "finance" ? <FinanceSettings settings={settings} saveSettings={saveSettings} /> : null}
           {activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && <DraftSection item={activeItem} />}
         </div>
       </section>
@@ -111,12 +115,15 @@ export default function SettingsPage() {
   );
 }
 
-function AppearanceSettings({ settings, saveSettings, currentTime }: {
+function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setTheme }: {
   settings: ReturnType<typeof useFudgeSettings>["settings"];
   saveSettings: ReturnType<typeof useFudgeSettings>["saveSettings"];
   currentTime: Date;
+  themeId: IslandThemeId;
+  setTheme: (themeId: IslandThemeId) => void;
 }) {
   const batteryPercentage = useBatteryPercentage();
+  const selectedTheme = getIslandTheme(themeId);
   const collapsedContents = normalizeCollapsedContent(settings.collapsedContent);
   const musicContents = normalizeMusicContent(settings.musicContent);
   const contentWidth = Math.max(settings.islandStyle === "classic" ? 206 : 0, getCollapsedContentWidth(collapsedContents));
@@ -143,10 +150,11 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
       <div aria-hidden="true" className="relative flex h-[250px] items-start justify-center overflow-hidden border border-white/[0.08] bg-[#0b0b0b]">
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/wallpaper.jpg')" }} />
         <div className="absolute inset-0 bg-black/20" />
-        <span style={{ width: contentWidth }} className={`relative z-10 flex items-center justify-center bg-[#050505] ${settings.islandStyle === "classic" ? "h-9 rounded-b-[16px] [--f:24px] before:content-[''] before:absolute before:z-10 before:top-0 before:right-full before:w-[var(--f)] before:h-[var(--f)] before:pointer-events-none before:bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))] after:content-[''] after:absolute after:z-10 after:top-0 after:left-full after:w-[var(--f)] after:h-[var(--f)] after:pointer-events-none after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--f)_-_.5px),#050505_var(--f))]" : "mt-7 h-[34px] rounded-full"}`}>
-          <div className={`flex items-center justify-center ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>{collapsedContents.map((content) => content === "face" ? <PreviewFace key={content} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}</div>
+      <span data-theme={themeId} data-style={settings.islandStyle} style={{ width: contentWidth, height: settings.islandStyle === "classic" ? 36 : 34, marginTop: settings.islandStyle === "floating" ? 28 : 0, "--bg": selectedTheme.bg, "--fg": selectedTheme.fg, "--ac": selectedTheme.accent, "--f": "24px" } as CSSProperties} className={`${islandThemeStyles.themePreviewIsland} relative z-10`}>
+          <div className={`flex items-center justify-center ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>{collapsedContents.map((content) => content === "face" ? <PreviewFace key={content} theme={selectedTheme} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-[color:var(--fg)]">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-[color:var(--fg)]"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}</div>
         </span>
       </div>
+      <IslandThemePicker themeId={themeId} setTheme={setTheme} islandStyle={settings.islandStyle} />
       <div className="mt-6">
         <div className="mb-3 flex items-end justify-between gap-4"><div><h3 className="text-[12px] font-medium">When idle</h3><p className="mt-1 text-[10px] text-white/38">Choose what stays visible in the collapsed island.</p></div><span className="shrink-0 font-mono text-[9px] tabular-nums text-white/30">{collapsedContents.length} selected</span></div>
         <div role="group" aria-label="Collapsed island content" className="grid grid-cols-3 gap-2">
@@ -218,6 +226,37 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
       <p className="mt-5 text-[10px] leading-5 text-white/30">Appearance choices stay on this device.</p>
     </section>
   </div>;
+}
+
+function IslandThemePicker({ themeId, setTheme, islandStyle }: { themeId: IslandThemeId; setTheme: (themeId: IslandThemeId) => void; islandStyle: "classic" | "floating" }) {
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(event.key)) return;
+    const currentId = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-theme-id]")?.dataset.themeId;
+    const currentIndex = Math.max(0, ISLAND_THEMES.findIndex((theme) => theme.id === currentId));
+    const delta = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
+    const nextIndex = (currentIndex + delta + ISLAND_THEMES.length) % ISLAND_THEMES.length;
+    event.preventDefault();
+    buttonRefs.current[nextIndex]?.focus();
+  };
+  return <section className="mt-6">
+    <div className="mb-3"><h3 className="text-[12px] font-medium">Island theme</h3><p className="mt-1 text-[10px] text-white/42">Choose the colors of your island.</p></div>
+    <div role="radiogroup" aria-label="Island theme" onKeyDown={handleKeyDown} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {ISLAND_THEMES.map((theme, index) => {
+        const selected = themeId === theme.id;
+        return <button key={theme.id} ref={(element) => { buttonRefs.current[index] = element; }} type="button" role="radio" aria-checked={selected} aria-label={theme.name} data-theme-id={theme.id} tabIndex={selected ? 0 : -1} onClick={() => setTheme(theme.id)} className={`group overflow-hidden rounded-lg border text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${selected ? "border-white/50 bg-white/[0.07]" : "border-white/[0.09] bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.04]"}`} style={selected ? { outlineColor: theme.accent } : undefined}>
+          <span aria-hidden="true" className="flex h-[72px] items-start justify-center overflow-hidden bg-white/[0.035]">
+            <span data-theme={theme.id} data-style={islandStyle} className={islandThemeStyles.themePreviewIsland} style={{ "--bg": theme.bg, "--fg": theme.fg, "--ac": theme.accent, "--f": "16px" } as CSSProperties}>
+              <span className="size-5 rounded-full border-[2.5px]" style={{ borderColor: "var(--ac)" }} />
+              <span className="font-mono text-[11px] font-semibold tabular-nums text-[color:var(--fg)]">19:18</span>
+              <span className="flex h-4 items-center gap-[2px]" style={{ color: "var(--fg)" }}>{[7, 12, 9, 15, 10, 13].map((height, waveIndex) => <span key={waveIndex} className="w-[2px] rounded-full bg-[color:var(--fg)]" style={{ height }} />)}</span>
+            </span>
+          </span>
+          <span className="flex min-h-9 items-center justify-between gap-2 px-2.5 text-[10px] font-medium text-white/75"><span>{theme.name}</span>{selected && <Check aria-hidden="true" className="size-3.5 shrink-0" style={{ color: theme.accent }} />}</span>
+        </button>;
+      })}
+    </div>
+  </section>;
 }
 
 function SelectionTile({ label, description, selected, disabled, title, onClick }: {
@@ -384,10 +423,10 @@ function DraftPreview({ id }: { id: SectionId }) {
   return <div className="w-full max-w-[265px]"><div className="flex items-end justify-between"><div><p className="text-[10px] tracking-[0.12em] text-white/38">THIS MONTH</p><p className="mt-2 font-mono text-[30px] font-light">$2,480</p></div><span className="mb-2 text-[10px] text-[#c8c8c8]">âˆ’8% spend</span></div><div className="mt-6 flex h-[92px] items-end gap-2 border-b border-white/10">{[34, 49, 38, 62, 46, 78, 57, 88, 52, 68, 42, 59].map((height, i) => <span key={i} className={`flex-1 ${i === 7 ? "bg-[#c8c8c8]" : "bg-[#c8c8c8]/30"}`} style={{ height: `${height}%` }} />)}</div><div className="mt-3 flex justify-between text-[9px] tracking-[0.1em] text-white/30"><span>WEEK 1</span><span>WEEK 4</span></div></div>;
 }
 
-function PreviewFace() {
+function PreviewFace({ theme }: { theme: IslandTheme }) {
   return <span className="flex size-8 shrink-0 flex-col items-center justify-center gap-[3px]">
-    <span aria-hidden="true" className="flex items-center gap-[9px]"><span className="size-[3px] rounded-full bg-white/90" /><span className="size-[3px] rounded-full bg-white/90" /></span>
-    <span aria-hidden="true" className="flex h-[9px] items-center gap-[2px]">{[3, 5, 8, 6, 4].map((height, index) => <span key={index} className="w-[2px] rounded-full bg-white/85" style={{ height }} />)}</span>
+    <span aria-hidden="true" className="flex items-center gap-[9px]"><span className="size-[3px] rounded-full" style={{ backgroundColor: theme.accent }} /><span className="size-[3px] rounded-full" style={{ backgroundColor: theme.accent }} /></span>
+    <span aria-hidden="true" className="flex h-[9px] items-center gap-[2px]">{[3, 5, 8, 6, 4].map((height, index) => <span key={index} className="w-[2px] rounded-full" style={{ height, backgroundColor: theme.fg }} />)}</span>
   </span>;
 }
 
