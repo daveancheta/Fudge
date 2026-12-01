@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   AlarmClock, ArrowDownLeft, ArrowUp, ArrowUpRight, AudioLines, BatteryMedium, CalendarDays,
   Calculator, Check, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play,
@@ -8,6 +8,9 @@ import {
 } from "lucide-react";
 import { playCollapse, playExpand } from "@/lib/uiSound";
 import { WorkoutBodyMap } from "@/components/gym-buddy/WorkoutBodyMap";
+import { useIslandTheme } from "@/components/island-theme-provider";
+import { getIslandTheme, ISLAND_THEMES } from "@/lib/themes";
+import islandThemeStyles from "../island-theme.module.css";
 
 export type ToolId = "chat" | "calendar" | "todo" | "meeting" | "clock" | "pomodoro" | "finance" | "calculator" | "gym";
 export type ModeId = "plan" | "focus" | "spend" | "train";
@@ -49,6 +52,8 @@ export default function AppPreview({
 }: PreviewProps) {
   const [clockNow, setClockNow] = useState<Date | null>(null);
   const [mediaPlaying, setMediaPlaying] = useState(false);
+  const { themeId, setTheme } = useIslandTheme();
+  const islandTheme = getIslandTheme(themeId);
   const audioRef = useRef<HTMLAudioElement>(null);
   const balance = 12450.8;
 
@@ -123,23 +128,27 @@ export default function AppPreview({
             <div
               aria-label={expanded ? "Expanded Fudge Dynamic Island" : "Collapsed Fudge Dynamic Island"}
               data-island-style={islandStyle}
-              className={"island-demo-shape absolute left-1/2 z-10 flex -translate-x-1/2 flex-col bg-[#050505] text-white shadow-none " + (islandStyle === "classic" ? "preview-classic-flare rounded-t-none rounded-b-[26px]" : "overflow-hidden rounded-[30px]")}
+              data-theme={themeId}
+              className={"island-demo-shape " + islandThemeStyles.island + " absolute left-1/2 z-10 flex -translate-x-1/2 flex-col shadow-none " + (islandStyle === "classic" ? "preview-classic-flare rounded-t-none rounded-b-[26px]" : "overflow-hidden rounded-[30px]")}
               style={{
+                "--bg": islandTheme.bg, "--fg": islandTheme.fg, "--ac": islandTheme.accent,
+                backgroundColor: islandTheme.bg, color: islandTheme.fg,
+                boxShadow: themeId === "white" ? "0 0 0 1px rgba(0,0,0,.12)" : undefined,
                 top: islandStyle === "classic" ? 0 : 16,
                 width: expanded ? activeTool === "gym" ? "min(720px, calc(100% - 22px))" : activeTool === "finance" ? "min(680px, calc(100% - 22px))" : "min(560px, calc(100% - 22px))" : "min(190px, calc(100% - 22px))",
                 height: expanded ? activeTool === "gym" ? "min(500px, calc(100vw - 48px))" : activeTool === "finance" ? "min(460px, calc(100vw - 48px))" : "min(360px, calc(100vw - 48px))" : activeTool === "chat" ? 48 : 36,
                 scale: "0.82",
                 transformOrigin: "top center",
                 borderRadius: islandStyle === "classic" ? expanded ? "0 0 28px 28px" : "0 0 24px 24px" : 9999,
-              }}
+              } as CSSProperties}
             >
               {!expanded ? (
                 activeTool === "chat" ? (
                   <div role="group" aria-label="What If I Call media controls" className="flex h-full w-full items-center gap-2 px-3">
                     <button type="button" aria-label="Open Fudge Island media controls" aria-expanded="false" onClick={expandPreviewIsland} className="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white">
-                      <Waveform playing={mediaPlaying} color="#5968ff" /><span className="min-w-0 flex-1"><span className="block truncate text-[10px] font-semibold text-white/90">What If I Call (Merry...)</span><span className="block truncate text-[9px] text-white/50">Alex Crichton</span></span><img src="/what-if-i-call-cover.jpg" alt="" className="size-8 shrink-0 rounded-full object-cover" />
+                      <Waveform playing={mediaPlaying} color={islandTheme.accent} /><span className="min-w-0 flex-1"><span className="block truncate text-[10px] font-semibold text-white/90">What If I Call (Merry...)</span><span className="block truncate text-[9px] text-white/50">Alex Crichton</span></span><img src="/what-if-i-call-cover.jpg" alt="" className="size-8 shrink-0 rounded-full object-cover" />
                     </button>
-                  </div>
+              </div>
                 ) : (
                   <button type="button" aria-expanded="false" aria-label={"Open Fudge Island. Current tool: " + toolInfo[activeTool].label} onClick={expandPreviewIsland} className="flex h-full w-full cursor-pointer items-center justify-center gap-3 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white sm:px-6">
                     {activeTool === "finance" ? (
@@ -191,6 +200,19 @@ export default function AppPreview({
         <div aria-hidden="true" className="relative mx-auto h-[14px] w-[108%] -translate-x-[3.7%] rounded-b-[8px] border-x border-b border-[#a8a8a8] bg-gradient-to-b from-[#dedede] via-[#c6c7c8] to-[#a8a9aa] shadow-[0_10px_16px_rgba(0,0,0,.12)] sm:h-[18px] sm:rounded-b-[11px]">
           <span className="absolute left-1/2 top-0 h-[4px] w-[18%] -translate-x-1/2 rounded-b-md bg-gradient-to-b from-[#a5a6a7] to-[#c7c8c9] sm:h-[5px]" />
           <span className="absolute inset-x-[1.5%] bottom-[2px] h-px bg-white/55" />
+        </div>
+      </div>
+      <div className="mx-auto mt-5 max-w-[980px]">
+        <div className="mb-2 flex items-baseline justify-between gap-3"><h3 className="text-[12px] font-semibold text-[#263143]">Island color</h3><span className="text-[10px] text-[#788396]">Preview it live</span></div>
+        <div role="radiogroup" aria-label="Choose an Island theme" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {ISLAND_THEMES.map((theme) => {
+            const selected = theme.id === themeId;
+            return <button key={theme.id} type="button" role="radio" aria-checked={selected} aria-label={theme.name} onClick={() => setTheme(theme.id)} className={"group flex min-w-0 flex-col items-center gap-2 rounded-xl border px-2 py-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 " + (selected ? "border-[#263143] bg-white shadow-[0_2px_10px_rgba(23,40,68,.08)]" : "border-[#e0e5ed] bg-white/65 hover:border-[#aeb8c8]")} style={{ outlineColor: theme.accent } as CSSProperties}>
+              <span aria-hidden="true" className="flex h-[22px] w-[68px] items-center justify-center gap-2 rounded-full shadow-sm" style={{ backgroundColor: theme.bg, color: theme.fg, boxShadow: theme.id === "white" ? "0 0 0 1px rgba(0,0,0,.14)" : undefined }}><span className="size-1.5 rounded-full" style={{ backgroundColor: theme.accent }} /><span className="h-1 w-5 rounded-full" style={{ backgroundColor: theme.fg, opacity: .82 }} /><span className="flex h-2 items-center gap-[2px]">{[3, 6, 4, 7, 3].map((height, index) => <span key={index} className="w-[2px] rounded-full" style={{ height, backgroundColor: theme.fg }} />)}</span></span>
+              <span className="truncate text-[10px] font-medium text-[#465268]">{theme.name}</span>
+              {selected && <span className="sr-only">Selected</span>}
+            </button>;
+          })}
         </div>
       </div>
       <p className="mt-3 text-right text-[10px] text-[#7b8798]">This interactive preview uses sample data.</p>
