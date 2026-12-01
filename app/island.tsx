@@ -7,6 +7,7 @@ import { ArrowUp, BatteryMedium, BellRing, Calculator, CalendarDays, ChartNoAxes
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ClockIslandTools } from "@/components/clock-island-tools";
+import { CalculatorIslandTool } from "@/components/calculator-island-tool";
 import { FinanceIslandCompact, FinanceIslandTool } from "@/components/finance-island-tool";
 import { IslandCollapsed as GymBuddyCollapsed } from "@/components/gym-buddy/IslandCollapsed";
 import { IslandExpanded as GymBuddyExpanded } from "@/components/gym-buddy/IslandExpanded";
@@ -26,6 +27,8 @@ const GYM_EXPANDED = { w: 720, h: 500 };
 const GYM_EXPANDED_WINDOW = { w: 808, h: 500 };
 const FINANCE_EXPANDED = { w: 680, h: 460 };
 const FINANCE_EXPANDED_WINDOW = { w: 768, h: 460 };
+const CALCULATOR_EXPANDED = { w: 560, h: 460 };
+const CALCULATOR_EXPANDED_WINDOW = { w: 648, h: 460 };
 const FLOATING_TOP_GAP = 5;
 const SCREEN_GAP = 8;
 let islandPlacementQueue = Promise.resolve();
@@ -38,6 +41,7 @@ type IslandToolId = "chat" | "calendar" | "pomodoro" | "clock" | "meeting" | "ba
 function getExpandedSizes(tool: IslandToolId) {
   if (tool === "gym") return { island: GYM_EXPANDED, window: GYM_EXPANDED_WINDOW };
   if (tool === "finance") return { island: FINANCE_EXPANDED, window: FINANCE_EXPANDED_WINDOW };
+  if (tool === "calculator") return { island: CALCULATOR_EXPANDED, window: CALCULATOR_EXPANDED_WINDOW };
   return { island: EXPANDED, window: EXPANDED_WINDOW };
 }
 const nextFrames = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -517,7 +521,7 @@ export default function Island() {
                 <Input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 cursor-text select-text border-0 bg-transparent px-0 text-[11px] text-white placeholder:text-white/30 shadow-none focus-visible:ring-0" />
                 <Button type="submit" disabled={!message.trim()} size="icon-sm" aria-label="Run command" className="size-8 rounded-lg bg-white text-black shadow-none hover:bg-white/85 disabled:bg-white/[0.07] disabled:text-white/25"><ArrowUp className="size-4" /></Button>
               </div><p className="mt-2 text-center text-[9px] text-white/25">“open [app name]” · “list apps”</p></form>
-            </> : <div key={activeTool} aria-live="polite" className={`island-tool-page flex min-h-0 flex-1 ${activeTool === "finance" ? "touch-pan-y overflow-hidden px-4 py-2" : activeTool === "gym" ? "scrollable-div touch-pan-y overflow-y-auto px-4 py-2" : "items-center justify-center px-8 py-5"}`} onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
+            </> : <div key={activeTool} aria-live="polite" className={`island-tool-page flex min-h-0 flex-1 ${activeTool === "finance" ? "touch-pan-y overflow-hidden px-4 py-2" : activeTool === "gym" ? "scrollable-div touch-pan-y overflow-y-auto px-4 py-2" : activeTool === "calculator" ? "h-full items-stretch justify-stretch overflow-hidden px-4 py-2" : "items-center justify-center px-8 py-5"}`} onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
               const startX = toolTouchStartXRef.current;
               const endX = event.changedTouches[0]?.clientX;
               toolTouchStartXRef.current = null;
@@ -599,7 +603,7 @@ function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercent
     const value = id === "volume" ? volume : brightness;
     return <div className="w-full px-3"><div className="flex items-end justify-between"><p className="text-[13px]">{id === "volume" ? "System volume" : "Screen brightness"}</p><p className="font-mono text-[12px] text-white/70">{value}%</p></div><div className="mt-3 h-1 bg-white/10"><div className="h-full bg-white/65" style={{ width: `${value}%` }} /></div></div>;
   }
-  if (id === "calculator") return <div className="flex w-full items-center justify-between px-3"><p className="text-[11px] text-white/40">Calculator preview</p><p className="font-mono text-[26px] font-light">1,248<span className="text-white/35">.00</span></p></div>;
+  if (id === "calculator") return <CalculatorIslandTool />;
   if (id === "todo") return <div className="flex w-full items-center justify-between px-3"><div><p className="mb-2 text-[13px]">A short list</p><p className="text-[10px] text-white/65">□ Review the week <span className="mx-2 text-white/20">·</span> □ Take a break</p></div><span className="text-[10px] text-white/35">Draft</span></div>;
   if (id === "finance") return <FinanceIslandTool />;
   return null;
