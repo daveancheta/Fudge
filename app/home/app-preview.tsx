@@ -322,24 +322,17 @@ function ClockToolStatic({ now }: { now: string }) {
 }
 
 function FinanceToolStatic() {
-  const tabs = ["Activity", "Budgets", "Accounts", "Plans"];
-  const categories = [["Food", "#f3a46f"], ["Transport", "#7fb3f2"], ["Bills", "#b39bf4"], ["Rent", "#d38cb4"], ["Shopping", "#ed8c82"]];
+  const tabs = ["Overview", "Activity", "Budgets", "Accounts", "Plans"];
   return <div className="flex h-full min-h-0 w-full flex-col overflow-hidden px-5 py-3 text-white">
     <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[.08] pb-2.5">
       <div role="tablist" aria-label="Finance views" className="flex items-center gap-1">{tabs.map((tab, index) => <span key={tab} role="tab" aria-selected={index === 0} className={"rounded-md px-2.5 py-1.5 text-[9px] " + (index === 0 ? "bg-white text-black" : "text-white/48")}>{tab}</span>)}</div>
-      <span className="flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-white/[.09] px-2 text-[9px] text-white/55">Hide amounts <span className="text-white/34">PHP</span></span>
+      <span className="text-[8px] text-white/34">PHP</span>
     </div>
-    <div aria-label="Spending summary" className="grid shrink-0 grid-cols-4 divide-x divide-white/[.08] border-b border-white/[.08] py-2.5">
-      {["Today", "This week", "This month", "Net this month"].map((label) => <div key={label} className="min-w-0 px-2 first:pl-0"><span className="block truncate text-[8px] text-white/38">{label}</span><span className="mt-1 block font-mono text-[10px] tabular-nums text-white/80">₱0.00</span></div>)}
+    <div className="my-auto flex min-h-[180px] flex-1 flex-col justify-between px-6 py-5 text-white">
+      <div className="flex items-center justify-between"><p className="text-[9px] font-medium tracking-[0.04em] text-white/45">AVAILABLE BALANCE</p><span className="rounded-full border border-white/[0.08] bg-white/[0.06] px-3 py-1.5 text-[9px] text-white/65">This month</span></div>
+      <p className="my-3 font-display text-[clamp(2rem,5vw,2.75rem)] font-medium leading-none tracking-[-0.055em] tabular-nums">₱12,450.80</p>
+      <div className="grid grid-cols-2 border-t border-white/[0.08] pt-4"><div className="pr-5"><p className="text-[9px] text-white/45">Spent</p><p className="mt-2 font-display text-[15px] font-medium tabular-nums">₱8,240.00</p></div><div className="border-l border-white/[0.08] pl-5"><p className="text-[9px] text-white/45">Recent</p><p className="mt-2 truncate text-[12px] font-medium">Groceries, ₱840</p></div></div>
     </div>
-    <div className="mt-2 flex shrink-0 items-center justify-between"><span className="text-[9px] text-white/45">Quick add <span className="ml-1 text-white/25">Alt + Shift + E</span></span><span className="flex rounded-md border border-white/[.09] p-0.5 text-[8px]"><span className="rounded bg-white/[.1] px-2 py-1 text-white"><ArrowUpRight className="mr-1 inline size-3" />Expense</span><span className="px-2 py-1 text-white/40"><ArrowDownLeft className="mr-1 inline size-3" />Income</span></span></div>
-    <div className="mt-2 flex shrink-0 items-center gap-1.5 overflow-hidden">{categories.map(([label, color]) => <span key={label} className="flex h-6 shrink-0 items-center gap-1 rounded-full border border-white/[.08] px-2 text-[8px] text-white/55"><span className="size-1.5 rounded-full" style={{ backgroundColor: color }} />{label}</span>)}<span className="grid size-6 shrink-0 place-items-center rounded-full border border-dashed border-white/20 text-white/45"><Plus className="size-3" /></span></div>
-    <div className="mt-2 grid shrink-0 grid-cols-[1fr_1.2fr_auto] gap-1.5 border-y border-white/[.08] py-2">
-      <span className="flex h-8 items-center border border-white/10 bg-[#101010] px-2 text-[8px] text-white/35">PHP <span className="ml-auto font-mono text-[10px] text-white/70">0.00</span></span><span className="flex h-8 items-center border border-white/10 bg-[#101010] px-2 text-[9px] text-white/30">Add a note (optional)</span><span className="flex h-8 items-center gap-1 bg-white px-2.5 text-[9px] text-black"><Plus className="size-3" />Add</span>
-      <span className="col-span-3 flex items-center justify-between text-[8px] text-white/40"><span>Date <span className="ml-2 rounded border border-white/10 bg-[#101010] px-2 py-1">Today</span></span><span className="rounded border border-white/10 bg-[#101010] px-2 py-1 text-white/70">Cash account</span></span>
-    </div>
-    <div className="mt-2 flex h-8 shrink-0 items-center rounded-md border border-white/[.12] bg-[#141414] px-2.5 text-[9px] text-white/30">Search transactions</div>
-    <div className="flex min-h-0 flex-1 items-center justify-center text-[9px] text-white/32">No transactions yet.</div>
   </div>;
 }
 
