@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlarmClock, ArrowDownLeft, ArrowUp, ArrowUpRight, AudioLines, BatteryMedium, CalendarDays,
   Calculator, Check, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play,
-  Plus, RotateCcw, Timer, Video, Volume2, X,
+  Plus, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2,
 } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -51,7 +51,8 @@ export default function AppPreview({
   const [clockNow, setClockNow] = useState<Date | null>(null);
   const [stopwatchMs, setStopwatchMs] = useState(42_180);
   const [stopwatchRunning, setStopwatchRunning] = useState(false);
-  const [mediaPlaying, setMediaPlaying] = useState(true);
+  const [mediaPlaying, setMediaPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
   const [completedTasks, setCompletedTasks] = useState([true, false, false]);
   const [balance, setBalance] = useState(12450.8);
   const [calculatorValue, setCalculatorValue] = useState("1,248");
@@ -88,9 +89,29 @@ export default function AppPreview({
   const dateLabel = clockNow?.toLocaleDateString("en-PH", { month: "numeric", day: "numeric", year: "numeric" }) ?? "Today";
   const longDate = clockNow?.toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric" }) ?? "Today";
   const money = (value: number) => "₱" + value.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const toggleMediaPlayback = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      try {
+        await audio.play();
+        setMediaPlaying(true);
+      } catch {
+        setMediaPlaying(false);
+      }
+    } else {
+      audio.pause();
+      setMediaPlaying(false);
+    }
+  };
+  const seekMedia = (seconds: number) => {
+    const audio = audioRef.current;
+    if (audio) audio.currentTime = Math.max(0, Math.min(audio.duration || 247, audio.currentTime + seconds));
+  };
 
   return (
     <section id="demo" aria-labelledby="demo-title" className="scroll-mt-8">
+      <audio className="hidden" aria-hidden="true" ref={audioRef} src="/What%20If%20I%20Call%20(Merry%20Christmas,%20i%20miss%20you)%20-%20Alex%20Crichton.mp3" preload="none" onEnded={() => setMediaPlaying(false)} />
       <div className="mb-5 flex flex-col justify-between gap-4 sm:mb-7 sm:flex-row sm:items-end">
         <div>
           <h2 id="demo-title" className="font-display text-2xl tracking-[-.035em] sm:text-[30px]">Right where your day starts.</h2>
@@ -127,35 +148,39 @@ export default function AppPreview({
             <div
               aria-label={expanded ? "Expanded Fudge Dynamic Island" : "Collapsed Fudge Dynamic Island"}
               data-island-style={islandStyle}
-              className={"island-demo-shape absolute left-1/2 z-10 flex -translate-x-1/2 flex-col overflow-hidden bg-[#050505] text-white shadow-none " + (islandStyle === "classic" ? "rounded-t-none rounded-b-[26px]" : "rounded-[30px]")}
+              className={"island-demo-shape absolute left-1/2 z-10 flex -translate-x-1/2 flex-col bg-[#050505] text-white shadow-none " + (islandStyle === "classic" ? "preview-classic-flare rounded-t-none rounded-b-[26px]" : "overflow-hidden rounded-[30px]")}
               style={{
                 top: islandStyle === "classic" ? 0 : 16,
-                width: expanded ? "min(560px, calc(100% - 22px))" : "min(300px, calc(100% - 22px))",
-                height: expanded ? "min(360px, calc(100vw - 48px))" : 56,
+                width: expanded ? "min(560px, calc(100% - 22px))" : activeTool === "chat" ? "min(290px, calc(100% - 22px))" : "min(206px, calc(100% - 22px))",
+                height: expanded ? "min(360px, calc(100vw - 48px))" : activeTool === "chat" ? 48 : 36,
+                scale: "0.82",
+                transformOrigin: "top center",
                 borderRadius: islandStyle === "classic" ? expanded ? "0 0 28px 28px" : "0 0 24px 24px" : 9999,
               }}
             >
               {!expanded ? (
-                <button
-                  type="button"
-                  aria-expanded="false"
-                  aria-label={"Open Fudge Island. Current tool: " + toolInfo[activeTool].label}
-                  onClick={() => setExpanded(true)}
-                  className="flex h-full w-full items-center justify-center gap-3 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white sm:px-6"
-                >
-                  {activeTool === "finance" ? (
-                    <span className="font-mono text-[13px] font-medium tabular-nums">{money(balance)}</span>
-                  ) : activeTool === "pomodoro" && timerRunning ? (
-                    <span className="flex items-center gap-2"><Timer aria-hidden="true" className="size-3.5 text-white/45" /><span className="font-mono text-[14px] font-medium tabular-nums">{timerText(pomodoroSeconds)}</span></span>
-                  ) : (
-                    <><IslandFace /><time className="font-mono text-[10px] font-medium tabular-nums text-white/70">{clockLabel}</time><span className="flex items-center gap-1 text-[10px] text-white/65"><BatteryMedium aria-hidden="true" className="size-3.5" />84%</span>{mediaPlaying && <Waveform playing />}</>
-                  )}
-                </button>
+                activeTool === "chat" ? (
+                  <div role="group" aria-label="What If I Call media controls" className="flex h-full w-full items-center gap-2 px-3">
+                    <button type="button" aria-label="Open Fudge Island media controls" aria-expanded="false" onClick={() => setExpanded(true)} className="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white">
+                      <Waveform playing={mediaPlaying} color="#5968ff" /><span className="min-w-0 flex-1"><span className="block truncate text-[10px] font-semibold text-white/90">What If I Call (Merry...)</span><span className="block truncate text-[9px] text-white/50">Alex Crichton</span></span><img src="/what-if-i-call-cover.jpg" alt="" className="size-8 shrink-0 rounded-full object-cover" />
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" aria-expanded="false" aria-label={"Open Fudge Island. Current tool: " + toolInfo[activeTool].label} onClick={() => setExpanded(true)} className="flex h-full w-full cursor-pointer items-center justify-center gap-3 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white sm:px-6">
+                    {activeTool === "finance" ? (
+                      <span className="font-mono text-[13px] font-medium tabular-nums">{money(balance)}</span>
+                    ) : activeTool === "pomodoro" && timerRunning ? (
+                      <span className="flex items-center gap-2"><Timer aria-hidden="true" className="size-3.5 text-white/45" /><span className="font-mono text-[14px] font-medium tabular-nums">{timerText(pomodoroSeconds)}</span></span>
+                    ) : (
+                      <><IslandFace /><time className="font-mono text-[10px] font-medium tabular-nums text-white/70">{clockLabel}</time><span className="flex items-center gap-1 text-[10px] text-white/65"><BatteryMedium aria-hidden="true" className="size-3.5" />84%</span>{mediaPlaying && <Waveform playing />}</>
+                    )}
+                  </button>
+                )
               ) : (
                 <div className="flex h-full flex-col">
                   <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-white/[.08] px-5 py-3">
-                    <div className="flex items-center gap-2.5"><span className="grid size-7 place-items-center rounded-[8px] bg-white text-black"><AudioLines className="size-[17px]" /></span><span className="text-[12px] font-medium tracking-[-.02em] text-white/90">Fudge</span></div>
-                    <button type="button" aria-label="Collapse Dynamic Island" onClick={() => setExpanded(false)} className="grid size-6 place-items-center rounded-full text-white/55 outline-none hover:bg-white/[.08] hover:text-white focus-visible:ring-1 focus-visible:ring-white"><X className="size-3.5" /></button>
+                    <div className="flex items-center gap-2.5"><img src="/icon.svg" alt="" className="size-7 rounded-[8px]" /><span className="text-[12px] font-medium tracking-[-.02em] text-white/90">Fudge</span></div>
+                    <button type="button" aria-label="Collapse Dynamic Island" onClick={() => setExpanded(false)} className="grid size-6 place-items-center rounded-full outline-none focus-visible:ring-1 focus-visible:ring-white"><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>
                   </header>
                   <nav aria-label="Expanded sections" className="flex h-10 shrink-0 items-center justify-between border-b border-white/[.08] px-5">
                     <button type="button" aria-pressed={activeTool === "chat"} onClick={() => setActiveTool("chat")} className={"rounded-md px-2.5 py-1.5 text-[11px] outline-none focus-visible:ring-1 focus-visible:ring-white/70 " + (activeTool === "chat" ? "bg-white text-black" : "text-white/55 hover:bg-white/[.06] hover:text-white")}>Chat</button>
@@ -183,6 +208,8 @@ export default function AppPreview({
                       setCompletedSets={setCompletedSets}
                       mediaPlaying={mediaPlaying}
                       setMediaPlaying={setMediaPlaying}
+                      onToggleMedia={toggleMediaPlayback}
+                      onSeekMedia={seekMedia}
                       joinedMeeting={joinedMeeting}
                       setJoinedMeeting={setJoinedMeeting}
                     />
@@ -195,6 +222,8 @@ export default function AppPreview({
             </div>
           </div>
 
+          {expanded && activeTool === "chat" && <div aria-hidden="true" className="pointer-events-none absolute left-0 top-1/2 z-20 hidden h-40 w-9 -translate-y-1/2 flex-col items-center justify-between rounded-full border border-white/[.12] bg-[#111] py-3 text-white/70 shadow-lg md:flex" style={{ left: "calc(50% - min(230px, 41vw) - 44px)" }}><Sun className="size-4" /><span className="relative h-24 w-1.5 rounded-full bg-white/25"><span className="absolute bottom-[35%] left-1/2 size-4 -translate-x-1/2 rounded-full bg-white shadow" /></span><SunDim className="size-3.5 text-white/50" /></div>}
+          {expanded && activeTool === "chat" && <div aria-hidden="true" className="pointer-events-none absolute right-0 top-1/2 z-20 hidden h-40 w-9 -translate-y-1/2 flex-col items-center justify-between rounded-full border border-white/[.12] bg-[#111] py-3 text-white/70 shadow-lg md:flex" style={{ right: "calc(50% - min(230px, 41vw) - 44px)" }}><Volume2 className="size-4" /><span className="relative h-24 w-1.5 rounded-full bg-white/25"><span className="absolute bottom-[62%] left-1/2 size-4 -translate-x-1/2 rounded-full bg-white shadow" /></span><Volume1 className="size-3.5 text-white/50" /></div>}
           <div className="absolute inset-x-0 bottom-0 z-20 flex h-11 items-center justify-between border-t border-white/65 bg-[#f5f7fb]/90 px-3 text-[#455166] shadow-[0_-5px_22px_rgba(40,57,82,.08)] backdrop-blur-xl sm:h-12 sm:px-5">
             <div className="flex items-center gap-2.5 sm:gap-4">
               <span aria-label="Windows" className="grid size-7 place-items-center text-[#315deb]"><WindowsLogo /></span>
@@ -225,7 +254,7 @@ function ToolSurface({
   activeTool, now, stopwatchMs, stopwatchRunning, setStopwatchMs, setStopwatchRunning,
   pomodoroSeconds, timerRunning, setTimerRunning, setPomodoroSeconds,
   completedTasks, setCompletedTasks, balance, setBalance, calculatorValue, setCalculatorValue,
-  completedSets, setCompletedSets, mediaPlaying, setMediaPlaying, joinedMeeting, setJoinedMeeting,
+  completedSets, setCompletedSets, mediaPlaying, setMediaPlaying, onToggleMedia, onSeekMedia, joinedMeeting, setJoinedMeeting,
 }: {
   activeTool: ToolId;
   now: Date | null;
@@ -247,6 +276,8 @@ function ToolSurface({
   setCompletedSets: (sets: number) => void;
   mediaPlaying: boolean;
   setMediaPlaying: (playing: boolean) => void;
+  onToggleMedia: () => Promise<void>;
+  onSeekMedia: (seconds: number) => void;
   joinedMeeting: boolean;
   setJoinedMeeting: (joined: boolean) => void;
 }) {
@@ -260,14 +291,18 @@ function ToolSurface({
 
   if (activeTool === "chat") return (
     <div className="flex h-full min-h-0 flex-col gap-2.5">
-      <div className="flex shrink-0 items-center gap-2.5 border-b border-white/[.08] pb-2.5">
-        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-md bg-white/[.08] text-white/75"><AudioLines className="size-4" /></span>
-        <span className="min-w-0 flex-1"><span className="block truncate text-[11px] font-medium text-white/90">Midnight City</span><span className="block truncate text-[10px] text-white/50">M83, Windows Media Player</span></span>
-        <button type="button" aria-label={mediaPlaying ? "Pause playback" : "Play preview"} onClick={() => setMediaPlaying(!mediaPlaying)} className="grid size-7 shrink-0 place-items-center rounded-md text-white/65 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-1 focus-visible:ring-white">{mediaPlaying ? <Pause className="size-3" /> : <Play className="size-3" />}</button>
-        <Waveform playing={mediaPlaying} />
+      <div className="flex shrink-0 items-center gap-2.5 border-b border-white/[.08] pb-3">
+        <img src="/what-if-i-call-cover.jpg" alt="" className="size-9 shrink-0 rounded-md object-cover" />
+        <span className="min-w-0 flex-1"><span className="block truncate text-[11px] font-medium text-white/90">What If I Call (Merry Christmas, i miss you)</span><span className="block truncate text-[10px] text-white/50">Alex Crichton · Local file</span></span>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <button type="button" aria-label="Go back 10 seconds" onClick={() => onSeekMedia(-10)} className="grid size-7 place-items-center rounded-md text-white/65 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-1 focus-visible:ring-white"><SkipBack className="size-3" /></button>
+          <button type="button" aria-label={mediaPlaying ? "Pause playback" : "Play preview"} onClick={onToggleMedia} className="grid size-7 place-items-center rounded-md text-white/75 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-1 focus-visible:ring-white">{mediaPlaying ? <Pause className="size-3" /> : <Play className="size-3" />}</button>
+          <button type="button" aria-label="Skip ahead 10 seconds" onClick={() => onSeekMedia(10)} className="grid size-7 place-items-center rounded-md text-white/65 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-1 focus-visible:ring-white"><SkipForward className="size-3" /></button>
+        </div>
+        <Waveform playing={mediaPlaying} color="#bd5bff" />
       </div>
       <ol aria-live="polite" className="scrollable-div flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto py-1 text-xs">
-        <li className="flex max-w-[92%] self-start"><div className="rounded-2xl rounded-bl-md border border-white/[.08] bg-[#151515] px-3.5 py-2.5 text-[10px] leading-[1.6] text-white/70"><p className="mb-1 text-[14px] font-medium text-white/90">Your offline companion</p>Use a local shortcut such as <span className="text-white/90">“open Notepad”</span>. Your data stays on this device.</div></li>
+        <li className="flex max-w-[92%] self-start"><div className="rounded-2xl rounded-bl-md border border-white/[.08] bg-[#151515] px-3.5 py-2.5 text-[11px] leading-[1.6] text-white/80">Opening Fudge settings.</div></li>
         {lastCommand && <><li className="max-w-[82%] self-end rounded-2xl rounded-br-md bg-white px-3 py-2 text-[10px] text-black">{lastCommand}</li><li className="max-w-[86%] self-start rounded-2xl rounded-bl-md border border-white/[.08] bg-[#151515] px-3 py-2 text-[10px] text-white/70">Try commands in the full Fudge app preview.</li></>}
       </ol>
       <form onSubmit={(event) => { event.preventDefault(); if (!command.trim()) return; setLastCommand(command.trim()); setCommand(""); }} className="shrink-0 border-t border-white/[.08] pt-2">
@@ -275,6 +310,7 @@ function ToolSurface({
           <input aria-label="Local command preview" value={command} onChange={(event) => setCommand(event.target.value)} placeholder="Enter a local command" className="h-7 min-w-0 flex-1 bg-transparent text-[10px] text-white outline-none placeholder:text-white/30" />
           <button type="submit" disabled={!command.trim()} aria-label="Run command preview" className="grid size-7 place-items-center rounded-lg bg-white text-black disabled:bg-white/[.07] disabled:text-white/25"><ArrowUp aria-hidden="true" className="size-3.5" /></button>
         </div>
+        <p className="mt-2 text-center text-[9px] text-white/25">“open [app name]” · “list apps”</p>
       </form>
     </div>
   );
@@ -351,9 +387,9 @@ function ToolSurface({
   );
 }
 
-function Waveform({ playing }: { playing: boolean }) {
+function Waveform({ playing, color = "#ffffff" }: { playing: boolean; color?: string }) {
   return <span aria-label={playing ? "Audio is playing" : "Audio is paused"} className="ml-2 flex h-6 items-center gap-[3px]">
-    {[7, 13, 19, 11, 16, 8, 15, 10, 18, 6].map((height, i) => <span key={i} className={"w-[2px] rounded-full bg-[#ffffff] " + (playing ? "media-wave" : "")} style={{ height, animationDelay: (i * 65) + "ms" }} />)}
+    {[7, 13, 19, 11, 16, 8, 15, 10, 18, 6].map((height, i) => <span key={i} className={"w-[2px] rounded-full " + (playing ? "media-wave" : "")} style={{ height, backgroundColor: color, animationDelay: (i * 65) + "ms" }} />)}
   </span>;
 }
 
