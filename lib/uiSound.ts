@@ -3,7 +3,9 @@ let ctx: AudioContext | null = null;
 export let soundEnabled = true;
 
 function tone(from: number, to: number, dur = 0.14, vol = 0.12) {
-  if (typeof window === "undefined") return;
+  // Exponential ramps require a strictly positive target. A zero setting
+  // should mute the sound entirely instead of passing 0 to the Web Audio API.
+  if (typeof window === "undefined" || vol <= 0) return;
   ctx ??= new AudioContext();
   if (ctx.state === "suspended") void ctx.resume();
   const t = ctx.currentTime;
