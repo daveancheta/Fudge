@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, AudioLines, Check, Timer } from "lucide-react";
+import { ArrowRight, AudioLines, Bug, Check, Lightbulb, Send, Timer } from "lucide-react";
 import AppPreview, { modes, type ModeId, type ToolId } from "./app-preview";
 
 const modeCopy: Record<ModeId, { title: string; description: string; action: ToolId; note: string }> = {
@@ -55,6 +55,7 @@ export default function HomePage() {
         </a>
         <nav aria-label="Page navigation" className="flex items-center gap-4 text-[12px] text-[#596477] sm:gap-7">
           <a href="#features" className="rounded-md outline-none hover:text-[#151821] focus-visible:ring-2 focus-visible:ring-[#315deb]">How it helps</a>
+          <a href="#feedback" className="hidden rounded-md outline-none hover:text-[#151821] focus-visible:ring-2 focus-visible:ring-[#315deb] sm:inline">Feedback</a>
           <a href="#privacy" className="hidden rounded-md outline-none hover:text-[#151821] focus-visible:ring-2 focus-visible:ring-[#315deb] sm:inline">Privacy</a>
           <a href="#download" className="rounded-full bg-[#17202e] px-4 py-2.5 font-semibold text-white outline-none transition-colors hover:bg-[#315deb] focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2">Get Fudge</a>
         </nav>
@@ -125,6 +126,8 @@ export default function HomePage() {
         </div>
       </section>
 
+      <FeedbackSection />
+
       <section className="px-5 py-14 sm:px-8 sm:py-20">
         <div className="mx-auto max-w-[1180px]">
           <div className="mb-8 flex flex-col gap-3 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
@@ -140,6 +143,58 @@ export default function HomePage() {
       </footer>
     </main>
   );
+}
+
+function FeedbackSection() {
+  const [kind, setKind] = useState<"idea" | "bug">("idea");
+  const [note, setNote] = useState("");
+  const [status, setStatus] = useState("");
+  const [sending, setSending] = useState(false);
+
+  async function sendFeedback(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const message = note.trim();
+    if (!message || sending) return;
+    setSending(true);
+    setStatus("");
+    try {
+      const response = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: kind, message }),
+      });
+      const result = await response.json() as { ok?: boolean; error?: string };
+      if (!response.ok || !result.ok) throw new Error(result.error || "Your note could not be sent.");
+      setNote("");
+      setStatus("Sent. Thanks for helping improve Fudge.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Your note could not be sent. Try again.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return <section id="feedback" className="scroll-mt-8 border-y border-[#e1e6ef] bg-[#f1f4f8] px-5 py-14 sm:px-8 sm:py-[72px]">
+    <div className="mx-auto grid max-w-[1180px] gap-8 sm:grid-cols-[.8fr_1.2fr] sm:items-center sm:gap-14">
+      <div>
+        <p className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#315deb]"><span className="size-2 rounded-full bg-[#315deb]" /> Help shape Fudge</p>
+        <h2 className="font-display mt-3 max-w-md text-[clamp(2rem,4vw,3.3rem)] leading-[1.02] tracking-[-.045em]">Found a rough edge? Have an idea?</h2>
+        <p className="mt-3 max-w-md text-[13px] leading-6 text-[#626d7c]">Send a suggestion or bug report straight to the Fudge team on Telegram.</p>
+      </div>
+      <form onSubmit={sendFeedback} className="rounded-[18px] border border-[#d9e0eb] bg-white p-4 shadow-[0_3px_14px_rgba(23,40,68,.045)] sm:p-5">
+        <div className="mb-3 flex gap-2" role="group" aria-label="Feedback type">
+          <button type="button" aria-pressed={kind === "idea"} onClick={() => { setKind("idea"); setStatus(""); }} className={"inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[11px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#315deb] " + (kind === "idea" ? "bg-[#17202e] text-white" : "bg-[#f1f4f8] text-[#566276] hover:bg-[#e7ebf2]")}><Lightbulb aria-hidden="true" className="size-3.5" /> Suggest an idea</button>
+          <button type="button" aria-pressed={kind === "bug"} onClick={() => { setKind("bug"); setStatus(""); }} className={"inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[11px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#315deb] " + (kind === "bug" ? "bg-[#17202e] text-white" : "bg-[#f1f4f8] text-[#566276] hover:bg-[#e7ebf2]")}><Bug aria-hidden="true" className="size-3.5" /> Report a bug</button>
+        </div>
+        <label htmlFor="fudge-feedback-note" className="sr-only">{kind === "idea" ? "Your idea" : "What went wrong"}</label>
+        <textarea id="fudge-feedback-note" value={note} onChange={(event) => { setNote(event.target.value); setStatus(""); }} placeholder={kind === "idea" ? "What would you like Fudge to do?" : "What happened, and what did you expect?"} rows={4} className="w-full resize-y rounded-lg border border-[#dce2ec] bg-[#fbfcfe] px-3.5 py-3 text-[12px] leading-5 text-[#17202e] outline-none placeholder:text-[#8993a3] focus:border-[#315deb] focus:ring-2 focus:ring-[#315deb]/20" />
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p aria-live="polite" className="min-h-4 text-[10px] text-[#687487]">{status || "Your note will be sent to the Fudge Telegram bot."}</p>
+          <button type="submit" disabled={!note.trim() || sending} className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#17202e] px-3.5 text-[11px] font-semibold text-white outline-none transition-colors hover:bg-[#315deb] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2"><Send aria-hidden="true" className="size-3.5" /> {sending ? "Sending…" : `Send ${kind === "idea" ? "suggestion" : "bug report"}`}</button>
+        </div>
+      </form>
+    </div>
+  </section>;
 }
 
 function ModeSpotlight({ mode, onTry }: { mode: ModeId; onTry: () => void }) {
