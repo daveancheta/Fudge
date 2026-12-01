@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlarmClock, ArrowDownLeft, ArrowUp, ArrowUpRight, AudioLines, BatteryMedium, CalendarDays,
   Calculator, Check, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play,
-  Plus, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2,
+  Globe2, Plus, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2, Watch,
 } from "lucide-react";
-import type { Dispatch, SetStateAction } from "react";
 import { playCollapse, playExpand } from "@/lib/uiSound";
+import { WorkoutBodyMap } from "@/components/gym-buddy/WorkoutBodyMap";
 
 export type ToolId = "chat" | "calendar" | "todo" | "meeting" | "clock" | "pomodoro" | "finance" | "calculator" | "gym";
 export type ModeId = "plan" | "focus" | "spend" | "train";
@@ -47,44 +47,16 @@ const timerText = (totalSeconds: number) =>
 export default function AppPreview({
   activeTool, setActiveTool, expanded, setExpanded, islandStyle, setIslandStyle,
 }: PreviewProps) {
-  const [pomodoroSeconds, setPomodoroSeconds] = useState(25 * 60);
-  const [timerRunning, setTimerRunning] = useState(false);
   const [clockNow, setClockNow] = useState<Date | null>(null);
-  const [stopwatchMs, setStopwatchMs] = useState(42_180);
-  const [stopwatchRunning, setStopwatchRunning] = useState(false);
   const [mediaPlaying, setMediaPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const [completedTasks, setCompletedTasks] = useState([true, false, false]);
-  const [balance, setBalance] = useState(12450.8);
-  const [calculatorValue, setCalculatorValue] = useState("1,248");
-  const [completedSets, setCompletedSets] = useState(2);
-  const [joinedMeeting, setJoinedMeeting] = useState(false);
+  const balance = 12450.8;
 
   useEffect(() => {
     setClockNow(new Date());
     const interval = window.setInterval(() => setClockNow(new Date()), 1000);
     return () => window.clearInterval(interval);
   }, []);
-
-  useEffect(() => {
-    if (!timerRunning) return;
-    const interval = window.setInterval(() => {
-      setPomodoroSeconds((seconds) => {
-        if (seconds <= 1) {
-          setTimerRunning(false);
-          return 0;
-        }
-        return seconds - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [timerRunning]);
-
-  useEffect(() => {
-    if (!stopwatchRunning) return;
-    const interval = window.setInterval(() => setStopwatchMs((time) => time + 100), 100);
-    return () => window.clearInterval(interval);
-  }, [stopwatchRunning]);
 
   const clockLabel = clockNow?.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" }) ?? "9:41 AM";
   const dateLabel = clockNow?.toLocaleDateString("en-PH", { month: "numeric", day: "numeric", year: "numeric" }) ?? "Today";
@@ -154,8 +126,8 @@ export default function AppPreview({
               className={"island-demo-shape absolute left-1/2 z-10 flex -translate-x-1/2 flex-col bg-[#050505] text-white shadow-none " + (islandStyle === "classic" ? "preview-classic-flare rounded-t-none rounded-b-[26px]" : "overflow-hidden rounded-[30px]")}
               style={{
                 top: islandStyle === "classic" ? 0 : 16,
-                width: expanded ? "min(560px, calc(100% - 22px))" : "min(208px, calc(100% - 22px))",
-                height: expanded ? "min(360px, calc(100vw - 48px))" : activeTool === "chat" ? 48 : 36,
+                width: expanded ? activeTool === "gym" ? "min(720px, calc(100% - 22px))" : activeTool === "finance" ? "min(680px, calc(100% - 22px))" : "min(560px, calc(100% - 22px))" : "min(190px, calc(100% - 22px))",
+                height: expanded ? activeTool === "gym" ? "min(500px, calc(100vw - 48px))" : activeTool === "finance" ? "min(460px, calc(100vw - 48px))" : "min(360px, calc(100vw - 48px))" : activeTool === "chat" ? 48 : 36,
                 scale: "0.82",
                 transformOrigin: "top center",
                 borderRadius: islandStyle === "classic" ? expanded ? "0 0 28px 28px" : "0 0 24px 24px" : 9999,
@@ -172,8 +144,6 @@ export default function AppPreview({
                   <button type="button" aria-expanded="false" aria-label={"Open Fudge Island. Current tool: " + toolInfo[activeTool].label} onClick={expandPreviewIsland} className="flex h-full w-full cursor-pointer items-center justify-center gap-3 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white sm:px-6">
                     {activeTool === "finance" ? (
                       <span className="font-mono text-[13px] font-medium tabular-nums">{money(balance)}</span>
-                    ) : activeTool === "pomodoro" && timerRunning ? (
-                      <span className="flex items-center gap-2"><Timer aria-hidden="true" className="size-3.5 text-white/45" /><span className="font-mono text-[14px] font-medium tabular-nums">{timerText(pomodoroSeconds)}</span></span>
                     ) : (
                       <><IslandFace /><time className="font-mono text-[10px] font-medium tabular-nums text-white/70">{clockLabel}</time><span className="flex items-center gap-1 text-[10px] text-white/65"><BatteryMedium aria-hidden="true" className="size-3.5" />84%</span>{mediaPlaying && <Waveform playing />}</>
                     )}
@@ -189,33 +159,8 @@ export default function AppPreview({
                     <button type="button" aria-pressed={activeTool === "chat"} onClick={() => setActiveTool("chat")} className={"rounded-md px-2.5 py-1.5 text-[11px] outline-none focus-visible:ring-1 focus-visible:ring-white/70 " + (activeTool === "chat" ? "bg-white text-black" : "text-white/55 hover:bg-white/[.06] hover:text-white")}>Chat</button>
                     {activeTool !== "chat" && <span className="flex items-center gap-2 text-[11px] text-white/70"><span className="text-white/45"><ToolGlyph tool={activeTool} /></span>{toolInfo[activeTool].label}</span>}
                   </nav>
-                  <div key={activeTool} role="tabpanel" aria-label={toolInfo[activeTool].label + " preview"} className="tool-state-enter min-h-0 flex-1 overflow-auto px-5 py-3">
-                    <ToolSurface
-                      activeTool={activeTool}
-                      now={clockNow}
-                      stopwatchMs={stopwatchMs}
-                      stopwatchRunning={stopwatchRunning}
-                      setStopwatchMs={setStopwatchMs}
-                      setStopwatchRunning={setStopwatchRunning}
-                      pomodoroSeconds={pomodoroSeconds}
-                      timerRunning={timerRunning}
-                      setTimerRunning={setTimerRunning}
-                      setPomodoroSeconds={setPomodoroSeconds}
-                      completedTasks={completedTasks}
-                      setCompletedTasks={setCompletedTasks}
-                      balance={balance}
-                      setBalance={setBalance}
-                      calculatorValue={calculatorValue}
-                      setCalculatorValue={setCalculatorValue}
-                      completedSets={completedSets}
-                      setCompletedSets={setCompletedSets}
-                      mediaPlaying={mediaPlaying}
-                      setMediaPlaying={setMediaPlaying}
-                      onToggleMedia={toggleMediaPlayback}
-                      onSeekMedia={seekMedia}
-                      joinedMeeting={joinedMeeting}
-                      setJoinedMeeting={setJoinedMeeting}
-                    />
+                  <div key={activeTool} role="tabpanel" aria-label={toolInfo[activeTool].label + " preview"} className={"tool-state-enter min-h-0 flex-1 overflow-auto " + (activeTool === "finance" || activeTool === "gym" ? "px-4 py-2" : "px-5 py-3")}>
+                    <ToolSurface activeTool={activeTool} now={clockNow} mediaPlaying={mediaPlaying} onToggleMedia={toggleMediaPlayback} onSeekMedia={seekMedia} />
                   </div>
                   <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center gap-[7px] border-t border-white/[.08]">
                     {toolPages.map((tool) => <button key={tool} type="button" aria-label={toolInfo[tool].label} aria-current={activeTool === tool ? "page" : undefined} title={toolInfo[tool].label} onClick={() => setActiveTool(tool)} className="group grid h-8 w-5 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/75"><span aria-hidden="true" className={"h-[7px] rounded-full transition-[width,background-color] duration-200 " + (activeTool === tool ? "w-[18px] bg-white" : "w-1.5 bg-white/35 group-hover:bg-white/65")} /></button>)}
@@ -254,43 +199,17 @@ export default function AppPreview({
 }
 
 function ToolSurface({
-  activeTool, now, stopwatchMs, stopwatchRunning, setStopwatchMs, setStopwatchRunning,
-  pomodoroSeconds, timerRunning, setTimerRunning, setPomodoroSeconds,
-  completedTasks, setCompletedTasks, balance, setBalance, calculatorValue, setCalculatorValue,
-  completedSets, setCompletedSets, mediaPlaying, setMediaPlaying, onToggleMedia, onSeekMedia, joinedMeeting, setJoinedMeeting,
+  activeTool, now, mediaPlaying, onToggleMedia, onSeekMedia,
 }: {
   activeTool: ToolId;
   now: Date | null;
-  stopwatchMs: number;
-  stopwatchRunning: boolean;
-  setStopwatchMs: (time: number) => void;
-  setStopwatchRunning: (running: boolean) => void;
-  pomodoroSeconds: number;
-  timerRunning: boolean;
-  setTimerRunning: (running: boolean) => void;
-  setPomodoroSeconds: (seconds: number) => void;
-  completedTasks: boolean[];
-  setCompletedTasks: (tasks: boolean[]) => void;
-  balance: number;
-  setBalance: Dispatch<SetStateAction<number>>;
-  calculatorValue: string;
-  setCalculatorValue: (value: string) => void;
-  completedSets: number;
-  setCompletedSets: (sets: number) => void;
   mediaPlaying: boolean;
-  setMediaPlaying: (playing: boolean) => void;
   onToggleMedia: () => Promise<void>;
   onSeekMedia: (seconds: number) => void;
-  joinedMeeting: boolean;
-  setJoinedMeeting: (joined: boolean) => void;
 }) {
   const [command, setCommand] = useState("");
   const [lastCommand, setLastCommand] = useState("");
-  const [clockTab, setClockTab] = useState<"alarms" | "world" | "timer" | "stopwatch">("alarms");
   const currentTime = now?.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" }) ?? "9:41 AM";
-  const stopwatchText = Math.floor(stopwatchMs / 60_000).toString().padStart(2, "0") + ":" + Math.floor((stopwatchMs % 60_000) / 1000).toString().padStart(2, "0") + "." + Math.floor((stopwatchMs % 1000) / 10).toString().padStart(2, "0");
-  const money = (value: number) => "₱" + value.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const actionClass = "inline-flex items-center justify-center gap-1.5 rounded-[9px] bg-[#ffffff] px-3 py-2 text-[10px] font-semibold text-[#050505] outline-none transition hover:bg-[#f3f3f3] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505]";
 
   if (activeTool === "chat") return (
     <div className="flex h-full min-h-0 flex-col gap-2.5">
@@ -328,47 +247,33 @@ function ToolSurface({
 
   if (activeTool === "todo") return (
     <div className="flex h-full w-full items-center justify-between gap-4 px-3">
-      <div><p className="mb-2 text-[13px]">A short list</p><div className="flex flex-wrap items-center gap-x-2 text-[10px] text-white/65">
-        {["Review the week", "Take a break"].map((task, index) => <button key={task} type="button" aria-pressed={completedTasks[index]} onClick={() => setCompletedTasks(completedTasks.map((done, i) => i === index ? !done : done))} className="inline-flex items-center gap-1.5 rounded px-1 py-1 text-left outline-none hover:bg-white/[.06] focus-visible:ring-1 focus-visible:ring-white"><span aria-hidden="true" className="grid size-3 place-items-center border border-white/50 text-[8px]">{completedTasks[index] ? "?" : ""}</span><span className={completedTasks[index] ? "line-through text-white/40" : ""}>{task}</span></button>)}
-      </div></div><span className="text-[10px] text-white/35">Draft</span>
+      <div><p className="mb-2 text-[13px]">A short list</p><p className="text-[10px] text-white/65">□ Review the week <span className="mx-2 text-white/20">·</span> □ Take a break</p></div>
+      <span className="text-[10px] text-white/35">Draft</span>
     </div>
   );
 
   if (activeTool === "meeting") return (
     <div className="flex h-full w-full items-center justify-between gap-4 px-3">
-      <div><p className="text-[15px] font-light">Meeting view</p><p className="mt-1 text-[10px] text-white/40">Connect a calendar to see what?s next.</p></div>
+      <div><p className="text-[15px] font-light">Meeting view</p><p className="mt-1 text-[10px] text-white/40">Connect a calendar to see what’s next.</p></div>
       <span className="text-[10px] text-white/35">Draft</span>
     </div>
   );
 
-  if (activeTool === "clock") return (
-    <div className="flex h-full w-full flex-col px-1">
-      <nav aria-label="Clock tools" className="flex shrink-0 items-center gap-1 border-b border-white/[.08] pb-2">
-        {([ ["alarms", "Alarms"], ["world", "World clock"], ["timer", "Timer"], ["stopwatch", "Stopwatch"] ] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={clockTab === id} onClick={() => setClockTab(id)} className={"flex h-8 items-center rounded-md px-2.5 text-[9px] outline-none focus-visible:ring-2 focus-visible:ring-white/60 " + (clockTab === id ? "bg-white text-black" : "text-white/48 hover:bg-white/[.07] hover:text-white")}>{label}</button>)}
-        <time className="ml-auto font-mono text-[10px] tabular-nums text-white/48">{currentTime}</time>
-      </nav>
-      {clockTab === "alarms" && <div className="flex min-h-0 flex-1 items-center justify-between px-2"><div><p className="font-mono text-[23px] font-light tabular-nums">07:00 <span className="font-sans text-[10px] text-white/45">AM</span></p><p className="mt-1 text-[10px] text-white/45">Weekdays</p></div><span className="rounded-md border border-white/[.12] px-2.5 py-1.5 text-[9px] text-white/65">Alarm on</span></div>}
-      {clockTab === "world" && <div className="grid flex-1 grid-cols-2 items-center gap-x-8 gap-y-2 px-3 text-[10px]">{[["Manila", "12:45 PM"], ["New York", "11:45 PM"], ["London", "4:45 AM"], ["Tokyo", "1:45 PM"]].map(([city, time]) => <div key={city} className="flex justify-between border-b border-white/[.08] py-2"><span className="text-white/50">{city}</span><span className="font-mono tabular-nums">{time}</span></div>)}</div>}
-      {clockTab === "timer" && <div className="flex flex-1 items-center justify-between px-3"><span className="font-mono text-[30px] font-light tabular-nums">05:00</span><button type="button" className="rounded-md bg-white px-4 py-2 text-[10px] font-medium text-black">Start timer</button></div>}
-      {clockTab === "stopwatch" && <div className="flex flex-1 items-center justify-between px-3"><span className="font-mono text-[28px] font-light tabular-nums">{stopwatchText}</span><div className="flex gap-1.5"><button type="button" onClick={() => setStopwatchRunning(!stopwatchRunning)} className="rounded-md bg-white px-3 py-2 text-[10px] font-medium text-black">{stopwatchRunning ? "Pause" : "Start"}</button><button type="button" aria-label="Reset stopwatch" onClick={() => { setStopwatchMs(0); setStopwatchRunning(false); }} className="grid size-8 place-items-center rounded-md text-white/65 outline-none hover:bg-white/[.08] focus-visible:ring-1 focus-visible:ring-white"><RotateCcw className="size-3.5" /></button></div></div>}
-    </div>
-  );
+  if (activeTool === "clock") return <ClockToolStatic now={currentTime} />;
 
   if (activeTool === "pomodoro") return (
-    <div className="flex h-full flex-col items-center justify-center text-center">
-      <p className="text-[10px] font-medium text-white/45">FOCUS SESSION</p>
-      <p aria-live="off" className="mt-2 text-[clamp(3rem,8vw,4.8rem)] font-light leading-none tracking-[-.07em] tabular-nums">{timerText(pomodoroSeconds)}</p>
-      <div className="mt-4 flex items-center gap-2"><button type="button" onClick={() => setTimerRunning(!timerRunning)} className={actionClass}>{timerRunning ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}{timerRunning ? "Pause" : pomodoroSeconds === 0 ? "Finished" : "Start focus"}</button><button type="button" aria-label="Reset focus timer" onClick={() => { setPomodoroSeconds(25 * 60); setTimerRunning(false); }} className="grid size-9 place-items-center rounded-[9px] bg-white/[.09] text-white/75 outline-none hover:bg-white/[.15] focus-visible:ring-2 focus-visible:ring-[#ffffff]"><RotateCcw className="size-3.5" /></button></div>
-      <p className="mt-3 text-[10px] text-white/45">25 minutes focus, 5 minute break</p>
+    <div className="mx-auto flex h-full w-full max-w-[390px] flex-col justify-center px-2">
+      <div className="flex items-center justify-between gap-4">
+        <div><p className="text-[9px] tracking-[0.16em] text-white/45">FOCUS SESSION</p><p className="mt-1 font-mono text-[34px] font-light leading-none tabular-nums">25:00</p></div>
+        <div className="flex shrink-0 items-center gap-1.5"><span className="flex h-8 min-w-[88px] items-center justify-center gap-1.5 rounded-lg bg-white px-3 text-[10px] text-black"><Play className="size-3" />Start</span><span className="grid size-8 place-items-center rounded-lg text-white/65"><RotateCcw className="size-3.5" /></span></div>
+      </div>
+      <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full w-0 bg-white/75" /></div>
+      <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[9px]"><span className="rounded-lg bg-white/15 px-2.5 py-1.5 text-white">Focus · 25 min</span><span className="rounded-lg px-2.5 py-1.5 text-white/55">Short break · 5 min</span><span className="rounded-lg px-2.5 py-1.5 text-white/55">Long break · 15 min</span></div>
+      <div className="mt-3 flex items-center justify-between gap-3 text-[9px] text-white/40"><span>Focus on one task</span><span className="shrink-0 font-mono tabular-nums">0/4 sessions</span></div>
     </div>
   );
 
-  if (activeTool === "finance") return (
-    <div className="grid h-full gap-4 md:grid-cols-[1fr_1.05fr]">
-      <div className="flex flex-col justify-center"><p className="text-[10px] text-white/45">Sample balance</p><p aria-live="polite" key={balance.toFixed(2)} className="finance-number-enter mt-2 text-[clamp(2rem,6vw,3rem)] font-medium leading-none tracking-[-.055em]">{money(balance)}</p><p className="mt-3 flex items-center gap-1 text-[10px] text-[#ffffff]"><ArrowDownLeft className="size-3" /> 8.4% this month</p><button type="button" onClick={() => setBalance((amount) => amount - 120)} className={"mt-4 w-fit " + actionClass}><Plus className="size-3.5" />Add ₱120 expense</button></div>
-      <div className="flex flex-col justify-center rounded-[14px] border border-white/[.08] bg-white/[.035] p-3.5"><div className="flex items-center justify-between"><p className="text-[10px] text-white/50">RECENT ACTIVITY</p><span className="text-[9px] text-white/40">Today</span></div>{[["Groceries", "−₱840"], ["Coffee", "−₱185"], ["Transport", "−₱96"]].map(([label, amount]) => <div key={label} className="flex items-center justify-between border-b border-white/[.07] py-2.5 last:border-0"><span className="text-[10px] text-white/80">{label}</span><span className="text-[10px] tabular-nums text-white/60">{amount}</span></div>)}</div>
-    </div>
-  );
+  if (activeTool === "finance") return <FinanceToolStatic />;
 
   if (activeTool === "calculator") return (
     <div className="flex h-full w-full items-center justify-between px-3">
@@ -377,9 +282,9 @@ function ToolSurface({
   );
 
   if (activeTool === "gym") return (
-    <div className="mx-auto grid h-full max-w-[510px] items-center gap-4 sm:grid-cols-[1fr_.8fr]">
-      <div><p className="text-[10px] text-white/45">TODAY’S SESSION</p><h3 className="mt-1 text-[20px] font-semibold tracking-[-.035em]">Upper body</h3><p className="mt-1 text-[10px] text-white/50">Strength, 35 min</p><button type="button" onClick={() => setCompletedSets(completedSets >= 4 ? 0 : completedSets + 1)} className={"mt-4 " + actionClass}>{completedSets >= 4 ? "Start over" : "Complete set " + (completedSets + 1)}</button></div>
-      <div className="rounded-[14px] border border-white/[.08] bg-white/[.035] p-4"><div className="flex items-center justify-between"><p className="text-[10px] text-white/50">Dumbbell press</p><span className="text-[10px] text-[#ffffff]">{completedSets}/4 sets</span></div><div className="mt-4 flex gap-2">{[0,1,2,3].map((set) => <span key={set} className={"h-2 flex-1 rounded-full " + (set < completedSets ? "bg-[#ffffff]" : "bg-white/[.12]")} />)}</div><p className="mt-3 text-[10px] text-white/65">10 reps , 18 kg</p></div>
+    <div className="mx-auto grid h-full min-h-0 w-full max-w-[660px] grid-cols-2 gap-4">
+      <div className="flex min-w-0 flex-col justify-between py-1"><div><p className="text-[10px] text-white/45">Gym Buddy</p><h2 className="mt-1 text-[28px] font-medium tracking-[-0.05em] text-white/95">Plan a session</h2><p className="mt-1 text-[11px] text-white/45">Set a goal, then we’ll build your workout.</p></div><div className="mt-3 grid grid-cols-2 gap-2.5">{[["Goal", "Build muscle"], ["Focus", "Full body"], ["Equipment", "Gym"], ["Time", "30 minutes"]].map(([label, value]) => <div key={label} className="min-w-0"><span className="text-[9px] font-medium text-white/55">{label}</span><span className="mt-1.5 flex h-9 items-center justify-between rounded-lg border border-white/[.11] bg-white/[.035] px-2 text-[10px] text-white/80">{value}<span className="text-white/35">⌄</span></span></div>)}</div><div className="mt-3 border-t border-white/[.08] pt-2.5"><span className="flex h-9 items-center justify-center rounded-lg bg-white text-[10px] font-medium text-[#17191d]">Build workout</span><p className="mt-1.5 text-center text-[8px] leading-3 text-white/35">Stop if you feel pain. This is not medical advice.</p></div></div>
+      <div className="min-h-0 min-w-0"><WorkoutBodyMap focus="Full body" /></div>
     </div>
   );
 
@@ -388,6 +293,54 @@ function ToolSurface({
       <p className="text-[10px] text-white/45">TODAY AT A GLANCE</p><h3 className="mt-1 text-[20px] font-semibold tracking-[-.035em]">Your calendar is clear.</h3><p className="mt-2 text-[11px] text-white/55">Add an event to see it here.</p>
     </div>
   );
+}
+
+function ClockToolStatic({ now }: { now: string }) {
+  const tabs = [
+    { label: "Alarms", icon: AlarmClock, selected: true },
+    { label: "World clock", icon: Globe2, selected: false },
+    { label: "Timer", icon: RotateCcw, selected: false },
+    { label: "Stopwatch", icon: Watch, selected: false },
+  ];
+  return <div className="flex h-full w-full flex-col px-5 py-3 text-white">
+    <div aria-label="Clock tools" className="flex shrink-0 items-center gap-1 border-b border-white/[.08] pb-2">
+      {tabs.map(({ label, icon: Icon, selected }) => <span key={label} className={"flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[10px] " + (selected ? "bg-white text-black" : "text-white/48")}><Icon aria-hidden="true" className="size-3.5" />{label}</span>)}
+      <time className="ml-auto font-mono text-[11px] tabular-nums text-white/48">{now}</time>
+    </div>
+    <div className="flex min-h-0 flex-1 flex-col pt-3">
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-mono text-[20px] font-light tabular-nums">07:00 <span className="font-sans text-[10px] text-white/45">AM</span></span>
+        <span className="flex h-8 items-center gap-1 rounded-md border border-white/[.12] px-2.5 text-[9px] text-white/30"><Plus className="size-3" />Add</span>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-4">
+        {["Hour", "Minute"].map((label) => <div key={label}><div className="flex justify-between text-[8px] text-white/35"><span>{label}</span><span className="font-mono text-white/70">{label === "Hour" ? "07" : "00"}</span></div><div className="relative mt-2 h-1 rounded-full bg-white/15"><span className="absolute left-[22%] top-1/2 size-3 -translate-y-1/2 rounded-full bg-white" /></div></div>)}
+      </div>
+      <div className="mt-3 flex items-center gap-1.5"><span className="mr-1 text-[9px] text-white/35">Repeat</span>{["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => <span key={day} className="grid size-6 place-items-center rounded-full bg-white/[.06] text-[7px] text-white/45">{day}</span>)}</div>
+      <div className="mt-3 flex min-h-0 flex-1 items-center justify-center border-t border-white/[.07] text-center text-[10px] text-white/35">No alarms yet. Add one above.</div>
+    </div>
+  </div>;
+}
+
+function FinanceToolStatic() {
+  const tabs = ["Activity", "Budgets", "Accounts", "Plans"];
+  const categories = [["Food", "#f3a46f"], ["Transport", "#7fb3f2"], ["Bills", "#b39bf4"], ["Rent", "#d38cb4"], ["Shopping", "#ed8c82"]];
+  return <div className="flex h-full min-h-0 w-full flex-col overflow-hidden px-5 py-3 text-white">
+    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[.08] pb-2.5">
+      <div role="tablist" aria-label="Finance views" className="flex items-center gap-1">{tabs.map((tab, index) => <span key={tab} role="tab" aria-selected={index === 0} className={"rounded-md px-2.5 py-1.5 text-[9px] " + (index === 0 ? "bg-white text-black" : "text-white/48")}>{tab}</span>)}</div>
+      <span className="flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-white/[.09] px-2 text-[9px] text-white/55">Hide amounts <span className="text-white/34">PHP</span></span>
+    </div>
+    <div aria-label="Spending summary" className="grid shrink-0 grid-cols-4 divide-x divide-white/[.08] border-b border-white/[.08] py-2.5">
+      {["Today", "This week", "This month", "Net this month"].map((label) => <div key={label} className="min-w-0 px-2 first:pl-0"><span className="block truncate text-[8px] text-white/38">{label}</span><span className="mt-1 block font-mono text-[10px] tabular-nums text-white/80">₱0.00</span></div>)}
+    </div>
+    <div className="mt-2 flex shrink-0 items-center justify-between"><span className="text-[9px] text-white/45">Quick add <span className="ml-1 text-white/25">Alt + Shift + E</span></span><span className="flex rounded-md border border-white/[.09] p-0.5 text-[8px]"><span className="rounded bg-white/[.1] px-2 py-1 text-white"><ArrowUpRight className="mr-1 inline size-3" />Expense</span><span className="px-2 py-1 text-white/40"><ArrowDownLeft className="mr-1 inline size-3" />Income</span></span></div>
+    <div className="mt-2 flex shrink-0 items-center gap-1.5 overflow-hidden">{categories.map(([label, color]) => <span key={label} className="flex h-6 shrink-0 items-center gap-1 rounded-full border border-white/[.08] px-2 text-[8px] text-white/55"><span className="size-1.5 rounded-full" style={{ backgroundColor: color }} />{label}</span>)}<span className="grid size-6 shrink-0 place-items-center rounded-full border border-dashed border-white/20 text-white/45"><Plus className="size-3" /></span></div>
+    <div className="mt-2 grid shrink-0 grid-cols-[1fr_1.2fr_auto] gap-1.5 border-y border-white/[.08] py-2">
+      <span className="flex h-8 items-center border border-white/10 bg-[#101010] px-2 text-[8px] text-white/35">PHP <span className="ml-auto font-mono text-[10px] text-white/70">0.00</span></span><span className="flex h-8 items-center border border-white/10 bg-[#101010] px-2 text-[9px] text-white/30">Add a note (optional)</span><span className="flex h-8 items-center gap-1 bg-white px-2.5 text-[9px] text-black"><Plus className="size-3" />Add</span>
+      <span className="col-span-3 flex items-center justify-between text-[8px] text-white/40"><span>Date <span className="ml-2 rounded border border-white/10 bg-[#101010] px-2 py-1">Today</span></span><span className="rounded border border-white/10 bg-[#101010] px-2 py-1 text-white/70">Cash account</span></span>
+    </div>
+    <div className="mt-2 flex h-8 shrink-0 items-center rounded-md border border-white/[.12] bg-[#141414] px-2.5 text-[9px] text-white/30">Search transactions</div>
+    <div className="flex min-h-0 flex-1 items-center justify-center text-[9px] text-white/32">No transactions yet.</div>
+  </div>;
 }
 
 function Waveform({ playing, color = "#ffffff" }: { playing: boolean; color?: string }) {
