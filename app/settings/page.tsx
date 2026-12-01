@@ -241,18 +241,16 @@ function IslandThemePicker({ themeId, setTheme, islandStyle }: { themeId: Island
   };
   return <section className="mt-6">
     <div className="mb-3"><h3 className="text-[12px] font-medium">Island theme</h3><p className="mt-1 text-[10px] text-white/42">Choose the colors of your island.</p></div>
-    <div role="radiogroup" aria-label="Island theme" onKeyDown={handleKeyDown} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <div role="radiogroup" aria-label="Island theme" onKeyDown={handleKeyDown} className="grid grid-cols-2 gap-2">
       {ISLAND_THEMES.map((theme, index) => {
         const selected = themeId === theme.id;
-        return <button key={theme.id} ref={(element) => { buttonRefs.current[index] = element; }} type="button" role="radio" aria-checked={selected} aria-label={theme.name} data-theme-id={theme.id} tabIndex={selected ? 0 : -1} onClick={() => setTheme(theme.id)} className={`group overflow-hidden rounded-lg border text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${selected ? "border-white/50 bg-white/[0.07]" : "border-white/[0.09] bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.04]"}`} style={selected ? { outlineColor: theme.accent } : undefined}>
-          <span aria-hidden="true" className="flex h-[72px] items-start justify-center overflow-hidden bg-white/[0.035]">
-            <span data-theme={theme.id} data-style={islandStyle} className={islandThemeStyles.themePreviewIsland} style={{ "--bg": theme.bg, "--fg": theme.fg, "--ac": theme.accent, "--f": "16px" } as CSSProperties}>
-              <span className="size-5 rounded-full border-[2.5px]" style={{ borderColor: "var(--ac)" }} />
-              <span className="font-mono text-[11px] font-semibold tabular-nums text-[color:var(--fg)]">19:18</span>
-              <span className="flex h-4 items-center gap-[2px]" style={{ color: "var(--fg)" }}>{[7, 12, 9, 15, 10, 13].map((height, waveIndex) => <span key={waveIndex} className="w-[2px] rounded-full bg-[color:var(--fg)]" style={{ height }} />)}</span>
-            </span>
+        return <button key={theme.id} ref={(element) => { buttonRefs.current[index] = element; }} type="button" role="radio" aria-checked={selected} aria-label={theme.name} data-theme-id={theme.id} tabIndex={selected ? 0 : -1} onClick={() => setTheme(theme.id)} className={`group flex min-w-0 flex-col items-center gap-2 rounded-lg border px-1.5 py-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${selected ? "border-white/45 bg-white/[0.07]" : "border-white/[0.09] bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.04]"}`} style={selected ? { outlineColor: theme.accent } : undefined}>
+          <span aria-hidden="true" data-theme={theme.id} className="flex h-7 w-[min(100%,88px)] items-center justify-center gap-[6px] rounded-full shadow-sm" style={{ backgroundColor: theme.bg, color: theme.fg, boxShadow: theme.id === "white" ? "0 0 0 1px rgba(0,0,0,.15)" : undefined }}>
+            <span className="size-[7px] shrink-0 rounded-full" style={{ backgroundColor: theme.accent }} />
+            <span className="h-[4px] w-6 rounded-full" style={{ backgroundColor: theme.fg, opacity: .84 }} />
+            <span className="flex h-3 items-center gap-[2px]">{[4, 8, 5, 10, 6, 8].map((height, waveIndex) => <span key={waveIndex} className="w-[2px] rounded-full" style={{ height, backgroundColor: theme.fg }} />)}</span>
           </span>
-          <span className="flex min-h-9 items-center justify-between gap-2 px-2.5 text-[10px] font-medium text-white/75"><span>{theme.name}</span>{selected && <Check aria-hidden="true" className="size-3.5 shrink-0" style={{ color: theme.accent }} />}</span>
+          <span className="flex min-h-7 items-center justify-center gap-1 text-center text-[9px] font-medium leading-tight text-white/75">{theme.name}{selected && <Check aria-hidden="true" className="size-3 shrink-0" style={{ color: theme.accent }} />}</span>
         </button>;
       })}
     </div>
