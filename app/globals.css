@@ -423,12 +423,12 @@ body {
 
 .preview-classic-flare::before {
   right: calc(100% - 1px);
-  background: radial-gradient(circle at 0 100%, transparent 23.5px, #050505 24px);
+  background: radial-gradient(circle at 0 100%, transparent 23.5px, var(--bg, #050505) 24px);
 }
 
 .preview-classic-flare::after {
   left: calc(100% - 1px);
-  background: radial-gradient(circle at 100% 100%, transparent 23.5px, #050505 24px);
+  background: radial-gradient(circle at 100% 100%, transparent 23.5px, var(--bg, #050505) 24px);
 }
 
 @media (prefers-reduced-motion: reduce) {
