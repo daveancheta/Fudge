@@ -7,6 +7,7 @@ import {
   Plus, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2,
 } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
+import { playCollapse, playExpand } from "@/lib/uiSound";
 
 export type ToolId = "chat" | "calendar" | "todo" | "meeting" | "clock" | "pomodoro" | "finance" | "calculator" | "gym";
 export type ModeId = "plan" | "focus" | "spend" | "train";
@@ -104,6 +105,8 @@ export default function AppPreview({
       setMediaPlaying(false);
     }
   };
+  const expandPreviewIsland = () => { playExpand(); setExpanded(true); };
+  const collapsePreviewIsland = () => { playCollapse(); setExpanded(false); };
   const seekMedia = (seconds: number) => {
     const audio = audioRef.current;
     if (audio) audio.currentTime = Math.max(0, Math.min(audio.duration || 247, audio.currentTime + seconds));
@@ -161,12 +164,12 @@ export default function AppPreview({
               {!expanded ? (
                 activeTool === "chat" ? (
                   <div role="group" aria-label="What If I Call media controls" className="flex h-full w-full items-center gap-2 px-3">
-                    <button type="button" aria-label="Open Fudge Island media controls" aria-expanded="false" onClick={() => setExpanded(true)} className="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white">
+                    <button type="button" aria-label="Open Fudge Island media controls" aria-expanded="false" onClick={expandPreviewIsland} className="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white">
                       <Waveform playing={mediaPlaying} color="#5968ff" /><span className="min-w-0 flex-1"><span className="block truncate text-[10px] font-semibold text-white/90">What If I Call (Merry...)</span><span className="block truncate text-[9px] text-white/50">Alex Crichton</span></span><img src="/what-if-i-call-cover.jpg" alt="" className="size-8 shrink-0 rounded-full object-cover" />
                     </button>
                   </div>
                 ) : (
-                  <button type="button" aria-expanded="false" aria-label={"Open Fudge Island. Current tool: " + toolInfo[activeTool].label} onClick={() => setExpanded(true)} className="flex h-full w-full cursor-pointer items-center justify-center gap-3 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white sm:px-6">
+                  <button type="button" aria-expanded="false" aria-label={"Open Fudge Island. Current tool: " + toolInfo[activeTool].label} onClick={expandPreviewIsland} className="flex h-full w-full cursor-pointer items-center justify-center gap-3 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white sm:px-6">
                     {activeTool === "finance" ? (
                       <span className="font-mono text-[13px] font-medium tabular-nums">{money(balance)}</span>
                     ) : activeTool === "pomodoro" && timerRunning ? (
@@ -180,7 +183,7 @@ export default function AppPreview({
                 <div className="flex h-full flex-col">
                   <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-white/[.08] px-5 py-3">
                     <div className="flex items-center gap-2.5"><img src="/icon.svg" alt="" className="size-7 rounded-[8px]" /><span className="text-[12px] font-medium tracking-[-.02em] text-white/90">Fudge</span></div>
-                    <button type="button" aria-label="Collapse Dynamic Island" onClick={() => setExpanded(false)} className="grid size-6 place-items-center rounded-full outline-none focus-visible:ring-1 focus-visible:ring-white"><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>
+                    <button type="button" aria-label="Collapse Dynamic Island" onClick={collapsePreviewIsland} className="grid size-6 place-items-center rounded-full outline-none focus-visible:ring-1 focus-visible:ring-white"><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>
                   </header>
                   <nav aria-label="Expanded sections" className="flex h-10 shrink-0 items-center justify-between border-b border-white/[.08] px-5">
                     <button type="button" aria-pressed={activeTool === "chat"} onClick={() => setActiveTool("chat")} className={"rounded-md px-2.5 py-1.5 text-[11px] outline-none focus-visible:ring-1 focus-visible:ring-white/70 " + (activeTool === "chat" ? "bg-white text-black" : "text-white/55 hover:bg-white/[.06] hover:text-white")}>Chat</button>
@@ -222,8 +225,8 @@ export default function AppPreview({
             </div>
           </div>
 
-          {expanded && activeTool === "chat" && <div aria-hidden="true" className="pointer-events-none absolute left-0 top-1/2 z-20 hidden h-40 w-9 -translate-y-1/2 flex-col items-center justify-between rounded-full border border-white/[.12] bg-[#111] py-3 text-white/70 shadow-lg md:flex" style={{ left: "calc(50% - min(230px, 41vw) - 44px)" }}><Sun className="size-4" /><span className="relative h-24 w-1.5 rounded-full bg-white/25"><span className="absolute bottom-[35%] left-1/2 size-4 -translate-x-1/2 rounded-full bg-white shadow" /></span><SunDim className="size-3.5 text-white/50" /></div>}
-          {expanded && activeTool === "chat" && <div aria-hidden="true" className="pointer-events-none absolute right-0 top-1/2 z-20 hidden h-40 w-9 -translate-y-1/2 flex-col items-center justify-between rounded-full border border-white/[.12] bg-[#111] py-3 text-white/70 shadow-lg md:flex" style={{ right: "calc(50% - min(230px, 41vw) - 44px)" }}><Volume2 className="size-4" /><span className="relative h-24 w-1.5 rounded-full bg-white/25"><span className="absolute bottom-[62%] left-1/2 size-4 -translate-x-1/2 rounded-full bg-white shadow" /></span><Volume1 className="size-3.5 text-white/50" /></div>}
+          {expanded && activeTool === "chat" && <div aria-hidden="true" className="pointer-events-none absolute left-0 z-20 hidden h-40 w-9 -translate-y-1/2 flex-col items-center justify-between rounded-full border border-white/[.12] bg-[#111] py-3 text-white/70 shadow-lg md:flex" style={{ left: "calc(50% - min(230px, 41vw) - 44px)", top: `calc(${islandStyle === "classic" ? 0 : 16}px + min(148px, calc(41vw - 20px)))` }}><Sun className="size-4" /><span className="relative h-24 w-1.5 rounded-full bg-white/25"><span className="absolute bottom-[35%] left-1/2 size-4 -translate-x-1/2 rounded-full bg-white shadow" /></span><SunDim className="size-3.5 text-white/50" /></div>}
+          {expanded && activeTool === "chat" && <div aria-hidden="true" className="pointer-events-none absolute right-0 z-20 hidden h-40 w-9 -translate-y-1/2 flex-col items-center justify-between rounded-full border border-white/[.12] bg-[#111] py-3 text-white/70 shadow-lg md:flex" style={{ right: "calc(50% - min(230px, 41vw) - 44px)", top: `calc(${islandStyle === "classic" ? 0 : 16}px + min(148px, calc(41vw - 20px)))` }}><Volume2 className="size-4" /><span className="relative h-24 w-1.5 rounded-full bg-white/25"><span className="absolute bottom-[62%] left-1/2 size-4 -translate-x-1/2 rounded-full bg-white shadow" /></span><Volume1 className="size-3.5 text-white/50" /></div>}
           <div className="absolute inset-x-0 bottom-0 z-20 flex h-11 items-center justify-between border-t border-white/65 bg-[#f5f7fb]/90 px-3 text-[#455166] shadow-[0_-5px_22px_rgba(40,57,82,.08)] backdrop-blur-xl sm:h-12 sm:px-5">
             <div className="flex items-center gap-2.5 sm:gap-4">
               <span aria-label="Windows" className="grid size-7 place-items-center text-[#315deb]"><WindowsLogo /></span>
