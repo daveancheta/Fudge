@@ -190,7 +190,7 @@ function ModeSurface({ mode }: { mode: ModeId }) {
     <div className="flex min-h-[220px] items-center justify-center bg-[#e3e9f1] p-5 sm:p-8">
       <div className="w-full max-w-[430px] rounded-[17px] border border-white bg-white p-5 shadow-[0_14px_30px_rgba(27,45,74,.09)] sm:p-6">
         <div className="flex items-center justify-between text-[9px] text-[#778397]"><span>AVAILABLE BALANCE</span><span className="rounded-full bg-[#eaf4d3] px-2 py-1 text-[#476522]">This month</span></div>
-        <div className="mt-2 font-display text-[36px] tracking-[-.05em] text-[#17202e]" style={{ fontFamily: '"Segoe UI", sans-serif' }}>₱12,450.80</div>
+        <div className="mt-2 font-display text-[36px] tracking-[-.05em] text-[#17202e]">₱12,450.80</div>
         <div className="mt-4 grid grid-cols-2 gap-2 border-t border-[#e7ebf1] pt-3"><div><span className="text-[9px] text-[#7b8798]">Spent</span><p className="mt-1 text-[12px] font-semibold text-[#17202e]">₱8,240.00</p></div><div><span className="text-[9px] text-[#7b8798]">Recent</span><p className="mt-1 text-[12px] font-semibold text-[#17202e]">Groceries, ₱840</p></div></div>
       </div>
     </div>
@@ -215,7 +215,7 @@ function StoreBlock({ id }: { id?: string }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <MicrosoftStoreBadge />
           <div className="flex flex-col">
-            <span className="font-display text-[23px] font-semibold leading-none tracking-[-.03em] text-[#17202e]" style={{ fontFamily: '"Segoe UI", sans-serif' }}>₱99</span>
+            <span className="font-display text-[23px] font-semibold leading-none tracking-[-.03em] text-[#17202e]">₱99</span>
             <span className="mt-1.5 text-[10px] text-[#616d7f]">One-time purchase. No subscription.</span>
           </div>
         </div>
