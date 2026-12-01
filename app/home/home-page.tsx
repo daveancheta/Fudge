@@ -1,90 +1,247 @@
 "use client";
 
-import { useRef } from "react";
-import { AlarmClock, ArrowDownToLine, Calculator, CalendarDays, Check, ChartNoAxesCombined, Download, Dumbbell, ListChecks, Timer, Video } from "lucide-react";
-import AppPreview from "./app-preview";
+import { useState } from "react";
+import { ArrowRight, AudioLines, Check, Timer } from "lucide-react";
+import AppPreview, { modes, type ModeId, type ToolId } from "./app-preview";
 
-const installers = [
-  { name: "Fudge Setup", detail: "Recommended · guided installation", file: "fudge_0.1.0_x64-setup.exe", size: "10.94 MiB", href: "/downloads/fudge_0.1.0_x64-setup.exe", primary: true },
-  { name: "Windows Installer", detail: "MSI package", file: "fudge_0.1.0_x64_en-US.msi", size: "11.80 MiB", href: "/downloads/fudge_0.1.0_x64_en-US.msi", primary: false },
-];
+const modeCopy: Record<ModeId, { title: string; description: string; action: ToolId; note: string }> = {
+  plan: {
+    title: "Keep the next thing in view.",
+    description: "Check your calendar, meeting details, tasks, alarms, and stopwatch without losing your place.",
+    action: "calendar",
+    note: "Calendar, To-do, Meeting, Clock",
+  },
+  focus: {
+    title: "Stay with the work in front of you.",
+    description: "Run a Pomodoro session and keep media controls close. The timer stays visible when the Island folds away.",
+    action: "pomodoro",
+    note: "Pomodoro and media controls",
+  },
+  spend: {
+    title: "Know where your money goes.",
+    description: "Log spending, follow your balance, and use the built-in calculator for quick totals.",
+    action: "finance",
+    note: "Finance tracker and Calculator",
+  },
+  train: {
+    title: "Pick up at your next set.",
+    description: "Keep your workout plan, rep target, and set count in sight while you train.",
+    action: "gym",
+    note: "Gym Buddy",
+  },
+};
 
-const tools = [
-  { icon: CalendarDays, name: "Calendar", description: "Keep upcoming dates and plans close at hand.", done: false },
-  { icon: Timer, name: "Pomodoro", description: "Focus in timed sessions, take restorative breaks, and keep your timer close.", done: false },
-  { icon: AlarmClock, name: "Clock", description: "Set alarms, check world clocks, run a timer, or track laps on a stopwatch.", done: false },
-  { icon: Video, name: "Meeting", description: "Keep meeting details and your next session in view.", done: false },
-  { icon: Calculator, name: "Calculator", description: "Make quick calculations without leaving your current task.", done: false },
-  { icon: ListChecks, name: "To-do list", description: "Capture tasks, organize projects, and see what needs your attention today." },
-  { icon: ChartNoAxesCombined, name: "Finance tracker", description: "Log spending, follow budgets, and keep account balances in view." },
-  { icon: Dumbbell, name: "Gym Buddy", description: "Keep workout plans and progress close during your day.", done: false },
-];
+export default function HomePage() {
+  const [activeTool, setActiveTool] = useState<ToolId>("calendar");
+  const [expanded, setExpanded] = useState(false);
+  const [islandStyle, setIslandStyle] = useState<"classic" | "floating">("classic");
+  const activeMode = modes.find((mode) => mode.tools.includes(activeTool))?.id ?? "plan";
 
-export default function DownloadPage() {
-  const downloadRef = useRef<HTMLDivElement>(null);
-  const previewRef = useRef<HTMLElement>(null);
-  const toolsRef = useRef<HTMLElement>(null);
-  const pageRef = useRef<HTMLElement>(null);
-  const scrollTo = (ref: { current: HTMLElement | null }) => {
-    const page = pageRef.current;
-    const target = ref.current;
-    if (!page || !target) return;
-    const top = target.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop - 80;
-    page.scrollTo({ top: Math.max(0, Math.min(top, page.scrollHeight - page.clientHeight)), behavior: "smooth" });
-  };
+  function tryMode(tool: ToolId) {
+    setActiveTool(tool);
+    setExpanded(true);
+    document.getElementById("demo")?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "center",
+    });
+  }
+
   return (
-    <main ref={pageRef} className="home-scroll min-h-dvh overflow-x-hidden bg-white text-[#17191c]">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-9 sm:py-7">
-        <a href="/home" aria-label="Fudge home" className="inline-flex items-center gap-2.5">
+    <main className="home-scroll min-h-dvh overflow-x-hidden bg-[#f8f9fc] text-[#151821]">
+      <header className="mx-auto flex w-full max-w-[1180px] items-center justify-between px-5 py-4 sm:px-8 sm:py-5">
+        <a href="/home" aria-label="Fudge home" className="inline-flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-4">
           <FudgeMark />
-          <span className="text-[19px] font-semibold tracking-[-.055em]">fudge</span>
+          <span className="font-display text-[19px] font-semibold tracking-[-.045em]">fudge</span>
         </a>
-        <nav aria-label="Page navigation" className="flex items-center gap-5 text-[12px] text-[#69717a] sm:gap-8">
-          <button type="button" onClick={() => scrollTo(toolsRef)} className="transition-colors hover:text-[#17191c]">Features</button>
-          <button type="button" onClick={() => scrollTo(previewRef)} className="transition-colors hover:text-[#17191c]">Preview</button>
-          <button type="button" onClick={() => scrollTo(downloadRef)} className="rounded-full bg-[#17191c] px-4 py-2.5 font-medium text-white transition-colors hover:bg-[#34383d]">Download</button>
+        <nav aria-label="Page navigation" className="flex items-center gap-4 text-[12px] text-[#596477] sm:gap-7">
+          <a href="#features" className="rounded-md outline-none hover:text-[#151821] focus-visible:ring-2 focus-visible:ring-[#315deb]">How it helps</a>
+          <a href="#privacy" className="hidden rounded-md outline-none hover:text-[#151821] focus-visible:ring-2 focus-visible:ring-[#315deb] sm:inline">Privacy</a>
+          <a href="#download" className="rounded-full bg-[#17202e] px-4 py-2.5 font-semibold text-white outline-none transition-colors hover:bg-[#315deb] focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2">Get Fudge</a>
         </nav>
       </header>
 
-      <section className="mx-auto grid w-full max-w-6xl gap-12 px-5 pb-12 pt-14 sm:px-9 sm:pb-16 sm:pt-20 lg:grid-cols-[1fr_.72fr] lg:items-end lg:gap-20">
-        <div>
-          <h1 className="max-w-2xl text-[clamp(3.3rem,8vw,6.5rem)] font-medium leading-[.94] tracking-[-.075em]">Make room for<br />what matters.</h1>
-          <p className="mt-6 max-w-lg text-[15px] leading-7 text-[#69717a]">Focus, plan your day, track spending, and keep useful controls a glance away in the Fudge Dynamic Island.</p>
+      <section className="mx-auto w-full max-w-[1180px] px-5 pb-12 pt-9 sm:px-8 sm:pb-16 sm:pt-14">
+        <div className="mb-7 grid gap-6 sm:mb-9 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div className="max-w-2xl">
+            <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#cfd8e8] bg-white px-3 py-1.5 text-[11px] font-medium text-[#4b5a70]">
+              <WindowsMark /> Made for Windows
+            </p>
+            <h1 className="font-display max-w-3xl text-[clamp(2.6rem,6.4vw,5.4rem)] leading-[.97] tracking-[-.055em]">
+              Your day, one glance away.
+            </h1>
+            <p className="mt-4 max-w-xl text-[14px] leading-6 text-[#5e697a] sm:text-[15px]">
+              Check your calendar, start a focus timer, track spending, or control music without leaving the app you’re using.
+            </p>
+          </div>
+          <StoreBlock id="download" />
         </div>
-        <div ref={downloadRef} className="home-scroll-target scroll-mt-20 border-t border-[#e7e9ec]">
-          {installers.map((installer) => <div key={installer.file} className="flex items-center gap-4 border-b border-[#e7e9ec] py-4">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f3f4f5] text-[#444b53]">{installer.primary ? <Download className="size-4" /> : <ArrowDownToLine className="size-4" />}</span>
-            <span className="min-w-0 flex-1"><span className="block text-[13px] font-medium">{installer.name}</span><span className="mt-1 block truncate text-[11px] text-[#818890]">{installer.detail} · {installer.size}</span></span>
-            <a href={installer.href} download={installer.file} aria-label={`Download ${installer.name}`} className={`rounded-lg px-3.5 py-2.5 text-[11px] font-medium transition-colors ${installer.primary ? "bg-[#17191c] text-white hover:bg-[#34383d]" : "border border-[#e2e5e8] text-[#34383d] hover:bg-[#f6f7f8]"}`}>Download</a>
-          </div>)}
-          <p className="mt-3 flex items-center gap-1.5 text-[10px] text-[#858c93]"><Check className="size-3 text-[#5e9a78]" /> Windows 10 and 11 · x64</p>
+
+        <AppPreview
+          activeTool={activeTool}
+          setActiveTool={setActiveTool}
+          expanded={expanded}
+          setExpanded={setExpanded}
+          islandStyle={islandStyle}
+          setIslandStyle={setIslandStyle}
+        />
+      </section>
+
+      <section id="features" className="scroll-mt-10 border-y border-[#e1e6ef] bg-white px-5 py-14 sm:px-8 sm:py-20">
+        <div className="mx-auto max-w-[1180px]">
+          <div className="mb-8 flex flex-col justify-between gap-5 sm:mb-10 sm:flex-row sm:items-end">
+            <div>
+              <h2 className="font-display max-w-xl text-[clamp(2rem,4vw,3.3rem)] leading-[1.02] tracking-[-.045em]">A small space for the next thing.</h2>
+              <p className="mt-3 max-w-lg text-[13px] leading-6 text-[#626d7c]">Choose what you need now. The rest stays tucked into the Island.</p>
+            </div>
+            <div className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-[#d9e0eb] bg-[#f3f6fa] p-1" role="tablist" aria-label="Explore Fudge by moment">
+              {modes.map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeMode === mode.id}
+                  onClick={() => setActiveTool(mode.tools[0])}
+                  className={"rounded-lg px-3.5 py-2 text-[11px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#315deb] " + (activeMode === mode.id ? "bg-white text-[#17202e] shadow-[0_1px_4px_rgba(25,39,62,.12)]" : "text-[#697589] hover:text-[#17202e]")}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <ModeSpotlight mode={activeMode} onTry={() => tryMode(modeCopy[activeMode].action)} />
         </div>
       </section>
 
-      <div className="border-y border-[#eceef0] bg-[#f7f8f9] pt-12 sm:pt-16"><AppPreview sectionRef={previewRef} /></div>
-
-      <section ref={toolsRef} className="home-scroll-target mx-auto w-full max-w-6xl scroll-mt-20 px-5 py-16 sm:px-9 sm:py-24">
-        <div className="max-w-xl"><p className="text-[12px] font-medium text-[#69717a]">One small place for the essentials</p><h2 className="mt-3 text-4xl font-medium leading-[1.02] tracking-[-.06em] sm:text-5xl">Your day, within reach.</h2><p className="mt-4 text-[14px] leading-6 text-[#69717a]">Open the Island when you need more room. Collapse it to keep the next useful thing in sight.</p></div>
-        <div className="mt-10 grid border-t border-[#e7e9ec] sm:grid-cols-2">
-          {tools.map(({ icon: Icon, name, description, done }, index) => <article key={name} className={`flex gap-4 border-b border-[#e7e9ec] py-6 ${index % 2 === 0 ? "sm:pr-8" : "sm:border-l sm:pl-8"}`}>
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f3f4f5] text-[#3f474f]"><Icon aria-hidden="true" className="size-[17px]" /></span>
-            <div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-3"><h3 className="text-[14px] font-semibold">{name}</h3>{done && <span className="shrink-0 rounded-full bg-[#edf5ef] px-2 py-1 text-[9px] font-medium text-[#4b7c5b]">Done</span>}</div><p className="mt-1.5 max-w-sm text-[12px] leading-5 text-[#737b83]">{description}</p></div>
-          </article>)}
+      <section id="privacy" className="scroll-mt-8 bg-[#17202e] px-5 py-14 text-white sm:px-8 sm:py-[72px]">
+        <div className="mx-auto grid max-w-[1180px] gap-8 sm:grid-cols-[.9fr_1fr] sm:items-center sm:gap-16">
+          <div>
+            <p className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#c8f36a]"><span className="size-2 rounded-full bg-[#c8f36a]" /> Private by default</p>
+            <h2 className="font-display mt-4 max-w-lg text-[clamp(2.1rem,4.8vw,4rem)] leading-[.98] tracking-[-.045em]">Your day stays yours.</h2>
+          </div>
+          <div className="max-w-xl border-l-2 border-[#c8f36a] pl-5 sm:pl-7">
+            <p className="text-[15px] leading-7 text-white/85">Fudge keeps your calendar, tasks, budgets, settings, and activity on this device. They stay on your PC.</p>
+          </div>
         </div>
-        <p className="mt-8 max-w-2xl text-[12px] leading-6 text-[#858c93]">The Island also brings together media controls, quick commands, and customizable settings. Your tasks, budgets, and preferences stay on your device.</p>
       </section>
 
-      <footer className="mx-auto flex w-full max-w-6xl items-center justify-between border-t border-[#e7e9ec] px-5 py-5 text-[10px] text-[#858c93] sm:px-9"><span>© {new Date().getFullYear()} Fudge</span><span className="inline-flex items-center gap-2"><FudgeMark small /> Built to stay out of the way</span></footer>
+      <section className="px-5 py-14 sm:px-8 sm:py-20">
+        <div className="mx-auto max-w-[1180px]">
+          <div className="mb-8 flex flex-col gap-3 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
+            <div><p className="text-[12px] font-medium text-[#52617a]">Coming soon to Microsoft Store</p><h2 className="font-display mt-2 text-[clamp(2rem,4vw,3rem)] tracking-[-.04em]">Put Fudge at the top of your screen.</h2></div>
+            <p className="max-w-sm text-[12px] leading-5 text-[#667184]">One quick glance for the things you use every day.</p>
+          </div>
+          <StoreBlock />
+        </div>
+      </section>
+
+      <footer className="mx-auto flex w-full max-w-[1180px] items-center justify-between border-t border-[#e1e6ef] px-5 py-5 text-[10px] text-[#6c788a] sm:px-8">
+        <span>© {new Date().getFullYear()} Fudge</span><span>Fudge for Windows</span>
+      </footer>
     </main>
   );
 }
 
-function FudgeMark({ small = false }: { small?: boolean }) {
-  return <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-xl bg-[#17191c] text-white ${small ? "size-6 rounded-lg" : "size-9"}`}>
-    <svg viewBox="0 0 36 36" className={small ? "size-4" : "size-[23px]"} fill="none">
-      <circle cx="12" cy="12.5" r="1.8" fill="currentColor" />
-      <circle cx="24" cy="12.5" r="1.8" fill="currentColor" />
-      <path d="M9 22.5h2.4l2-3.5 3.1 7 3.1-7 2 3.5H27" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+function ModeSpotlight({ mode, onTry }: { mode: ModeId; onTry: () => void }) {
+  const copy = modeCopy[mode];
+  const surfaces: Record<ModeId, string> = {
+    plan: "bg-[#eaf0fa]",
+    focus: "bg-[#17202e] text-white",
+    spend: "bg-[#f0f4f8]",
+    train: "bg-[#c8f36a] text-[#17202e]",
+  };
+  return (
+    <article key={mode} className={"mode-spotlight grid min-h-[270px] overflow-hidden rounded-[22px] " + surfaces[mode] + " sm:min-h-[310px] sm:grid-cols-[.8fr_1.2fr]"}>
+      <div className="flex flex-col items-start justify-center px-6 py-7 sm:px-10 sm:py-10">
+        <p className={"text-[11px] font-semibold " + (mode === "focus" ? "text-[#c8f36a]" : mode === "train" ? "text-[#304512]" : "text-[#315deb]")}>{copy.note}</p>
+        <h3 className="font-display mt-3 max-w-sm text-[clamp(1.8rem,3vw,2.75rem)] leading-[1.02] tracking-[-.045em]">{copy.title}</h3>
+        <p className={"mt-3 max-w-sm text-[12px] leading-5 " + (mode === "focus" ? "text-white/65" : mode === "train" ? "text-[#34461e]" : "text-[#586579]")}>{copy.description}</p>
+        <button type="button" onClick={onTry} className={"mt-5 inline-flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-[11px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2 " + (mode === "focus" ? "bg-[#c8f36a] text-[#17202e] hover:bg-[#d7fa8c] focus-visible:ring-offset-[#17202e]" : mode === "train" ? "bg-[#17202e] text-white hover:bg-[#315deb] focus-visible:ring-offset-[#c8f36a]" : "bg-[#17202e] text-white hover:bg-[#315deb]")}>
+          Try {copy.action === "calendar" ? "Plan" : copy.action === "pomodoro" ? "Focus" : copy.action === "finance" ? "Spend" : "Train"} <ArrowRight aria-hidden="true" className="size-3.5" />
+        </button>
+      </div>
+      <ModeSurface mode={mode} />
+    </article>
+  );
+}
+
+function ModeSurface({ mode }: { mode: ModeId }) {
+  if (mode === "plan") return (
+    <div className="relative flex min-h-[220px] items-center justify-center overflow-hidden p-5 sm:p-8">
+      <div aria-hidden="true" className="absolute right-[12%] top-8 h-40 w-52 rotate-[-6deg] border border-white/70 bg-white/55" />
+      <div className="relative w-full max-w-[430px] rounded-[17px] bg-[#151922] p-4 text-white shadow-[0_16px_32px_rgba(27,45,74,.2)] sm:p-5">
+        <div className="flex items-center justify-between"><span className="text-[10px] font-semibold">Calendar</span><span className="text-[9px] text-white/45">TODAY</span></div>
+        <div className="mt-4 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.04] p-3.5"><span className="mt-0.5 h-9 w-[3px] rounded-full bg-[#315deb]" /><span><span className="block text-[11px] font-semibold">Product review</span><span className="mt-1 block text-[9px] text-white/50">10:30 AM, Design room</span></span><span className="ml-auto rounded-full bg-[#c8f36a] px-2 py-1 text-[8px] font-semibold text-[#17202e]">Next</span></div>
+        <div className="mt-3 flex gap-2 text-[9px] text-white/60"><span className="rounded-md bg-white/[.07] px-2 py-1.5">2 tasks</span><span className="rounded-md bg-white/[.07] px-2 py-1.5">1 meeting</span><span className="rounded-md bg-white/[.07] px-2 py-1.5">7:00 alarm</span></div>
+      </div>
+    </div>
+  );
+  if (mode === "focus") return (
+    <div className="flex min-h-[220px] items-center justify-center bg-[#202a3b] p-5 sm:p-8">
+      <div className="w-full max-w-[390px] rounded-[17px] border border-white/[.12] bg-white/[.045] p-5 text-white sm:p-6">
+        <div className="flex items-center justify-between"><span className="flex items-center gap-2 text-[10px] font-semibold"><Timer className="size-3.5 text-[#c8f36a]" /> Focus</span><span className="text-[9px] text-white/45">SESSION 2 OF 4</span></div>
+        <div className="mt-5 flex items-end justify-between"><span className="font-display text-[43px] leading-none tracking-[-.06em]">24:18</span><AudioLines className="mb-1 size-5 text-[#c8f36a]" /></div>
+        <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full w-[62%] rounded-full bg-[#c8f36a]" /></div>
+        <div className="mt-4 flex items-center justify-between text-[9px] text-white/50"><span>Midnight City by M83</span><span>Break after this</span></div>
+      </div>
+    </div>
+  );
+  if (mode === "spend") return (
+    <div className="flex min-h-[220px] items-center justify-center bg-[#e3e9f1] p-5 sm:p-8">
+      <div className="w-full max-w-[430px] rounded-[17px] border border-white bg-white p-5 shadow-[0_14px_30px_rgba(27,45,74,.09)] sm:p-6">
+        <div className="flex items-center justify-between text-[9px] text-[#778397]"><span>AVAILABLE BALANCE</span><span className="rounded-full bg-[#eaf4d3] px-2 py-1 text-[#476522]">This month</span></div>
+        <div className="mt-2 font-display text-[36px] tracking-[-.05em] text-[#17202e]" style={{ fontFamily: '"Segoe UI", sans-serif' }}>₱12,450.80</div>
+        <div className="mt-4 grid grid-cols-2 gap-2 border-t border-[#e7ebf1] pt-3"><div><span className="text-[9px] text-[#7b8798]">Spent</span><p className="mt-1 text-[12px] font-semibold text-[#17202e]">₱8,240.00</p></div><div><span className="text-[9px] text-[#7b8798]">Recent</span><p className="mt-1 text-[12px] font-semibold text-[#17202e]">Groceries, ₱840</p></div></div>
+      </div>
+    </div>
+  );
+  return (
+    <div className="flex min-h-[220px] items-center justify-center bg-[#d6efa3] p-5 sm:p-8">
+      <div className="w-full max-w-[400px] rounded-[17px] bg-[#17202e] p-5 text-white shadow-[0_15px_32px_rgba(35,55,22,.2)] sm:p-6">
+        <div className="flex items-center justify-between"><span className="text-[10px] font-semibold">Upper body</span><span className="text-[9px] text-white/50">TODAY’S SESSION</span></div>
+        <p className="mt-1 text-[9px] text-white/55">Dumbbell press, 18 kg</p>
+        <div className="mt-5 flex gap-2">{[0, 1, 2, 3].map((set) => <span key={set} className={"h-2 flex-1 rounded-full " + (set < 2 ? "bg-[#c8f36a]" : "bg-white/15")} />)}</div>
+        <div className="mt-2 flex justify-between text-[9px] text-white/55"><span>2 sets complete</span><span>10 reps each</span></div>
+      </div>
+    </div>
+  );
+}
+
+function StoreBlock({ id }: { id?: string }) {
+  return (
+    <div id={id} className="scroll-mt-8 rounded-[18px] border border-[#dce2ec] bg-white p-4 shadow-[0_4px_16px_rgba(23,40,68,.045)] sm:p-5 lg:min-w-[445px]">
+      <div className="flex flex-col gap-4">
+        <div><p className="text-[13px] font-semibold text-[#17202e]">Fudge for Windows</p><p className="mt-1 text-[11px] text-[#748095]">A quicker way to get Fudge on your PC.</p></div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <MicrosoftStoreBadge />
+          <div className="flex flex-col">
+            <span className="font-display text-[23px] font-semibold leading-none tracking-[-.03em] text-[#17202e]" style={{ fontFamily: '"Segoe UI", sans-serif' }}>₱99</span>
+            <span className="mt-1.5 text-[10px] text-[#616d7f]">One-time purchase. No subscription.</span>
+          </div>
+        </div>
+      </div>
+      <p className="mt-3 text-[10px] text-[#7b8798]">Store listing coming soon.</p>
+    </div>
+  );
+}
+
+function MicrosoftStoreBadge() {
+  return (
+    <button type="button" disabled aria-label="Microsoft Store listing coming soon" className="inline-flex h-[52px] shrink-0 items-center gap-3 rounded-[7px] border border-[#373737] bg-[#050505] px-3.5 text-left text-white shadow-[0_2px_5px_rgba(0,0,0,.14)] disabled:cursor-not-allowed">
+      <span aria-hidden="true" className="grid size-[22px] grid-cols-2 gap-[2px]">
+        <span className="bg-[#f35325]" /><span className="bg-[#81bc06]" /><span className="bg-[#05a6f0]" /><span className="bg-[#ffba08]" />
+      </span>
+      <span className="flex flex-col leading-none"><span className="text-[8px] tracking-[.04em] text-white/80">GET IT FROM</span><span className="mt-1 text-[14px] font-medium tracking-[-.03em]">Microsoft Store</span></span>
+    </button>
+  );
+}
+
+function FudgeMark() {
+  return <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-[#17202e] text-[#c8f36a]">
+    <AudioLines className="size-[18px]" />
   </span>;
+}
+
+function WindowsMark() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 text-[#315deb]" fill="currentColor"><path d="M2 4.9 10 3.8v7.3H2V4.9Zm9.2-1.3L22 2v9.1H11.2V3.6ZM2 12.3h8v7.4L2 18.6v-6.3Zm9.2 0H22v9.1l-10.8-1.5v-7.6Z" /></svg>;
 }
