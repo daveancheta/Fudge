@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowRight, AudioLines, Bug, Check, Lightbulb, Send, Timer } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowRight, AudioLines, Bug, Check, ImagePlus, Lightbulb, Send, Timer, X } from "lucide-react";
 import AppPreview, { modes, type ModeId, type ToolId } from "./app-preview";
 
 const modeCopy: Record<ModeId, { title: string; description: string; action: ToolId; note: string }> = {
@@ -150,6 +150,8 @@ function FeedbackSection() {
   const [note, setNote] = useState("");
   const [status, setStatus] = useState("");
   const [sending, setSending] = useState(false);
+  const [image, setImage] = useState<File | null>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
 
   async function sendFeedback(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -158,14 +160,15 @@ function FeedbackSection() {
     setSending(true);
     setStatus("");
     try {
-      const response = await fetch("/api/feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: kind, message }),
-      });
+      const form = new FormData();
+      form.set("type", kind);
+      form.set("message", message);
+      if (image) form.set("image", image);
+      const response = await fetch("/api/feedback", { method: "POST", body: form });
       const result = await response.json() as { ok?: boolean; error?: string };
       if (!response.ok || !result.ok) throw new Error(result.error || "Your note could not be sent.");
       setNote("");
+      setImage(null);
       setStatus("Sent. Thanks for helping improve Fudge.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Your note could not be sent. Try again.");
@@ -188,6 +191,12 @@ function FeedbackSection() {
         </div>
         <label htmlFor="fudge-feedback-note" className="sr-only">{kind === "idea" ? "Your idea" : "What went wrong"}</label>
         <textarea id="fudge-feedback-note" value={note} onChange={(event) => { setNote(event.target.value); setStatus(""); }} placeholder={kind === "idea" ? "What would you like Fudge to do?" : "What happened, and what did you expect?"} rows={4} className="w-full resize-y rounded-lg border border-[#dce2ec] bg-[#fbfcfe] px-3.5 py-3 text-[12px] leading-5 text-[#17202e] outline-none placeholder:text-[#8993a3] focus:border-[#315deb] focus:ring-2 focus:ring-[#315deb]/20" />
+        <div className="mt-2 flex items-center gap-2">
+          <button type="button" onClick={() => imageInput.current?.click()} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#dce2ec] px-2.5 text-[10px] font-medium text-[#566276] outline-none hover:bg-[#f6f8fb] focus-visible:ring-2 focus-visible:ring-[#315deb]"><ImagePlus aria-hidden="true" className="size-3.5" /> Attach image</button>
+          <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { setImage(event.target.files?.[0] ?? null); setStatus(""); }} />
+          {image && <span className="flex min-w-0 items-center gap-1 text-[10px] text-[#687487]"><span className="max-w-[200px] truncate">{image.name}</span><button type="button" aria-label="Remove attached image" onClick={() => setImage(null)} className="rounded p-1 hover:bg-[#f1f4f8]"><X aria-hidden="true" className="size-3" /></button></span>}
+          <span className="ml-auto text-[9px] text-[#8993a3]">JPG, PNG or WebP · up to 5 MB</span>
+        </div>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p aria-live="polite" className="min-h-4 text-[10px] text-[#687487]">{status || "Your note will be sent to the Fudge Telegram bot."}</p>
           <button type="submit" disabled={!note.trim() || sending} className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#17202e] px-3.5 text-[11px] font-semibold text-white outline-none transition-colors hover:bg-[#315deb] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2"><Send aria-hidden="true" className="size-3.5" /> {sending ? "Sending…" : `Send ${kind === "idea" ? "suggestion" : "bug report"}`}</button>
