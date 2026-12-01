@@ -101,6 +101,13 @@ async function placeWindow(w: number, h: number, style: "classic" | "floating") 
 }
 
 export default function Island() {
+  useEffect(() => {
+    if (!isTauri()) return;
+    const blockContextMenu = (event: MouseEvent) => event.preventDefault();
+    document.addEventListener("contextmenu", blockContextMenu);
+    return () => document.removeEventListener("contextmenu", blockContextMenu);
+  }, []);
+
   const { settings } = useFudgeSettings();
   const { themeId } = useIslandTheme();
   const islandTheme = getIslandTheme(themeId);
@@ -499,7 +506,7 @@ export default function Island() {
         {renderExpanded ? <div className="absolute inset-0 flex justify-center overflow-hidden" style={{ borderRadius: "inherit" }}>
           <div data-closing={!expanded} className="island-expanded-content relative flex shrink-0 flex-col" style={{ width: expandedSize.w, height: expandedSize.h }}>
             <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-3">
-              <div className="flex items-center gap-2.5"><img src="/icon.svg" alt="" width="28" height="28" className="size-7 rounded-[8px]" /><span className="text-[12px] font-medium tracking-[-0.02em] text-white/90">Fudge</span>
+              <div className="flex items-center gap-2.5"><img src="/fudge-app-icon.png" alt="" width="28" height="28" className="size-7 rounded-[8px]" /><span className="text-[12px] font-medium tracking-[-0.02em] text-white/90">Fudge</span>
               </div>
             </header>
             <nav aria-label="Expanded sections" className="flex h-10 shrink-0 items-center justify-between border-b border-white/[0.08] px-5">
@@ -752,9 +759,6 @@ function isSupportedMusicApp(playback: MediaPlayback) {
     .some((identifier) => source.includes(identifier));
 }
 function IslandFace() {
-  return <span aria-label="Fudge bot face" className="flex shrink-0 flex-col items-center justify-center gap-[3px]">
-    <span aria-hidden="true" className="flex items-center gap-[9px]"><span className="size-[3px] rounded-full bg-[color:var(--ac)]" /><span className="size-[3px] rounded-full bg-[color:var(--ac)]" /></span>
-    <span aria-hidden="true" className="flex h-[9px] items-center gap-[2px]">{[3, 5, 8, 6, 4].map((height, index) => <span key={index} className="music-bar-still w-[2px] rounded-full bg-[color:var(--fg)]" style={{ height }} />)}</span>
-  </span>;
+  return <img src="/fudge-app-icon.png" alt="Fudge" width="20" height="20" className="size-5 shrink-0 rounded-[6px]" />;
 }
 function formatClockTime(date: Date) { return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true }); }
