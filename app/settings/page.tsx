@@ -23,10 +23,18 @@ import {
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { cn } from "@/lib/utils";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
-import { FINANCE_COUNTRIES, getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type FinanceCountry, type MusicContent } from "@/lib/fudge-settings";
+import { FINANCE_COUNTRIES, getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type ExpandedIslandFeature, type FinanceCountry, type MusicContent } from "@/lib/fudge-settings";
 
 type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "meeting" | "calculator" | "todo" | "finance" | "gym";
 type SectionItem = { id: SectionId; label: string; icon: LucideIcon; description: string };
+const expandedFeatureOptions: { id: ExpandedIslandFeature; label: string }[] = [
+  { id: "calendar", label: "Calendar" }, { id: "pomodoro", label: "Pomodoro" },
+  { id: "clock", label: "Clock" }, { id: "meeting", label: "Meeting" },
+  { id: "battery", label: "Battery" }, { id: "volume", label: "Volume" },
+  { id: "brightness", label: "Brightness" }, { id: "calculator", label: "Calculator" },
+  { id: "todo", label: "To-do list" }, { id: "finance", label: "Finance" },
+  { id: "gym", label: "Gym Buddy" },
+];
 
 const sections: { label: string; items: SectionItem[] }[] = [
   { label: "Personalize", items: [
@@ -149,6 +157,21 @@ function AppearanceSettings({ settings, saveSettings, currentTime }: {
           <span className="flex items-center gap-2 text-[12px] font-medium capitalize"><span className={`size-1.5 rounded-full ${settings.islandStyle === style ? "bg-white" : "bg-white/20 group-hover:bg-white/45"}`} />{style}</span>
           <span className="mt-1.5 block pl-[14px] text-[10px] text-white/36">{style === "classic" ? "Attached to the screen edge" : "Floating below the screen edge"}</span>
         </button>)}
+      </div>
+      <div className="mt-5 border-b border-white/[0.08] pb-5">
+        <div className="mb-3"><h3 className="text-[12px] font-medium">Expanded Island pages</h3><p className="mt-1 text-[10px] text-white/38">Choose which tools appear when you move through the Island. Volume and brightness are on by default.</p></div>
+        <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+          {expandedFeatureOptions.map(({ id, label }) => {
+            const selected = settings.expandedIslandFeatures.includes(id);
+            const nextFeatures = selected ? settings.expandedIslandFeatures.filter((feature) => feature !== id) : [...settings.expandedIslandFeatures, id];
+            return <div key={id} className="flex min-h-10 items-center justify-between gap-3 border-t border-white/[0.06] py-2 text-[11px] text-white/75">
+              <span>{label}</span>
+              <button type="button" role="switch" aria-checked={selected} aria-label={`Show ${label} page`} onClick={() => saveSettings({ ...settings, expandedIslandFeatures: nextFeatures })} className={`relative h-[18px] w-8 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70 ${selected ? "bg-white" : "bg-white/20"}`}>
+                <span aria-hidden="true" className={`absolute top-[3px] size-3 rounded-full transition-[left,background-color] ${selected ? "left-[17px] bg-black" : "left-[3px] bg-white/70"}`} />
+              </button>
+            </div>;
+          })}
+        </div>
       </div>
     </section>
 

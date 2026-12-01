@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { DEFAULT_FUDGE_SETTINGS, normalizeAlarmVolume, normalizeCollapsedContent, normalizeFinanceCountry, normalizeMusicContent, normalizePomodoroAlarmSound, normalizePomodoroSessions, normalizeUiSoundVolume, type FudgeSettings } from "@/lib/fudge-settings";
+import { DEFAULT_FUDGE_SETTINGS, normalizeAlarmVolume, normalizeCollapsedContent, normalizeExpandedIslandFeatures, normalizeFinanceCountry, normalizeMusicContent, normalizePomodoroAlarmSound, normalizePomodoroSessions, normalizeUiSoundVolume, type FudgeSettings } from "@/lib/fudge-settings";
 
 const STORAGE_KEY = "fudge-settings";
 type StoredFudgeSettings = Partial<FudgeSettings> & { alarmVolume?: unknown };
@@ -15,6 +15,7 @@ function readSettings(): FudgeSettings {
         ...DEFAULT_FUDGE_SETTINGS,
         ...value,
         islandStyle: value.islandStyle === "floating" ? "floating" : "classic",
+        expandedIslandFeatures: normalizeExpandedIslandFeatures(value.expandedIslandFeatures),
         collapsedContent: normalizeCollapsedContent(value.collapsedContent),
         musicContent: normalizeMusicContent(value.musicContent),
         pomodoroSessionsUntilLongBreak: normalizePomodoroSessions(value.pomodoroSessionsUntilLongBreak),
@@ -53,6 +54,7 @@ export function useFudgeSettings() {
     const normalized: FudgeSettings = {
       ...next,
       islandStyle: next.islandStyle === "floating" ? "floating" : "classic",
+      expandedIslandFeatures: normalizeExpandedIslandFeatures(next.expandedIslandFeatures),
       collapsedContent: normalizeCollapsedContent(next.collapsedContent),
       musicContent: normalizeMusicContent(next.musicContent),
       pomodoroSessionsUntilLongBreak: normalizePomodoroSessions(next.pomodoroSessionsUntilLongBreak),

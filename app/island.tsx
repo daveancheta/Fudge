@@ -55,7 +55,7 @@ const ISLAND_TOOLS: { id: IslandToolId; label: string; icon: LucideIcon }[] = [
   { id: "finance", label: "Finance", icon: ChartNoAxesCombined },
   { id: "gym", label: "Gym Buddy", icon: Dumbbell },
 ];
-const TOOL_PAGES = ISLAND_TOOLS.filter((tool) => tool.id !== "chat" && tool.id !== "volume" && tool.id !== "brightness");
+const ALL_TOOL_PAGES = ISLAND_TOOLS.filter((tool) => tool.id !== "chat");
 type InstalledApp = { id: string; name: string };
 type MediaPlayback = {
   title: string; artist: string; artwork: string | null; sourceId: string; appName: string;
@@ -95,6 +95,7 @@ async function placeWindow(w: number, h: number, style: "classic" | "floating") 
 
 export default function Island() {
   const { settings } = useFudgeSettings();
+  const toolPages = ALL_TOOL_PAGES.filter((tool) => settings.expandedIslandFeatures.includes(tool.id as Exclude<IslandToolId, "chat">));
   const [expanded, setExpanded] = useState(false);
   const [renderExpanded, setRenderExpanded] = useState(false);
   const [compactVisible, setCompactVisible] = useState(true);
@@ -359,6 +360,11 @@ export default function Island() {
     setActiveTool(tool);
   }, [activeTool, settings.uiSoundVolume]);
   useEffect(() => {
+    if (activeTool !== "chat" && !settings.expandedIslandFeatures.includes(activeTool)) {
+      navigateToTool("chat");
+    }
+  }, [activeTool, navigateToTool, settings.expandedIslandFeatures]);
+  useEffect(() => {
     const handleFinanceQuickAdd = (event: KeyboardEvent) => {
       if (!event.altKey || !event.shiftKey || event.key.toLowerCase() !== "e") return;
       event.preventDefault();
@@ -454,12 +460,13 @@ export default function Island() {
   };
 
   const stepTool = (amount: number) => {
-    const currentIndex = TOOL_PAGES.findIndex((tool) => tool.id === activeTool);
-    const nextIndex = Math.max(0, Math.min(TOOL_PAGES.length - 1, currentIndex + amount));
-    navigateToTool(TOOL_PAGES[nextIndex].id);
+    if (!toolPages.length) return;
+    const currentIndex = toolPages.findIndex((tool) => tool.id === activeTool);
+    const nextIndex = Math.max(0, Math.min(toolPages.length - 1, currentIndex + amount));
+    if (toolPages[nextIndex]) navigateToTool(toolPages[nextIndex].id);
   };
 
-  const activeToolDetails = TOOL_PAGES.find((tool) => tool.id === activeTool);
+  const activeToolDetails = ALL_TOOL_PAGES.find((tool) => tool.id === activeTool);
   const ActiveToolIcon = activeToolDetails?.icon;
   return (
     <main className="flex h-screen w-screen justify-center bg-transparent">
@@ -512,7 +519,7 @@ export default function Island() {
               {activeTool === "gym" ? <GymBuddyExpanded workout={workout} dispatch={dispatchWorkout} onCollapse={collapse} onDone={() => dispatchWorkout({ type: "done" })} /> : <IslandToolPreview id={activeTool} currentTime={currentTime} volume={volume} brightness={brightness} batteryPercentage={batteryPercentage} pomodoroSessionsUntilLongBreak={settings.pomodoroSessionsUntilLongBreak} pomodoroTimer={pomodoroTimer} />}
             </div>}
             <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center border-t border-white/[0.08]">
-              {TOOL_PAGES.map(({ id, label }) => <button key={id} type="button" aria-label={label} aria-current={activeTool === id ? "page" : undefined} title={label} onClick={() => navigateToTool(id)} className="group grid h-8 w-5 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70"><span aria-hidden="true" className={`h-[7px] rounded-full transition-[width,background-color] duration-200 ${activeTool === id ? "w-[18px] bg-white" : "w-1.5 bg-white/35 group-hover:bg-white/65"}`} /></button>)}
+              {toolPages.map(({ id, label }) => <button key={id} type="button" aria-label={label} aria-current={activeTool === id ? "page" : undefined} title={label} onClick={() => navigateToTool(id)} className="group grid h-8 w-5 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70"><span aria-hidden="true" className={`h-[7px] rounded-full transition-[width,background-color] duration-200 ${activeTool === id ? "w-[18px] bg-white" : "w-1.5 bg-white/35 group-hover:bg-white/65"}`} /></button>)}
             </nav>
             {expanded && <button type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={collapse} onContextMenu={(event) => event.preventDefault()} className="absolute right-4 top-2 z-20 flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60"><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>}
           </div>
