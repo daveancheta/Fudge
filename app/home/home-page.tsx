@@ -32,7 +32,7 @@ const modeCopy: Record<ModeId, { title: string; description: string; action: Too
 };
 
 export default function HomePage() {
-  const [activeTool, setActiveTool] = useState<ToolId>("calendar");
+  const [activeTool, setActiveTool] = useState<ToolId>("chat");
   const [expanded, setExpanded] = useState(false);
   const [islandStyle, setIslandStyle] = useState<"classic" | "floating">("classic");
   const activeMode = modes.find((mode) => mode.tools.includes(activeTool))?.id ?? "plan";
