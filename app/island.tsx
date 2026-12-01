@@ -10,7 +10,7 @@ import { ClockIslandTools } from "@/components/clock-island-tools";
 import { FinanceIslandCompact, FinanceIslandTool } from "@/components/finance-island-tool";
 import { IslandCollapsed as GymBuddyCollapsed } from "@/components/gym-buddy/IslandCollapsed";
 import { IslandExpanded as GymBuddyExpanded } from "@/components/gym-buddy/IslandExpanded";
-import { useWorkoutStore } from "@/lib/workout/store";
+import { useWorkoutStore, type WorkoutState } from "@/lib/workout/store";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { useChatHistory } from "@/lib/use-chat-history";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
@@ -170,17 +170,16 @@ export default function Island() {
   const musicDisplayWidth = musicContents.reduce((width, content) => width + ({ face: 32, time: 44, battery: 44, visualizer: 28, artwork: 32, track: 92 })[content], 24 + Math.max(0, musicContents.length - 1) * 8);
   const classicCompactDisplayWidth = Math.max(CLASSIC_WINDOW.w, compactDisplayWidth);
   const classicMusicDisplayWidth = Math.max(CLASSIC_WINDOW.w, musicDisplayWidth);
-  const showPomodoroInCollapsed = activeTool === "pomodoro" && pomodoroTimer.hasStarted;
-  const showFinanceInCollapsed = activeTool === "finance" && !supportedMediaPlayback;
+  const showActiveFeatureInCollapsed = activeTool !== "chat";
   const compactIsland = clockAlarmSounding
     ? { w: floating ? Math.max(classicMusicDisplayWidth, 154) : classicMusicDisplayWidth, h: PLAYING_HEIGHT }
     : upcomingAlarm
       ? { w: floating ? 190 : 246, h: PLAYING_HEIGHT }
-      : supportedMediaPlayback
-        ? { w: floating && showPomodoroInCollapsed ? Math.max(classicMusicDisplayWidth, 150) : classicMusicDisplayWidth, h: PLAYING_HEIGHT }
-        : showFinanceInCollapsed
-          ? { w: 260, h: PLAYING_HEIGHT }
-          : { w: floating && showPomodoroInCollapsed ? Math.max(classicCompactDisplayWidth, 150) : classicCompactDisplayWidth, h: floating ? COLLAPSED.h : CLASSIC_WINDOW.h };
+      : showActiveFeatureInCollapsed
+        ? { w: activeTool === "finance" ? 260 : Math.max(classicCompactDisplayWidth, floating ? 150 : CLASSIC_WINDOW.w), h: PLAYING_HEIGHT }
+        : supportedMediaPlayback
+          ? { w: classicMusicDisplayWidth, h: PLAYING_HEIGHT }
+          : { w: classicCompactDisplayWidth, h: floating ? COLLAPSED.h : CLASSIC_WINDOW.h };
   const compactWindowSize = { w: compactIsland.w + (floating ? 0 : 56), h: compactIsland.h };
   useEffect(() => {
     compactWindowSizeRef.current = { w: compactWindowSize.w, h: compactWindowSize.h };
@@ -533,9 +532,9 @@ export default function Island() {
             </nav>
             {expanded && <button data-sound="skip" type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={collapse} onContextMenu={(event) => event.preventDefault()} className="absolute right-4 top-2 z-20 flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60"><span aria-hidden="true" className="size-2 rounded-full bg-white" /></button>}
           </div>
-        </div> : !compactVisible ? null : clockAlarmSounding ? <div role="alert" className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><button type="button" aria-label="Stop alarm" onClick={(event) => { event.stopPropagation(); stopClockAlarmRef.current?.(); }} onKeyDown={(event) => event.stopPropagation()} className="ml-1 rounded-md bg-white px-2.5 py-1 text-[9px] font-medium text-black transition-colors hover:bg-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60">Stop</button></div> : upcomingAlarm ? <div role="status" aria-label={`Alarm at ${upcomingAlarm.time}, in ${upcomingAlarm.minutes} minutes`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><span className="font-mono text-[11px] tabular-nums text-white/55">{upcomingAlarm.time}</span><span className="text-[9px] text-white/40">in {upcomingAlarm.minutes} min</span></div> : (workout.screen === "exercise" || workout.screen === "rest") ? <GymBuddyCollapsed workout={workout} /> : showPomodoroInCollapsed ? <div aria-label={pomodoroTimer.countdown !== null ? `Pomodoro starts in ${pomodoroTimer.countdown} seconds` : `${ISLAND_POMODORO_LABELS[pomodoroTimer.phase]} ${formatPomodoroTime(pomodoroTimer.remaining)}`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><Timer aria-hidden="true" className="size-3.5 text-white/45" /><span className="font-mono text-[14px] font-medium tabular-nums text-white/90">{pomodoroTimer.countdown !== null ? `0:0${pomodoroTimer.countdown}` : formatPomodoroTime(pomodoroTimer.remaining)}</span><span className="text-[9px] text-white/40">{pomodoroTimer.countdown !== null ? "Starting" : ISLAND_POMODORO_LABELS[pomodoroTimer.phase]}</span></div> : supportedMediaPlayback ? <p aria-label={`Now playing ${supportedMediaPlayback.title} by ${supportedMediaPlayback.artist} in ${supportedMediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
+        </div> : !compactVisible ? null : clockAlarmSounding ? <div role="alert" className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><button type="button" aria-label="Stop alarm" onClick={(event) => { event.stopPropagation(); stopClockAlarmRef.current?.(); }} onKeyDown={(event) => event.stopPropagation()} className="ml-1 rounded-md bg-white px-2.5 py-1 text-[9px] font-medium text-black transition-colors hover:bg-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60">Stop</button></div> : upcomingAlarm ? <div role="status" aria-label={`Alarm at ${upcomingAlarm.time}, in ${upcomingAlarm.minutes} minutes`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><span className="font-mono text-[11px] tabular-nums text-white/55">{upcomingAlarm.time}</span><span className="text-[9px] text-white/40">in {upcomingAlarm.minutes} min</span></div> : showActiveFeatureInCollapsed ? <ActiveFeatureCollapsed tool={activeTool as Exclude<IslandToolId, "chat">} workout={workout} currentTime={currentTime} volume={volume} brightness={brightness} batteryPercentage={batteryPercentage} hideAmounts={settings.financeAmountsHidden} pomodoroTimer={pomodoroTimer} /> : supportedMediaPlayback ? <p aria-label={`Now playing ${supportedMediaPlayback.title} by ${supportedMediaPlayback.artist} in ${supportedMediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
           {musicContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : content === "battery" ? <span key={content} className="flex shrink-0 items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span> : content === "track" ? <span key={content} className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate text-[10px] font-medium text-white/85">{supportedMediaPlayback.title}</span><span className="truncate text-[9px] text-white/45">{supportedMediaPlayback.artist}</span></span> : content === "artwork" ? <span key={content} className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={supportedMediaPlayback.artwork ? { backgroundImage: `url(${supportedMediaPlayback.artwork})` } : undefined} /> : <span key={content} aria-hidden="true" className="flex h-5 shrink-0 items-center gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${supportedMediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: waveColor, animationDelay: `${index * 90}ms` }} />)}</span>)}
-        </p> : showFinanceInCollapsed ? <div className="island-compact-content h-full w-full"><FinanceIslandCompact hideAmounts={settings.financeAmountsHidden} /></div> : <div className={`island-compact-content flex h-full w-full items-center justify-center px-2.5 ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>
+        </p> : <div className={`island-compact-content flex h-full w-full items-center justify-center px-2.5 ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>
           {collapsedContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-white/75">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}
         </div>}
         <div className="pointer-events-none absolute inset-0 z-20 flex justify-center overflow-hidden" style={{ borderRadius: "inherit" }}><div data-closing={!expanded} className={`island-expanded-content relative shrink-0 ${renderExpanded && activeTool === "clock" ? "block" : "hidden"}`} style={{ width: expandedSize.w, height: expandedSize.h }}><div className="pointer-events-auto absolute inset-x-0" style={{ top: 86, bottom: 36 }}><ClockIslandTools now={currentTime} alarmSound={settings.clockAlarmSound} alarmVolume={settings.clockAlarmVolume} uiSoundVolume={settings.uiSoundVolume} alarmSounding={clockAlarmSounding} onAlarmSounding={setClockAlarmSounding} onUpcomingAlarm={handleUpcomingAlarm} stopAlarmRef={stopClockAlarmRef} /></div></div></div>
@@ -552,6 +551,42 @@ export default function Island() {
       </section>
     </main>
   );
+}
+
+function ActiveFeatureCollapsed({ tool, workout, currentTime, volume, brightness, batteryPercentage, hideAmounts, pomodoroTimer }: { tool: Exclude<IslandToolId, "chat">; workout: WorkoutState; currentTime: Date; volume: number; brightness: number; batteryPercentage: number | null; hideAmounts: boolean; pomodoroTimer: ReturnType<typeof useIslandPomodoroTimer> }) {
+  if (tool === "finance") return <div className="island-compact-content h-full w-full"><FinanceIslandCompact hideAmounts={hideAmounts} /></div>;
+  if (tool === "gym" && (workout.screen === "exercise" || workout.screen === "rest")) return <GymBuddyCollapsed workout={workout} />;
+  const details = ISLAND_TOOLS.find((item) => item.id === tool)!;
+  const Icon = details.icon;
+  let value = details.label;
+  let status = "";
+  if (tool === "pomodoro") {
+    value = pomodoroTimer.countdown !== null ? `0:0${pomodoroTimer.countdown}` : formatPomodoroTime(pomodoroTimer.remaining);
+    status = pomodoroTimer.countdown !== null ? "Starting" : pomodoroTimer.hasStarted ? (pomodoroTimer.running ? ISLAND_POMODORO_LABELS[pomodoroTimer.phase] : "Paused") : "Pomodoro";
+  } else if (tool === "calendar") {
+    value = currentTime.toLocaleDateString([], { month: "short", day: "numeric" });
+    status = "Calendar";
+  } else if (tool === "clock") {
+    value = formatClockTime(currentTime);
+    status = "Clock";
+  } else if (tool === "battery") {
+    value = batteryPercentage === null ? "--" : `${batteryPercentage}%`;
+    status = "Battery";
+  } else if (tool === "volume") {
+    value = `${volume}%`;
+    status = "Volume";
+  } else if (tool === "brightness") {
+    value = `${brightness}%`;
+    status = "Brightness";
+  } else if (tool === "meeting") status = "No upcoming meeting";
+  else if (tool === "calculator") status = "Ready";
+  else if (tool === "todo") status = "Your tasks";
+  else if (tool === "gym") status = "Workout ready";
+  return <div aria-label={`${details.label}${value !== details.label ? ` ${value}` : ""}${status ? `, ${status}` : ""}`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3">
+    <Icon aria-hidden="true" className="size-3.5 shrink-0 text-white/45" />
+    <span className="font-mono text-[13px] font-medium tabular-nums text-white/90">{value}</span>
+    {status && <span className="max-w-[100px] truncate text-[9px] text-white/42">{status}</span>}
+  </div>;
 }
 
 function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercentage, pomodoroSessionsUntilLongBreak, pomodoroTimer }: { id: IslandToolId; currentTime: Date; volume: number; brightness: number; batteryPercentage: number | null; pomodoroSessionsUntilLongBreak: number; pomodoroTimer: ReturnType<typeof useIslandPomodoroTimer> }) {
