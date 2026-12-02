@@ -32,8 +32,8 @@ const EXPANDED = { w: 560, h: 360 };
 const EXPANDED_WINDOW = { w: 648, h: 360 };
 const CALENDAR_EXPANDED = { w: 560, h: 560 };
 const CALENDAR_EXPANDED_WINDOW = { w: 648, h: 560 };
-const PRAYER_EXPANDED = { w: 560, h: 560 };
-const PRAYER_EXPANDED_WINDOW = { w: 648, h: 560 };
+const PRAYER_EXPANDED = { w: 560, h: 640 };
+const PRAYER_EXPANDED_WINDOW = { w: 648, h: 640 };
 const GYM_EXPANDED = { w: 720, h: 500 };
 const GYM_EXPANDED_WINDOW = { w: 808, h: 500 };
 const FINANCE_EXPANDED = { w: 680, h: 460 };
@@ -545,7 +545,7 @@ export default function Island() {
                 <Input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 cursor-text select-text border-0 bg-transparent px-0 text-[11px] text-white placeholder:text-white/30 shadow-none focus-visible:ring-0" />
                 <Button type="submit" disabled={!message.trim()} size="icon-sm" aria-label="Run command" className={`size-8 rounded-lg shadow-none disabled:bg-white/[0.07] disabled:text-white/25 ${themeId === "white" ? "bg-[color:var(--fg)] text-[color:var(--bg)] hover:opacity-85" : "bg-white text-black hover:bg-white/85"}`}><ArrowUp className="size-4" /></Button>
               </div><p className="mt-2 text-center text-[9px] text-white/25">“open [app name]” · “list apps”</p></form>
-            </> : <div key={activeTool} aria-live="polite" className={`island-tool-page flex min-h-0 flex-1 ${activeTool === "finance" ? "touch-pan-y overflow-hidden px-4 py-2" : activeTool === "gym" ? "scrollable-div touch-pan-y overflow-y-auto px-4 py-2" : activeTool === "todo" || activeTool === "calendar" ? "touch-pan-y overflow-hidden px-4 py-3" : activeTool === "calculator" ? "h-full items-stretch justify-stretch overflow-hidden px-4 py-2" : "items-center justify-center px-8 py-5"}`} onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
+            </> : <div key={activeTool} aria-live="polite" className={`island-tool-page flex min-h-0 flex-1 ${activeTool === "finance" ? "touch-pan-y overflow-hidden px-4 py-2" : activeTool === "gym" ? "scrollable-div touch-pan-y overflow-y-auto px-4 py-2" : activeTool === "todo" || activeTool === "calendar" ? "touch-pan-y overflow-hidden px-4 py-3" : activeTool === "prayer" ? "touch-pan-y overflow-hidden px-4 py-3" : activeTool === "calculator" ? "h-full items-stretch justify-stretch overflow-hidden px-4 py-2" : "items-center justify-center px-8 py-5"}`} onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
               const startX = toolTouchStartXRef.current;
               const endX = event.changedTouches[0]?.clientX;
               toolTouchStartXRef.current = null;

@@ -58,7 +58,7 @@ export function PrayerIslandTool() {
   const verse = verseForDate(today ?? new Date(0), verseLibrary);
   const PeriodIcon = period === "morning" ? Sun : MoonStar;
 
-  return <section aria-label="Prayer and verse of the day" className="flex h-full min-h-0 w-full flex-col overflow-hidden px-7 py-6 text-[color:var(--fg)] sm:px-9">
+  return <section aria-label="Prayer and verse of the day" className="scrollable-div flex h-full min-h-0 w-full flex-col touch-pan-y overflow-x-hidden overflow-y-auto overscroll-y-contain px-7 py-6 text-[color:var(--fg)] sm:px-9">
     <div className="flex shrink-0 items-center justify-between gap-4">
       <div><p className="text-[9px] font-medium uppercase tracking-[0.18em] opacity-45">Daily reflection</p><p className="mt-1 text-[11px] opacity-60">A quiet moment for your day</p></div>
       <div role="tablist" aria-label="Choose a prayer" className="flex shrink-0 items-center gap-1 rounded-full border border-[color:var(--fg)]/[0.12] p-1">
@@ -77,7 +77,7 @@ export function PrayerIslandTool() {
     </article>
 
     <article className="shrink-0 border-t border-[color:var(--fg)]/[0.12] pt-4">
-      <div className="flex items-center gap-2 text-[color:var(--ac)]"><BookOpen aria-hidden="true" className="size-3.5" /><p className="text-[9px] font-medium uppercase tracking-[0.16em]">Verse of the day</p><span className="ml-auto text-[8px] uppercase tracking-[0.1em] opacity-40">{libraryReady ? "KJV · 31,102 verses" : "Loading KJV library"}</span></div>
+      <div className="flex items-center gap-2 text-[color:var(--ac)]"><BookOpen aria-hidden="true" className="size-3.5" /><p className="text-[9px] font-medium uppercase tracking-[0.16em]">Verse of the day</p></div>
       <blockquote className="mt-3 max-w-[480px] font-serif text-[15px] leading-[1.65] tracking-[0.005em]">&ldquo;{verse.text}&rdquo;</blockquote>
       <p className="mt-2 text-[9px] font-medium uppercase tracking-[0.12em] opacity-50">{verse.reference}</p>
     </article>
