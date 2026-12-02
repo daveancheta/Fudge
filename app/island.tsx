@@ -509,7 +509,7 @@ export default function Island() {
       else playButton(settings.uiSoundVolume);
     }} className="flex h-screen w-screen justify-center bg-transparent">
       <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onClick={!expanded ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
-        data-theme={themeId} data-style={settings.islandStyle} className={`${islandThemeStyles.island} relative top-0 flex shrink-0 flex-col select-none overflow-visible border-0 ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""}`}
+        data-theme={themeId} data-style={settings.islandStyle} data-tool={activeTool} className={`${islandThemeStyles.island} relative top-0 flex shrink-0 flex-col select-none overflow-visible border-0 ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""}`}
         style={{
           "--bg": islandTheme.bg, "--fg": islandTheme.fg, "--ac": islandTheme.accent, "--f": "24px",
           marginTop: floating ? FLOATING_TOP_GAP : 0,

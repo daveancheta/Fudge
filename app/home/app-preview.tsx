@@ -133,6 +133,7 @@ export default function AppPreview({
               aria-label={expanded ? "Expanded Fudge Dynamic Island" : "Collapsed Fudge Dynamic Island"}
               data-island-style={islandStyle}
               data-theme={themeId}
+              data-tool={activeTool}
               className={"island-demo-shape " + islandThemeStyles.island + " absolute left-1/2 z-10 flex -translate-x-1/2 flex-col shadow-none " + (islandStyle === "classic" ? "preview-classic-flare rounded-t-none rounded-b-[26px]" : "overflow-hidden rounded-[30px]")}
               style={{
                 "--bg": islandTheme.bg, "--fg": islandTheme.fg, "--ac": islandTheme.accent,

@@ -7,11 +7,11 @@ import { loadKjvVerseLibrary, type BibleVerse } from "@/lib/bible-library";
 const prayers = {
   morning: {
     title: "A prayer for the morning",
-    text: "God, thank you for the gift of this new day. Give me wisdom for the choices ahead, patience with others, and courage to do what is right. Help me notice the good around me and care for the people I meet. Amen.",
+    text: "God, thank you for the gift of this new day. Give me wisdom for the choices ahead, patience with others, and courage to do what is right. Please watch over my loved ones and help me care for the people I meet. Amen.",
   },
   evening: {
     title: "A prayer before sleep",
-    text: "God, thank you for carrying me through this day. Help me release what I cannot change, make peace with where I fell short, and rest without fear. Comfort those who need it, and renew my strength for tomorrow. Amen.",
+    text: "God, thank you for carrying me through this day. Please watch over my loved ones tonight. Help me release what I cannot change, make peace with where I fell short, and rest without fear. Comfort those who need it, and renew my strength for tomorrow. Amen.",
   },
 } as const;
 
@@ -39,7 +39,6 @@ export function PrayerIslandTool() {
   const [period, setPeriod] = useState<"morning" | "evening">("morning");
   const [today, setToday] = useState<Date | null>(null);
   const [verseLibrary, setVerseLibrary] = useState<BibleVerse[]>(fallbackVerses);
-  const [libraryReady, setLibraryReady] = useState(false);
   useEffect(() => {
     const current = new Date();
     setToday(current);
@@ -48,7 +47,6 @@ export function PrayerIslandTool() {
     void loadKjvVerseLibrary().then((library) => {
       if (active) {
         setVerseLibrary(library);
-        setLibraryReady(true);
       }
     }).catch((error) => console.error("Could not load the Bible verse library:", error));
     return () => { active = false; };

@@ -466,6 +466,24 @@ body {
   animation: island-page-slide-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+[data-island-themed-popup="true"] {
+  background-color: var(--bg) !important;
+  color: var(--fg) !important;
+  border-color: color-mix(in srgb, var(--fg) 16%, transparent) !important;
+}
+
+[data-island-themed-popup="true"] [class~="text-white"] { color: var(--fg) !important; }
+[data-island-themed-popup="true"] [class*="text-white/"] { color: color-mix(in srgb, var(--fg) 62%, transparent) !important; }
+[data-island-themed-popup="true"] [class~="text-black"] { color: var(--bg) !important; }
+[data-island-themed-popup="true"] [class~="bg-white"] { background-color: var(--ac) !important; }
+[data-island-themed-popup="true"] [class~="bg-white/[0.035]"],
+[data-island-themed-popup="true"] [class~="bg-white/[0.08]"] { background-color: color-mix(in srgb, var(--fg) 8%, var(--bg)) !important; }
+[data-island-themed-popup="true"] [class*="border-white"] { border-color: color-mix(in srgb, var(--fg) 16%, transparent) !important; }
+[data-island-themed-popup="true"] [data-highlighted] { background-color: color-mix(in srgb, var(--ac) 16%, var(--bg)) !important; color: var(--fg) !important; }
+[data-island-themed-popup="true"] [class~="hover:bg-white/[0.08]"]:hover { background-color: color-mix(in srgb, var(--ac) 14%, var(--bg)) !important; }
+[data-island-themed-popup="true"] [class~="hover:bg-white/[0.07]"]:hover { background-color: color-mix(in srgb, var(--ac) 14%, var(--bg)) !important; }
+[data-island-themed-popup="true"] [class~="hover:text-white"]:hover { color: var(--fg) !important; }
+
 .island-volume-slider {
   writing-mode: vertical-lr;
   direction: rtl;

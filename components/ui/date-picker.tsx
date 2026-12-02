@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useIslandTheme } from "@/components/island-theme-provider";
+import { getIslandTheme } from "@/lib/themes";
 
 type DatePickerProps = {
   value: string;
@@ -17,6 +19,9 @@ const weekDays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const toDateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 export function DatePicker({ value, onChange, label, className, placeholder = "Choose date" }: DatePickerProps) {
+  const { themeId } = useIslandTheme();
+  const theme = getIslandTheme(themeId);
+  const themeStyle = { "--bg": theme.bg, "--fg": theme.fg, "--ac": theme.accent } as CSSProperties;
   const selected = value ? new Date(`${value}T12:00:00`) : new Date();
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(() => new Date(selected.getFullYear(), selected.getMonth(), 1));
@@ -36,7 +41,7 @@ export function DatePicker({ value, onChange, label, className, placeholder = "C
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner className="z-[100] outline-none" sideOffset={6} align="start">
-          <Popover.Popup role="dialog" aria-label="Choose a date" className="w-[264px] rounded-lg border border-white/[0.12] bg-[#191919] p-3 text-white shadow-[0_16px_40px_rgba(0,0,0,0.55)] outline-none">
+          <Popover.Popup data-island-themed-popup="true" style={themeStyle} role="dialog" aria-label="Choose a date" className="w-[264px] rounded-lg border border-white/[0.12] bg-[#191919] p-3 text-white shadow-[0_16px_40px_rgba(0,0,0,0.55)] outline-none">
             <div className="mb-3 flex items-center justify-between">
               <button type="button" aria-label="Previous month" onClick={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))} className="grid size-7 place-items-center rounded-md text-white/55 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-none"><ChevronLeft aria-hidden="true" className="size-4" /></button>
               <p className="text-[12px] font-medium text-white/90">{month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</p>

@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Clock3, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useIslandTheme } from "@/components/island-theme-provider";
+import { getIslandTheme } from "@/lib/themes";
 
 type TimePickerProps = {
   value: string;
@@ -24,6 +26,9 @@ function parseTime(value: string) {
 }
 
 export function TimePicker({ value, onChange, label, className }: TimePickerProps) {
+  const { themeId } = useIslandTheme();
+  const theme = getIslandTheme(themeId);
+  const themeStyle = { "--bg": theme.bg, "--fg": theme.fg, "--ac": theme.accent } as CSSProperties;
   const [open, setOpen] = useState(false);
   const hourRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const minuteRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -52,7 +57,7 @@ export function TimePicker({ value, onChange, label, className }: TimePickerProp
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner className="z-[100] outline-none" sideOffset={5} align="start">
-          <Popover.Popup role="dialog" aria-label={label} className="w-[220px] rounded-lg border border-white/[0.12] bg-[#191919] p-3 text-white shadow-[0_14px_36px_rgba(0,0,0,0.48)] outline-none">
+          <Popover.Popup data-island-themed-popup="true" style={themeStyle} role="dialog" aria-label={label} className="w-[220px] rounded-lg border border-white/[0.12] bg-[#191919] p-3 text-white shadow-[0_14px_36px_rgba(0,0,0,0.48)] outline-none">
             <div className="mb-2 grid grid-cols-[1fr_1fr_.9fr] gap-2 text-center text-[9px] font-medium text-white/40">
               <span>Hour</span><span>Minute</span><span>Period</span>
             </div>

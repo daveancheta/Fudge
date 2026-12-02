@@ -8,24 +8,165 @@
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
 }
 
-.island[data-theme="white"] :global([class*="text-white"]),
-.island[data-theme="white"] :global([class*="text-[#"]) {
+.island[data-theme="white"][data-tool="chat"] :global([class*="text-white"]),
+.island[data-theme="white"][data-tool="chat"] :global([class*="text-[#"]) { color: var(--fg) !important; }
+.island[data-theme="white"][data-tool="chat"] :global([class*="bg-[#"]),
+.island[data-theme="white"][data-tool="chat"] :global([class*="bg-black"]),
+.island[data-theme="white"][data-tool="chat"] :global([class*="bg-white/"]) { background-color: color-mix(in srgb, var(--fg) 6%, var(--bg)) !important; }
+.island[data-theme="white"][data-tool="chat"] :global([class*="border-white"]) { border-color: color-mix(in srgb, var(--fg) 16%, transparent) !important; }
+.island[data-theme="white"][data-tool="chat"] :global([class*="placeholder:text-white"])::placeholder { color: color-mix(in srgb, var(--fg) 48%, transparent) !important; }
+
+.island[data-tool]:not([data-tool="chat"]) :global([class~="text-white"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="text-black"]) {
   color: var(--fg) !important;
 }
 
-.island[data-theme="white"] :global([class*="bg-[#"]),
-.island[data-theme="white"] :global([class*="bg-black"]),
-.island[data-theme="white"] :global([class*="bg-white/"]) {
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-[#"]) {
+  color: var(--fg) !important;
+}
+
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/20"]) { color: color-mix(in srgb, var(--fg) 20%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/25"]) { color: color-mix(in srgb, var(--fg) 25%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/28"]) { color: color-mix(in srgb, var(--fg) 28%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/30"]) { color: color-mix(in srgb, var(--fg) 30%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/32"]) { color: color-mix(in srgb, var(--fg) 32%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/33"]) { color: color-mix(in srgb, var(--fg) 33%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/34"]) { color: color-mix(in srgb, var(--fg) 34%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/35"]) { color: color-mix(in srgb, var(--fg) 35%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/38"]) { color: color-mix(in srgb, var(--fg) 38%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/40"]) { color: color-mix(in srgb, var(--fg) 40%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/42"]) { color: color-mix(in srgb, var(--fg) 42%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/45"]) { color: color-mix(in srgb, var(--fg) 45%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/46"]) { color: color-mix(in srgb, var(--fg) 46%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/48"]) { color: color-mix(in srgb, var(--fg) 48%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/50"]) { color: color-mix(in srgb, var(--fg) 50%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/55"]) { color: color-mix(in srgb, var(--fg) 55%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/58"]) { color: color-mix(in srgb, var(--fg) 58%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/60"]) { color: color-mix(in srgb, var(--fg) 60%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/65"]) { color: color-mix(in srgb, var(--fg) 65%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/68"]) { color: color-mix(in srgb, var(--fg) 68%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/70"]) { color: color-mix(in srgb, var(--fg) 70%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/75"]) { color: color-mix(in srgb, var(--fg) 75%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/78"]) { color: color-mix(in srgb, var(--fg) 78%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/80"]) { color: color-mix(in srgb, var(--fg) 80%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/85"]) { color: color-mix(in srgb, var(--fg) 85%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/90"]) { color: color-mix(in srgb, var(--fg) 90%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="text-white/95"]) { color: color-mix(in srgb, var(--fg) 95%, transparent) !important; }
+
+/* Light themes need darker secondary copy and status colors for readable contrast. */
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/20"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/25"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/28"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/30"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/32"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/33"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/34"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/35"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/38"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/40"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/42"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/45"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/46"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/48"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/50"]) {
+  color: color-mix(in srgb, var(--fg) 76%, transparent) !important;
+}
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/55"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/58"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/60"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/65"]) {
+  color: color-mix(in srgb, var(--fg) 84%, transparent) !important;
+}
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/68"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/70"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/75"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/78"]) {
+  color: color-mix(in srgb, var(--fg) 90%, transparent) !important;
+}
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/80"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/85"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/90"]),
+.island[data-theme="white"][data-tool]:not([data-tool="chat"]) :global([class*="text-white/95"]) {
+  color: color-mix(in srgb, var(--fg) 96%, transparent) !important;
+}
+.island[data-theme="white"][data-tool="finance"] :global([class~="text-red-200"]),
+.island[data-theme="white"][data-tool="finance"] :global([class~="text-red-200/80"]) { color: #b91c1c !important; }
+.island[data-theme="white"][data-tool="finance"] :global([class~="text-emerald-200/80"]) { color: #047857 !important; }
+
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white"]) { background-color: var(--ac) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class~="text-black"]) { color: var(--bg) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/10"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/15"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/20"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/55"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/65"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/70"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/75"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/80"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/85"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/90"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[.035]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[.06]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[.07]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.025]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.035]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.04]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.045]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.05]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.055]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.06]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.07]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.08]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.09]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.1]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.11]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.12]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.13]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-white/[0.18]"]) {
+  background-color: color-mix(in srgb, var(--fg) 8%, var(--bg)) !important;
+}
+
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-black"]) { background-color: color-mix(in srgb, var(--fg) 4%, var(--bg)) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-black/20"]) { background-color: color-mix(in srgb, var(--fg) 4%, var(--bg)) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#080808]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#090909]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#101010]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#111]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#141414]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#141619]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#151515]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#17191d]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#17202e]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#181818]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#191919]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#202020]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#222]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#2c2c2c]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#dbe5f3]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#dce5f1]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#e8edf6]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#edf1f7]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#eff3f9]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#f5f7fb]"]) {
   background-color: color-mix(in srgb, var(--fg) 6%, var(--bg)) !important;
 }
-
-.island[data-theme="white"] :global([class*="border-white"]) {
-  border-color: color-mix(in srgb, var(--fg) 16%, transparent) !important;
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#e9b858]/[.11]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#f0c66f]/[.07]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#f0c66f]/[.08]"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class~="bg-[#f0c66f]"]) {
+  background-color: color-mix(in srgb, var(--ac) 12%, var(--bg)) !important;
 }
-
-.island[data-theme="white"] :global([class*="placeholder:text-white"])::placeholder {
-  color: color-mix(in srgb, var(--fg) 48%, transparent) !important;
-}
+.island[data-tool]:not([data-tool="chat"]) :global([class*="border-white"]),
+.island[data-tool]:not([data-tool="chat"]) :global([class*="border-[#"]) { border-color: color-mix(in srgb, var(--fg) 16%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class~="text-[#f0c66f]"]) { color: var(--ac) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class~="text-[#e9b858]"]) { color: var(--ac) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class~="border-[#f0c66f]/20"]) { border-color: color-mix(in srgb, var(--ac) 20%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="accent-white"]) { accent-color: var(--ac) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="focus-visible:outline-white"]) { outline-color: var(--ac) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class*="placeholder:text-white"])::placeholder { color: color-mix(in srgb, var(--fg) 48%, transparent) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class~="hover:bg-white/85"]:hover) { background-color: var(--ac) !important; filter: brightness(1.08); }
+.island[data-tool]:not([data-tool="chat"]) :global([class~="hover:bg-white/[0.08]"]:hover) { background-color: color-mix(in srgb, var(--ac) 14%, var(--bg)) !important; }
+.island[data-tool]:not([data-tool="chat"]) :global([class~="hover:text-white"]:hover) { color: var(--fg) !important; }
 
 .islandAccessory {
   color: var(--fg);

@@ -4,6 +4,8 @@ import * as React from "react";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useIslandTheme } from "@/components/island-theme-provider";
+import { getIslandTheme } from "@/lib/themes";
 
 const Select = SelectPrimitive.Root;
 const SelectValue = SelectPrimitive.Value;
@@ -25,11 +27,16 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<t
 }
 
 function SelectContent({ className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Popup>) {
+  const { themeId } = useIslandTheme();
+  const theme = getIslandTheme(themeId);
+  const themeStyle = { "--bg": theme.bg, "--fg": theme.fg, "--ac": theme.accent } as React.CSSProperties;
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner className="z-[100] outline-none" sideOffset={5}>
         <SelectPrimitive.Popup
           data-slot="select-content"
+          data-island-themed-popup="true"
+          style={themeStyle}
           className={cn("min-w-[var(--anchor-width)] overflow-hidden rounded-lg border border-white/[0.12] bg-[#191919] text-white shadow-[0_14px_36px_rgba(0,0,0,0.48)] outline-none", className)}
           {...props}
         >

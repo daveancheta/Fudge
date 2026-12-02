@@ -114,7 +114,7 @@ export default function SettingsPage() {
           </header>
 
           {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} themeId={themeId} setTheme={setTheme} /> : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "clock" ? <ClockSoundSettings kind="clock" settings={settings} saveSettings={saveSettings} /> : activeSection === "finance" ? <FinanceSettings settings={settings} saveSettings={saveSettings} /> : null}
-          {activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && <DraftSection item={activeItem} />}
+          {activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && <DraftSection item={activeItem} theme={getIslandTheme(themeId)} />}
         </div>
       </section>
     </main>
@@ -399,7 +399,7 @@ function FinanceSettings({ settings, saveSettings }: {
   </section>;
 }
 
-function DraftSection({ item }: { item: SectionItem }) {
+function DraftSection({ item, theme }: { item: SectionItem; theme: IslandTheme }) {
   const Icon = item.icon;
   const available = item.id === "todo" || item.id === "calendar" || item.id === "prayer";
   const availableDescription = item.id === "calendar"
@@ -409,7 +409,7 @@ function DraftSection({ item }: { item: SectionItem }) {
   return <div className="grid max-w-[900px] items-center gap-8 pb-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-12">
     <div className="relative flex min-h-[330px] items-center justify-center overflow-hidden border border-white/[0.08] bg-[#151515] p-7">
       <div className="absolute left-4 top-4 text-[10px] text-white/35">{item.id === "prayer" ? "Prayer" : available ? "Available feature" : "Draft preview"}</div>
-      <DraftPreview id={item.id} />
+      <DraftPreview id={item.id} theme={theme} />
       <div className="absolute bottom-4 left-4 text-[10px] text-white/35">{available ? item.id === "prayer" ? "Verse rotates daily" : "Saved on this device" : "Concept only"}</div>
     </div>
     <div className="max-w-[340px]">
@@ -421,8 +421,11 @@ function DraftSection({ item }: { item: SectionItem }) {
   </div>;
 }
 
-function DraftPreview({ id }: { id: SectionId }) {
-  if (id === "prayer") return <div className="w-full max-w-[280px] space-y-3"><div className="border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] uppercase tracking-[.15em] text-white/40">A prayer for the morning</p><p className="mt-3 text-[13px] leading-6 text-white/80">Begin the day with gratitude, patience, and courage for what lies ahead.</p></div><div className="border border-[#c8c8c8]/20 bg-[#c8c8c8]/[.06] p-4"><p className="text-[9px] uppercase tracking-[.15em] text-[#c8c8c8]">Verse of the day</p><p className="mt-3 text-[14px] leading-6 text-white/85">“Be still, and know that I am God.”</p><p className="mt-2 text-[9px] text-white/40">Psalm 46:10 · KJV</p></div></div>;
+function DraftPreview({ id, theme }: { id: SectionId; theme: IslandTheme }) {
+  if (id === "prayer") return <div className="w-full max-w-[280px] space-y-3 rounded-2xl p-3" style={{ backgroundColor: theme.bg, color: theme.fg }}>
+    <div className="border-l-2 p-4" style={{ borderColor: theme.accent }}><p className="text-[9px] uppercase tracking-[.15em] opacity-55">A prayer for the morning</p><p className="mt-3 text-[13px] leading-6 opacity-85">Begin the day with gratitude, patience, and courage for what lies ahead.</p></div>
+    <div className="border-t p-4" style={{ borderColor: `color-mix(in srgb, ${theme.fg} 14%, transparent)` }}><p className="text-[9px] uppercase tracking-[.15em]" style={{ color: theme.accent }}>Verse of the day</p><p className="mt-3 font-serif text-[14px] leading-6">“Be still, and know that I am God.”</p><p className="mt-2 text-[9px] opacity-50">Psalm 46:10 - KJV</p></div>
+  </div>;
   if (id === "calendar") return <div className="w-full max-w-[265px] border-y border-white/10 py-4"><div className="mb-4 flex items-end justify-between"><span className="text-[22px] font-light tracking-tight">Today</span><span className="text-[10px] text-white/35">MAY / 14</span></div><div className="grid grid-cols-7 gap-y-3 text-center text-[10px] text-white/35">{"MTWTFSS".split("").map((day, i) => <span key={`d${i}`}>{day}</span>)}{Array.from({ length: 21 }, (_, i) => <span key={i} className={i === 13 ? "mx-auto grid size-6 place-items-center rounded-full bg-[#c8c8c8] text-[#151515]" : ""}>{i + 1}</span>)}</div><div className="mt-4 border-t border-white/[0.08] pt-3 text-[10px] text-white/48">10:30 <span className="ml-3 text-white/75">A little breathing room</span></div></div>;
   if (id === "pomodoro") return <div className="flex flex-col items-center"><div className="grid size-44 place-items-center rounded-full border border-[#c8c8c8]/30"><div className="grid size-36 place-items-center rounded-full border border-white/[0.08]"><div className="text-center"><p className="font-mono text-[34px] font-light tabular-nums tracking-tight">25:00</p><p className="mt-1 text-[9px] tracking-[0.14em] text-white/38">FOCUS SESSION</p></div></div></div><div className="mt-4 h-1 w-44 overflow-hidden bg-white/[0.08]"><div className="h-full w-[38%] bg-[#c8c8c8]/70" /></div></div>;
   if (id === "clock") return <div className="text-center"><p className="font-mono text-[46px] font-light tabular-nums tracking-[-0.07em]">09:41<span className="text-[#c8c8c8]">:</span>08</p><p className="mt-2 text-[10px] tracking-[0.16em] text-white/38">THURSDAY Â· YOUR LOCAL TIME</p><div className="mx-auto mt-6 h-px w-44 bg-white/10" /><p className="mt-4 text-[11px] text-white/50">A quieter way to keep time</p></div>;
