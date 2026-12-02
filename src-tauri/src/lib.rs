@@ -724,13 +724,6 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
 public static class FudgeShortcutIcon {
-    [StructLayout(LayoutKind.Sequential)]
-    private struct SIZE { public int cx; public int cy; public SIZE(int w, int h) { cx = w; cy = h; } }
-    [ComImport, Guid("BCC18B79-BA16-442F-80C4-8A59C30C463B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IShellItemImageFactory { [PreserveSig] int GetImage(SIZE size, uint flags, out IntPtr image); }
-    [DllImport("shell32.dll", CharSet=CharSet.Unicode, PreserveSig=true)]
-    private static extern int SHCreateItemFromParsingName(string path, IntPtr bindContext, ref Guid iid, out IShellItemImageFactory factory);
-    [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr value);
     [DllImport("shell32.dll", CharSet=CharSet.Unicode)]
     private static extern uint ExtractIconEx(string file, int index, IntPtr[] large, IntPtr[] small, uint count);
     [DllImport("user32.dll")]
@@ -749,17 +742,6 @@ public static class FudgeShortcutIcon {
                 return Convert.ToBase64String(stream.ToArray());
             }
         }
-    }
-    public static string FromShellItem(string path) {
-        try {
-            Guid iid = new Guid("BCC18B79-BA16-442F-80C4-8A59C30C463B");
-            IShellItemImageFactory factory;
-            if (SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out factory) < 0) return null;
-            IntPtr handle;
-            if (factory.GetImage(new SIZE(256, 256), 1, out handle) < 0 || handle == IntPtr.Zero) return null;
-            try { using (var bitmap = Image.FromHbitmap(handle)) using (var copy = new Bitmap(bitmap)) return Encode(copy); }
-            finally { DeleteObject(handle); }
-        } catch { return null; }
     }
     public static string FromResource(string file, int index) {
         IntPtr[] large = new IntPtr[1];
@@ -785,9 +767,6 @@ function SendIcon([string]$data, [string]$sourcePath, [string]$source) {
   [Console]::Out.Write((@{ icon = $data; source = $source; fingerprint = $fingerprint } | ConvertTo-Json -Compress))
   exit 0
 }
-$appsFolderPath = "shell:AppsFolder\$appId"
-$data = [FudgeShortcutIcon]::FromShellItem($appsFolderPath)
-if ($data) { SendIcon $data $appsFolderPath 'apps-folder-shell-icon' }
 $shell = New-Object -ComObject WScript.Shell
 $roots = @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'))
 $links = @(Get-ChildItem -Path $roots -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -ieq $appName })
@@ -800,12 +779,10 @@ if ($appId -notmatch '!') { foreach ($file in $links) {
       $comma = $location.LastIndexOf(',')
       if ($comma -gt 0) { $parsed = 0; if ([int]::TryParse($location.Substring($comma + 1), [ref]$parsed)) { $index = $parsed; $location = $location.Substring(0, $comma) } }
       $data = [FudgeShortcutIcon]::FromResource($location, $index)
-      if (-not $data) { $data = [FudgeShortcutIcon]::FromShellItem($location) }
+      if (-not $data) { $data = [FudgeShortcutIcon]::FromImage($location) }
       if ($data) { SendIcon $data $location 'shortcut-custom-icon' }
     }
-    if ($link.TargetPath) { $data = [FudgeShortcutIcon]::FromShellItem($link.TargetPath); if ($data) { SendIcon $data $link.TargetPath 'desktop-executable' } }
-    $data = [FudgeShortcutIcon]::FromShellItem($file.FullName)
-    if ($data) { SendIcon $data $file.FullName 'start-menu-shortcut' }
+    if ($link.TargetPath) { $data = [FudgeShortcutIcon]::FromResource($link.TargetPath, 0); if (-not $data) { $data = [FudgeShortcutIcon]::FromImage($link.TargetPath) }; if ($data) { SendIcon $data $link.TargetPath 'desktop-executable' } }
   } catch {}
 } }
 $parts = $appId.Split('!')
@@ -842,7 +819,7 @@ foreach ($root in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths',
     if ($entry.PSChildName -match [regex]::Escape(($appName -replace '\s+', '')) -or $entry.PSChildName -like "*$($appName.Split(' ')[0])*" ) {
       $path = [string]$exe.'(default)'
       if (-not $path) { $path = [string]$exe.Path }
-      if ($path -and (Test-Path -LiteralPath $path)) { $data = [FudgeShortcutIcon]::FromShellItem($path); if ($data) { SendIcon $data $path 'registered-app-path' } }
+      if ($path -and (Test-Path -LiteralPath $path)) { $data = [FudgeShortcutIcon]::FromResource($path, 0); if (-not $data) { $data = [FudgeShortcutIcon]::FromImage($path) }; if ($data) { SendIcon $data $path 'registered-app-path' } }
     }
   }
 }
@@ -851,7 +828,7 @@ foreach ($root in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
     $uninstall = Get-ItemProperty -LiteralPath $entry.PSPath -ErrorAction SilentlyContinue
     if ($uninstall.DisplayName -ieq $appName -and $uninstall.DisplayIcon) {
       $iconPath = [Environment]::ExpandEnvironmentVariables(([string]$uninstall.DisplayIcon -replace ',\s*-?\d+$', '')).Trim('"')
-      if (Test-Path -LiteralPath $iconPath) { $data = [FudgeShortcutIcon]::FromShellItem($iconPath); if (-not $data) { $data = [FudgeShortcutIcon]::FromResource($iconPath, 0) }; if ($data) { SendIcon $data $iconPath 'registered-display-icon' } }
+      if (Test-Path -LiteralPath $iconPath) { $data = [FudgeShortcutIcon]::FromResource($iconPath, 0); if (-not $data) { $data = [FudgeShortcutIcon]::FromImage($iconPath) }; if ($data) { SendIcon $data $iconPath 'registered-display-icon' } }
     }
   }
 }
