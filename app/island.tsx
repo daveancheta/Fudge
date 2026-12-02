@@ -7,6 +7,7 @@ import { ArrowUp, BatteryMedium, BellRing, Calculator, CalendarDays, ChartNoAxes
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ClockIslandTools } from "@/components/clock-island-tools";
+import { CalendarIslandTool } from "@/components/calendar-island-tool";
 import { CalculatorIslandTool } from "@/components/calculator-island-tool";
 import { FinanceIslandCompact, FinanceIslandTool } from "@/components/finance-island-tool";
 import { IslandCollapsed as GymBuddyCollapsed } from "@/components/gym-buddy/IslandCollapsed";
@@ -28,6 +29,8 @@ const PLAYING_HEIGHT = 40;
 const CLASSIC_WINDOW = { w: 206, h: 36 };
 const EXPANDED = { w: 560, h: 360 };
 const EXPANDED_WINDOW = { w: 648, h: 360 };
+const CALENDAR_EXPANDED = { w: 560, h: 560 };
+const CALENDAR_EXPANDED_WINDOW = { w: 648, h: 560 };
 const GYM_EXPANDED = { w: 720, h: 500 };
 const GYM_EXPANDED_WINDOW = { w: 808, h: 500 };
 const FINANCE_EXPANDED = { w: 680, h: 460 };
@@ -44,6 +47,7 @@ const ACCESSORY_MS = 300;
 let lastWindowSize = { w: 0, h: 0 };
 type IslandToolId = "chat" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym";
 function getExpandedSizes(tool: IslandToolId) {
+  if (tool === "calendar") return { island: CALENDAR_EXPANDED, window: CALENDAR_EXPANDED_WINDOW };
   if (tool === "gym") return { island: GYM_EXPANDED, window: GYM_EXPANDED_WINDOW };
   if (tool === "finance") return { island: FINANCE_EXPANDED, window: FINANCE_EXPANDED_WINDOW };
   if (tool === "calculator") return { island: CALCULATOR_EXPANDED, window: CALCULATOR_EXPANDED_WINDOW };
@@ -536,7 +540,7 @@ export default function Island() {
                 <Input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 cursor-text select-text border-0 bg-transparent px-0 text-[11px] text-white placeholder:text-white/30 shadow-none focus-visible:ring-0" />
                 <Button type="submit" disabled={!message.trim()} size="icon-sm" aria-label="Run command" className={`size-8 rounded-lg shadow-none disabled:bg-white/[0.07] disabled:text-white/25 ${themeId === "white" ? "bg-[color:var(--fg)] text-[color:var(--bg)] hover:opacity-85" : "bg-white text-black hover:bg-white/85"}`}><ArrowUp className="size-4" /></Button>
               </div><p className="mt-2 text-center text-[9px] text-white/25">“open [app name]” · “list apps”</p></form>
-            </> : <div key={activeTool} aria-live="polite" className={`island-tool-page flex min-h-0 flex-1 ${activeTool === "finance" ? "touch-pan-y overflow-hidden px-4 py-2" : activeTool === "gym" ? "scrollable-div touch-pan-y overflow-y-auto px-4 py-2" : activeTool === "todo" ? "touch-pan-y overflow-hidden px-4 py-3" : activeTool === "calculator" ? "h-full items-stretch justify-stretch overflow-hidden px-4 py-2" : "items-center justify-center px-8 py-5"}`} onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
+            </> : <div key={activeTool} aria-live="polite" className={`island-tool-page flex min-h-0 flex-1 ${activeTool === "finance" ? "touch-pan-y overflow-hidden px-4 py-2" : activeTool === "gym" ? "scrollable-div touch-pan-y overflow-y-auto px-4 py-2" : activeTool === "todo" || activeTool === "calendar" ? "touch-pan-y overflow-hidden px-4 py-3" : activeTool === "calculator" ? "h-full items-stretch justify-stretch overflow-hidden px-4 py-2" : "items-center justify-center px-8 py-5"}`} onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
               const startX = toolTouchStartXRef.current;
               const endX = event.changedTouches[0]?.clientX;
               toolTouchStartXRef.current = null;
@@ -609,8 +613,8 @@ function ActiveFeatureCollapsed({ tool, workout, currentTime, volume, brightness
 }
 
 function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercentage, pomodoroSessionsUntilLongBreak, pomodoroTimer }: { id: IslandToolId; currentTime: Date; volume: number; brightness: number; batteryPercentage: number | null; pomodoroSessionsUntilLongBreak: number; pomodoroTimer: ReturnType<typeof useIslandPomodoroTimer> }) {
+  if (id === "calendar") return <CalendarIslandTool />;
   if (id === "todo") return <TodoIslandTool />;
-  if (id === "calendar") return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[18px] font-light">Today</p><p className="mt-1 text-[10px] text-white/40">{currentTime.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p></div><div className="border-l border-white/10 pl-5 text-[11px]"><span className="font-mono text-white/45">10:30</span><span className="ml-3 text-white/75">Plan your day</span></div><span className="text-[10px] text-white/30">Draft</span></div>;
   if (id === "pomodoro") return <PomodoroIslandTool sessionsUntilLongBreak={pomodoroSessionsUntilLongBreak} timer={pomodoroTimer} />;
   if (id === "clock") return null;
   if (id === "meeting") return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[15px] font-light">Meeting view</p><p className="mt-1 text-[10px] text-white/40">Connect a calendar to see what’s next.</p></div><span className="text-[10px] text-white/35">Draft</span></div>;

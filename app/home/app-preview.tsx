@@ -117,13 +117,13 @@ export default function AppPreview({
       <div className="home-stage-arrive mx-auto max-w-[980px]">
         <div className="relative rounded-t-[22px] border-[6px] border-b-0 border-[#202020] bg-[#202020] px-[6px] pt-[18px] shadow-[0_18px_44px_rgba(20,20,20,.16)] sm:rounded-t-[28px] sm:border-[8px] sm:border-b-0 sm:px-[8px] sm:pt-[22px]">
           <span aria-hidden="true" className="absolute left-1/2 top-[7px] h-[5px] w-[29px] -translate-x-1/2 rounded-full bg-[#080808] ring-1 ring-white/15 sm:top-[8px] sm:h-[6px] sm:w-[34px]" />
-          <div className={"relative overflow-hidden rounded-t-[12px] bg-[#e8edf6] transition-[min-height] duration-500 motion-reduce:transition-none sm:rounded-t-[17px] " + (expanded ? "min-h-[410px] sm:min-h-[580px]" : "min-h-[330px] sm:min-h-[580px]")}>
+          <div className={"relative overflow-hidden rounded-t-[12px] bg-[#e8edf6] transition-[min-height] duration-500 motion-reduce:transition-none sm:rounded-t-[17px] " + (expanded ? activeTool === "calendar" ? "min-h-[500px] sm:min-h-[680px]" : "min-h-[410px] sm:min-h-[580px]" : "min-h-[330px] sm:min-h-[580px]")}>
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <div className="absolute -right-16 top-16 h-[230px] w-[330px] rotate-[-9deg] border border-white/55 bg-[#dbe5f3]/75 sm:right-[9%] sm:top-20" />
             <div className="absolute -right-10 top-24 h-[220px] w-[300px] rotate-[8deg] border border-white/60 bg-[#eff3f9]/80 sm:right-[8%] sm:top-24" />
             <div className="absolute bottom-12 left-[9%] h-24 w-28 rotate-[-8deg] border border-white/45 bg-[#dce5f1]/55" />
           </div>
-          <div className={"relative mx-auto max-w-[1040px] px-3 pb-14 pt-0 transition-[min-height] duration-500 motion-reduce:transition-none sm:px-8 sm:pb-16 " + (expanded ? "min-h-[410px] sm:min-h-[500px]" : "min-h-[190px] sm:min-h-[220px]")}>
+          <div className={"relative mx-auto max-w-[1040px] px-3 pb-14 pt-0 transition-[min-height] duration-500 motion-reduce:transition-none sm:px-8 sm:pb-16 " + (expanded ? activeTool === "calendar" ? "min-h-[460px] sm:min-h-[600px]" : "min-h-[410px] sm:min-h-[500px]" : "min-h-[190px] sm:min-h-[220px]")}>
             <div className="pointer-events-none absolute left-5 top-20 hidden text-[10px] text-[#718096]/75 sm:block">
               <span className="block">{longDate}</span><span className="mt-1 block text-sm font-medium text-[#55647a]">{clockLabel}</span>
             </div>
@@ -138,7 +138,7 @@ export default function AppPreview({
                 boxShadow: themeId === "white" ? "0 0 0 1px rgba(0,0,0,.12)" : undefined,
                 top: islandStyle === "classic" ? 0 : 16,
                 width: expanded ? activeTool === "gym" ? "min(720px, calc(100% - 22px))" : activeTool === "finance" ? "min(680px, calc(100% - 22px))" : "min(560px, calc(100% - 22px))" : "min(190px, calc(100% - 22px))",
-                height: expanded ? activeTool === "gym" ? "min(500px, calc(100vw - 48px))" : activeTool === "finance" ? "min(460px, calc(100vw - 48px))" : "min(360px, calc(100vw - 48px))" : activeTool === "chat" ? 48 : 36,
+                height: expanded ? activeTool === "calendar" ? "min(560px, calc(100vw + 180px))" : activeTool === "gym" ? "min(500px, calc(100vw - 48px))" : activeTool === "finance" ? "min(460px, calc(100vw - 48px))" : "min(360px, calc(100vw - 48px))" : activeTool === "chat" ? 48 : 36,
                 scale: "0.82",
                 transformOrigin: "top center",
                 borderRadius: islandStyle === "classic" ? expanded ? "0 0 28px 28px" : "0 0 24px 24px" : expanded ? 30 : 9999,
@@ -155,6 +155,8 @@ export default function AppPreview({
                   <button type="button" aria-expanded="false" aria-label={"Open Fudge Island. Current tool: " + toolInfo[activeTool].label} onClick={expandPreviewIsland} className="flex h-full w-full cursor-pointer items-center justify-center gap-3 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white sm:px-6">
                     {activeTool === "finance" ? (
                       <span className="font-mono text-[13px] font-medium tabular-nums">{money(balance)}</span>
+                    ) : activeTool === "calendar" ? (
+                      <span className="flex items-center gap-2 text-[11px] text-[color:var(--fg)]"><CalendarDays aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" /><span className="font-mono text-[12px] font-medium tabular-nums">{now?.toLocaleDateString("en-PH", { month: "short", day: "numeric" }) ?? "Today"}</span><span className="text-[9px] opacity-60">Calendar</span></span>
                     ) : activeTool === "todo" ? (
                       <span className="flex items-center gap-2 text-[11px] text-[color:var(--fg)]"><ListChecks aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" /><span className="font-mono text-[13px] font-medium tabular-nums">2</span><span className="text-[9px] opacity-60">remaining</span></span>
                     ) : (
@@ -237,6 +239,10 @@ function ToolSurface({
   const [command, setCommand] = useState("");
   const [lastCommand, setLastCommand] = useState("");
   const currentTime = now?.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" }) ?? "9:41 AM";
+  const previewMonth = now ?? new Date();
+  const previewMonthOffset = new Date(previewMonth.getFullYear(), previewMonth.getMonth(), 1).getDay();
+  const previewMonthLength = new Date(previewMonth.getFullYear(), previewMonth.getMonth() + 1, 0).getDate();
+  const previewCalendarCellCount = Math.ceil((previewMonthOffset + previewMonthLength) / 7) * 7;
 
   if (activeTool === "chat") return (
     <div className="flex h-full min-h-0 flex-col gap-2.5">
@@ -265,10 +271,20 @@ function ToolSurface({
   );
 
   if (activeTool === "calendar") return (
-    <div className="flex h-full w-full items-center justify-between gap-4 px-3">
-      <div><p className="text-[18px] font-light">Today</p><p className="mt-1 text-[10px] text-white/40">{now?.toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric" }) ?? "Today"}</p></div>
-      <div className="border-l border-white/10 pl-5 text-[11px]"><span className="font-mono text-white/45">10:30</span><span className="ml-3 text-white/75">Plan your day</span></div>
-      <span className="text-[10px] text-white/30">Draft</span>
+    <div className="mx-auto flex h-full w-full max-w-[410px] flex-col px-2 py-1">
+      <header className="flex shrink-0 items-center justify-between pb-2.5">
+        <div><p className="text-[9px] font-medium tracking-[0.12em] text-[color:var(--ac)]">CALENDAR</p><h2 className="mt-1 text-[17px] font-light tracking-[-0.035em] text-[color:var(--fg)]">{now?.toLocaleDateString("en-PH", { month: "long", year: "numeric" }) ?? "This month"}</h2></div>
+        <span className="rounded-lg border border-white/10 px-2.5 py-1.5 text-[9px] text-[color:var(--fg)]/70">Today</span>
+      </header>
+      <div className="grid grid-cols-7 gap-1 text-center">
+        {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => <span key={day} className="grid h-5 place-items-center text-[8px] text-[color:var(--fg)]/40">{day}</span>)}
+        {Array.from({ length: previewCalendarCellCount }, (_, index) => { const day = index - previewMonthOffset + 1; if (day < 1 || day > previewMonthLength) return <span key={`blank-${index}`} aria-hidden="true" className="h-6" />; const selected = day === previewMonth.getDate(); return <span key={day} className={`relative grid h-6 place-items-center rounded-md pb-1 text-[9px] tabular-nums ${selected ? "bg-[color:var(--ac)] text-[color:var(--bg)]" : "text-[color:var(--fg)]/70"}`}>{day}{selected && <span aria-hidden="true" className="absolute bottom-0.5 size-1 rounded-full bg-[color:var(--bg)]/75" />}</span>; })}
+      </div>
+      <div className="mt-2.5 min-h-0 flex-1 border-t border-white/[0.08] pt-2">
+        <p className="mb-1.5 text-[10px] font-medium text-[color:var(--fg)]/75">Today’s schedule</p>
+        <div className="flex min-h-8 items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.025] px-2.5"><span className="font-mono text-[9px] text-[color:var(--ac)]">10:30</span><span className="h-4 w-px bg-[color:var(--ac)]/65" /><span className="truncate text-[9px] text-[color:var(--fg)]/80">Plan your day</span></div>
+        <div className="mt-1.5 flex h-7 items-center gap-1.5 rounded-lg border border-dashed border-white/10 px-2.5 text-[9px] text-[color:var(--fg)]/40"><Plus aria-hidden="true" className="size-3 text-[color:var(--ac)]" />Add an event</div>
+      </div>
     </div>
   );
 

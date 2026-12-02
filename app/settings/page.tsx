@@ -396,7 +396,10 @@ function FinanceSettings({ settings, saveSettings }: {
 
 function DraftSection({ item }: { item: SectionItem }) {
   const Icon = item.icon;
-  const available = item.id === "todo";
+  const available = item.id === "todo" || item.id === "calendar";
+  const availableDescription = item.id === "calendar"
+    ? "A local calendar for reviewing dates and scheduling events."
+    : "A focused task list for adding, completing, and removing tasks.";
   return <div className="grid max-w-[900px] items-center gap-8 pb-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-12">
     <div className="relative flex min-h-[330px] items-center justify-center overflow-hidden border border-white/[0.08] bg-[#151515] p-7">
       <div className="absolute left-4 top-4 text-[10px] text-white/35">{available ? "To-do list" : "Draft preview"}</div>
@@ -406,7 +409,7 @@ function DraftSection({ item }: { item: SectionItem }) {
     <div className="max-w-[340px]">
       <div className="mb-5 flex size-10 items-center justify-center border border-white/15 text-white/75"><Icon className="size-[18px]" strokeWidth={1.6} /></div>
       <h2 className="text-[23px] font-medium leading-tight tracking-[-0.04em]">Keep {item.label.toLowerCase()} close.</h2>
-      <p className="mt-3 text-[12px] leading-6 text-white/48">{available ? "A focused task list for adding, completing, and removing tasks." : `${item.description}. This concept shows one way it could fit into your everyday desktop.`}</p>
+      <p className="mt-3 text-[12px] leading-6 text-white/48">{available ? availableDescription : `${item.description}. This concept shows one way it could fit into your everyday desktop.`}</p>
       <div className="mt-7 border-t border-white/[0.09] pt-4"><p className="text-[11px] text-white/65">{available ? "Available in your island" : "Planned for a future update"}</p><p className="mt-2 text-[11px] leading-5 text-white/35">{available ? "Your tasks are saved locally on this device." : "This is a visual draft. Nothing is saved or running yet."}</p></div>
     </div>
   </div>;
