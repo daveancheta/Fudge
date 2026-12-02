@@ -178,7 +178,7 @@ export default function AppPreview({
                     <button type="button" aria-pressed={activeTool === "chat"} onClick={() => setActiveTool("chat")} className={"rounded-md px-2.5 py-1.5 text-[11px] outline-none focus-visible:ring-1 focus-visible:ring-white/70 " + (activeTool === "chat" ? "bg-white text-black" : "text-white/55 hover:bg-white/[.06] hover:text-white")}>Chat</button>
                     {activeTool !== "chat" && <span className="flex items-center gap-2 text-[11px] text-white/70"><span className="text-white/45"><ToolGlyph tool={activeTool} /></span>{toolInfo[activeTool].label}</span>}
                   </nav>
-                  <div key={activeTool} role="tabpanel" aria-label={toolInfo[activeTool].label + " preview"} className={"tool-state-enter min-h-0 flex-1 overflow-auto " + (activeTool === "finance" || activeTool === "gym" ? "px-4 py-2" : "px-5 py-3")}>
+                  <div key={activeTool} role="tabpanel" aria-label={toolInfo[activeTool].label + " preview"} className={"tool-state-enter min-h-0 flex-1 overflow-auto " + (activeTool === "todo" ? "scrollable-div " : "") + (activeTool === "finance" || activeTool === "gym" ? "px-4 py-2" : "px-5 py-3")}>
                     <ToolSurface activeTool={activeTool} now={clockNow} mediaPlaying={mediaPlaying} waveColor={previewWaveColor} onToggleMedia={toggleMediaPlayback} onSeekMedia={seekMedia} />
                   </div>
                   <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center gap-[7px] border-t border-white/[.08]">
