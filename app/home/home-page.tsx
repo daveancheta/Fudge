@@ -32,6 +32,7 @@ const modeCopy: Record<ModeId, { title: string; description: string; action: Too
 };
 
 export default function HomePage() {
+  const homeScrollRef = useRef<HTMLElement>(null);
   const [activeTool, setActiveTool] = useState<ToolId>("chat");
   const [expanded, setExpanded] = useState(false);
   const [islandStyle, setIslandStyle] = useState<"classic" | "floating">("classic");
@@ -47,11 +48,21 @@ export default function HomePage() {
   }
 
   const scrollToSection = useCallback((id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })
-  }, [])
+    const container = homeScrollRef.current;
+    const target = document.getElementById(id);
+    if (!container || !target) return;
+
+    const containerTop = container.getBoundingClientRect().top;
+    const targetTop = target.getBoundingClientRect().top;
+    const scrollMarginTop = Number.parseFloat(window.getComputedStyle(target).scrollMarginTop) || 0;
+    container.scrollTo({
+      top: container.scrollTop + targetTop - containerTop - scrollMarginTop,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }, []);
 
   return (
-    <main className="home-scroll min-h-dvh overflow-x-hidden bg-[#f8f9fc] text-[#151821]">
+    <main ref={homeScrollRef} className="home-scroll min-h-dvh overflow-x-hidden bg-[#f8f9fc] text-[#151821]">
       <header className="mx-auto flex w-full max-w-[1180px] items-center justify-between px-5 py-4 sm:px-8 sm:py-5">
         <a href="/home" aria-label="Fudge home" className="inline-flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-4">
           <FudgeMark />
