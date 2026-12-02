@@ -327,7 +327,7 @@ function StoreBlock({ id }: { id?: string }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <MicrosoftStoreBadge />
           <div className="flex flex-col">
-            <span className="font-display text-[23px] font-semibold leading-none tracking-[-.03em] text-[#17202e]">$2</span>
+            <span className="font-display text-[23px] font-semibold leading-none tracking-[-.03em] text-[#17202e]">$1.99</span>
             <span className="mt-1.5 text-[10px] text-[#616d7f]">One-time purchase. No subscription.</span>
           </div>
         </div>
