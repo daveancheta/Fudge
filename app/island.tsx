@@ -506,7 +506,7 @@ export default function Island() {
         {renderExpanded ? <div className="absolute inset-0 flex justify-center overflow-hidden" style={{ borderRadius: "inherit" }}>
           <div data-closing={!expanded} className="island-expanded-content relative flex shrink-0 flex-col" style={{ width: expandedSize.w, height: expandedSize.h }}>
             <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-3">
-              <div className="flex items-center gap-2.5"><img src="/fudge-app-icon.png" alt="" width="28" height="28" className="size-7 rounded-[8px]" /><span className="text-[12px] font-medium tracking-[-0.02em] text-white/90">Fudge</span>
+              <div className="flex items-center gap-2.5"><img src="/fudge-app-icon.png" alt="" width="36" height="36" className="size-9 rounded-[10px]" /><span className="text-[12px] font-medium tracking-[-0.02em] text-white/90">Fudge</span>
               </div>
             </header>
             <nav aria-label="Expanded sections" className="flex h-10 shrink-0 items-center justify-between border-b border-white/[0.08] px-5">
