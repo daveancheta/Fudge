@@ -716,7 +716,7 @@ $appName = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__APP_NA
 $app = Get-StartApps | Where-Object { $_.AppID -eq $appId } | Select-Object -First 1
 if (-not $app) { exit 0 }
 $null = Add-Type -AssemblyName System.Drawing
-$null = Add-Type -TypeDefinition @'
+$iconSource = @'
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -773,6 +773,7 @@ public static class FudgeShortcutIcon {
     }
 }
 '@
+$null = Add-Type -TypeDefinition $iconSource -ReferencedAssemblies ([System.Drawing.Bitmap].Assembly.Location)
 function SendIcon([string]$data, [string]$sourcePath, [string]$source) {
   $fingerprint = $sourcePath
   if ($sourcePath -and (Test-Path -LiteralPath $sourcePath)) {
@@ -784,6 +785,9 @@ function SendIcon([string]$data, [string]$sourcePath, [string]$source) {
   [Console]::Out.Write((@{ icon = $data; source = $source; fingerprint = $fingerprint } | ConvertTo-Json -Compress))
   exit 0
 }
+$appsFolderPath = "shell:AppsFolder\$appId"
+$data = [FudgeShortcutIcon]::FromShellItem($appsFolderPath)
+if ($data) { SendIcon $data $appsFolderPath 'apps-folder-shell-icon' }
 $shell = New-Object -ComObject WScript.Shell
 $roots = @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'))
 $links = @(Get-ChildItem -Path $roots -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -ieq $appName })
@@ -852,9 +856,15 @@ foreach ($root in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
   }
 }
 "#.replace("__APP_ID__", &encoded_id).replace("__APP_NAME__", &encoded_name);
+        let encoded_script = encode_base64(
+            &script
+                .encode_utf16()
+                .flat_map(|unit| unit.to_le_bytes())
+                .collect::<Vec<_>>(),
+        );
         let output = hidden_powershell()
-            .args(["-NoProfile", "-Command"])
-            .arg(script.as_str())
+            .args(["-NoProfile", "-EncodedCommand"])
+            .arg(encoded_script)
             .output()
             .map_err(|error| format!("Could not read the app icon: {error}"))?;
         if !output.status.success() {

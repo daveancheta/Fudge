@@ -134,7 +134,7 @@ pub fn now_epoch() -> u64 {
 }
 
 pub fn app_key(app_id: &str) -> String {
-    format!("app:{app_id}")
+    format!("app:v2:{app_id}")
 }
 
 pub fn website_key(raw_url: &str, named_subdomain: bool) -> Result<String, String> {
@@ -207,8 +207,9 @@ fn save_icon(
     source: &str,
     source_url: Option<String>,
     fingerprint: Option<String>,
+    allow_monochrome: bool,
 ) -> Result<IconMetadata, String> {
-    let icon = decode_and_validate(raw)?;
+    let icon = decode_and_validate(raw, allow_monochrome)?;
     let dir = cache_path(cache_root, key);
     fs::create_dir_all(&dir).map_err(|e| format!("Could not create icon cache: {e}"))?;
     let now = now_epoch();
@@ -748,7 +749,7 @@ pub fn sanitize_svg(svg: &str) -> String {
     safe
 }
 
-fn decode_and_validate(bytes: &[u8]) -> Result<DynamicImage, String> {
+fn decode_and_validate(bytes: &[u8], allow_monochrome: bool) -> Result<DynamicImage, String> {
     if bytes.len() > MAX_IMAGE_BYTES {
         return Err("Icon file is too large".into());
     }
@@ -803,7 +804,7 @@ fn decode_and_validate(bytes: &[u8]) -> Result<DynamicImage, String> {
             break;
         }
     }
-    if colors.len() < 2 {
+    if colors.is_empty() || (!allow_monochrome && colors.len() < 2) {
         return Err("Icon is blank or a single-color placeholder".into());
     }
     Ok(DynamicImage::ImageRgba8(rgba))
@@ -811,7 +812,7 @@ fn decode_and_validate(bytes: &[u8]) -> Result<DynamicImage, String> {
 
 fn render_candidate(candidate: &Candidate) -> Result<(Vec<u8>, Url, i64), String> {
     let fetched = fetch_limited(&candidate.url, MAX_IMAGE_BYTES)?;
-    let icon = decode_and_validate(&fetched.bytes)?;
+    let icon = decode_and_validate(&fetched.bytes, false)?;
     let (width, height) = icon.dimensions();
     let format = candidate_format(candidate, &fetched.content_type);
     let score = score_candidate(
@@ -941,7 +942,15 @@ pub fn cached_or_resolve_website(
         return cached.ok_or("Icon retry is waiting for backoff".into());
     }
     match resolve_website_bytes(&url, allow_third_party).and_then(|(bytes, source, source_url)| {
-        let metadata = save_icon(cache_root, &key, &bytes, &source, Some(source_url), None)?;
+        let metadata = save_icon(
+            cache_root,
+            &key,
+            &bytes,
+            &source,
+            Some(source_url),
+            None,
+            false,
+        )?;
         Ok(payload_for(cache_root, &metadata, size, false))
     }) {
         Ok(payload) => Ok(payload),
@@ -993,7 +1002,15 @@ where
                 false,
             ));
         }
-        let metadata = save_icon(cache_root, &key, &bytes, &source, None, Some(fingerprint))?;
+        let metadata = save_icon(
+            cache_root,
+            &key,
+            &bytes,
+            &source,
+            None,
+            Some(fingerprint),
+            true,
+        )?;
         Ok(payload_for(cache_root, &metadata, size, false))
     }) {
         Ok(payload) => Ok(payload),
@@ -1166,6 +1183,7 @@ mod tests {
             "test",
             None,
             Some("v1".into()),
+            false,
         )
         .unwrap();
         let original = get_cached(&root, &key, 64).unwrap().data_url;
@@ -1198,10 +1216,27 @@ mod tests {
         let blank = DynamicImage::new_rgba8(64, 64);
         let mut bytes = Cursor::new(Vec::new());
         blank.write_to(&mut bytes, ImageFormat::Png).unwrap();
-        assert!(decode_and_validate(&bytes.into_inner()).is_err());
+        assert!(decode_and_validate(&bytes.into_inner(), false).is_err());
         let small = DynamicImage::new_rgb8(16, 16);
         let mut bytes = Cursor::new(Vec::new());
         small.write_to(&mut bytes, ImageFormat::Png).unwrap();
-        assert!(decode_and_validate(&bytes.into_inner()).is_err());
+        assert!(decode_and_validate(&bytes.into_inner(), false).is_err());
+    }
+
+    #[test]
+    fn accepts_monochrome_app_icons_but_rejects_monochrome_site_icons() {
+        let icon = DynamicImage::ImageRgba8(image::RgbaImage::from_fn(64, 64, |x, y| {
+            if (24..40).contains(&x) && (24..40).contains(&y) {
+                image::Rgba([255, 255, 255, 255])
+            } else {
+                image::Rgba([0, 0, 0, 0])
+            }
+        }));
+        let mut bytes = Cursor::new(Vec::new());
+        icon.write_to(&mut bytes, ImageFormat::Png).unwrap();
+        let bytes = bytes.into_inner();
+
+        assert!(decode_and_validate(&bytes, true).is_ok());
+        assert!(decode_and_validate(&bytes, false).is_err());
     }
 }
