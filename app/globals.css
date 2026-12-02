@@ -345,6 +345,14 @@ body {
   scroll-margin-top: 10rem;
 }
 
+.icon-skeleton {
+  animation: icon-skeleton-pulse 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes icon-skeleton-pulse {
+  to { opacity: 0.38; }
+}
+
 .font-display {
   font-family: "Bahnschrift", "Segoe UI Variable", "Segoe UI", sans-serif;
 }
@@ -406,6 +414,7 @@ body {
   .mode-spotlight,
   .calendar-event-enter,
   .finance-number-enter,
+  .icon-skeleton,
   .media-wave { animation: none !important; }
   .island-demo-shape { transition: none; }
 }

@@ -28,10 +28,17 @@ function readSettings(): FudgeSettings {
         uiSoundVolume: normalizeUiSoundVolume(value.uiSoundVolume),
         financeCountry: normalizeFinanceCountry(value.financeCountry),
         financeAmountsHidden: value.financeAmountsHidden === true,
+        allowThirdPartyFaviconFallback: typeof value.allowThirdPartyFaviconFallback === "boolean" ? value.allowThirdPartyFaviconFallback : true,
       };
       if (loaded.featureSettingsVersion < 1) {
         if (!loaded.expandedIslandFeatures.includes("prayer")) loaded.expandedIslandFeatures.push("prayer");
-        loaded.featureSettingsVersion = 1;
+      }
+      if (loaded.featureSettingsVersion < 2) {
+        if (!loaded.expandedIslandFeatures.includes("apps")) loaded.expandedIslandFeatures.push("apps");
+      }
+      if (loaded.featureSettingsVersion < 3) {
+        loaded.allowThirdPartyFaviconFallback = true;
+        loaded.featureSettingsVersion = 3;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
       }
       return loaded;
@@ -73,6 +80,7 @@ export function useFudgeSettings() {
       uiSoundVolume: normalizeUiSoundVolume(next.uiSoundVolume),
       financeCountry: normalizeFinanceCountry(next.financeCountry),
       financeAmountsHidden: next.financeAmountsHidden === true,
+      allowThirdPartyFaviconFallback: next.allowThirdPartyFaviconFallback !== false,
     };
     setSettings(normalized);
     try {

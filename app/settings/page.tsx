@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
+  AppWindow,
   BatteryMedium,
   BookOpen,
   Calculator,
@@ -11,11 +12,13 @@ import {
   ChevronDown,
   Clock3,
   Dumbbell,
+  Globe2,
   ListChecks,
   Minus,
   Palette,
   Plus,
   Search,
+  ShieldCheck,
   Timer,
   Volume2,
   type LucideIcon,
@@ -27,13 +30,13 @@ import { getIslandTheme, ISLAND_THEMES, type IslandTheme, type IslandThemeId } f
 import { cn } from "@/lib/utils";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
 import { playButton, playSlider, playSwitch } from "@/lib/uiSound";
-import { FINANCE_COUNTRIES, getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type ExpandedIslandFeature, type FinanceCountry, type MusicContent } from "@/lib/fudge-settings";
+import { FINANCE_COUNTRIES, getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type ExpandedIslandFeature, type FinanceCountry, type FudgeSettings, type MusicContent } from "@/lib/fudge-settings";
 
-type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "calculator" | "todo" | "finance" | "gym" | "prayer";
+type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "apps" | "calculator" | "todo" | "finance" | "gym" | "prayer" | "privacy";
 type SectionItem = { id: SectionId; label: string; icon: LucideIcon; description: string };
 const expandedFeatureOptions: { id: ExpandedIslandFeature; label: string }[] = [
   { id: "calendar", label: "Calendar" }, { id: "pomodoro", label: "Pomodoro" },
-  { id: "clock", label: "Clock" },
+  { id: "clock", label: "Clock" }, { id: "apps", label: "Apps & sites" },
   { id: "battery", label: "Battery" }, { id: "volume", label: "Volume" },
   { id: "brightness", label: "Brightness" }, { id: "calculator", label: "Calculator" },
   { id: "todo", label: "To-do list" }, { id: "finance", label: "Finance" },
@@ -51,6 +54,7 @@ const sections: { label: string; items: SectionItem[] }[] = [
     { id: "clock", label: "Clock", icon: Clock3, description: "Alarm sound effects for Clock and Pomodoro" },
   ] },
   { label: "Desktop tools", items: [
+    { id: "apps", label: "Apps & sites", icon: AppWindow, description: "Pin installed apps and website shortcuts" },
     { id: "calculator", label: "Calculator", icon: Calculator, description: "Simple calculations on hand" },
   ] },
   { label: "Keep track", items: [
@@ -60,6 +64,9 @@ const sections: { label: string; items: SectionItem[] }[] = [
   ] },
   { label: "Take a moment", items: [
     { id: "prayer", label: "Prayer", icon: BookOpen, description: "Morning and evening prayer with a daily Bible verse" },
+  ] },
+  { label: "Privacy", items: [
+    { id: "privacy", label: "Website icons", icon: ShieldCheck, description: "Choose how Fudge finds website icons" },
   ] },
 ];
 const navigationItems = sections.flatMap((group) => group.items);
@@ -107,16 +114,32 @@ export default function SettingsPage() {
       <section className="min-w-0 flex-1 overflow-y-auto px-7 py-7 sm:px-9 lg:px-10 lg:py-10">
         <div className="mx-auto max-w-[1040px]">
           <header className="mb-7 flex items-end justify-between gap-6 border-b border-white/[0.09] pb-5">
-            <div><p className="mb-2 text-[10px] text-white/35">Settings</p><div className="flex items-center gap-4"><h1 className="text-[27px] font-medium tracking-[-0.045em]">{activeItem.label}</h1>{activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && activeSection !== "prayer" && <span className="border-l border-white/15 pl-3 text-[10px] text-white/45">Draft</span>}</div><p className="mt-1.5 max-w-xl text-[12px] leading-5 text-white/42">{activeSection === "appearance" ? "Set the tone for your desktop island." : activeItem.description}</p></div>
+            <div><p className="mb-2 text-[10px] text-white/35">Settings</p><div className="flex items-center gap-4"><h1 className="text-[27px] font-medium tracking-[-0.045em]">{activeItem.label}</h1>{activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && activeSection !== "prayer" && activeSection !== "privacy" && <span className="border-l border-white/15 pl-3 text-[10px] text-white/45">Draft</span>}</div><p className="mt-1.5 max-w-xl text-[12px] leading-5 text-white/42">{activeSection === "appearance" ? "Set the tone for your desktop island." : activeItem.description}</p></div>
               <span className="hidden pb-1 font-mono text-[11px] tabular-nums text-white/32 sm:block">{formatClockTime(currentTime)}</span>
           </header>
 
-          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} themeId={themeId} setTheme={setTheme} /> : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "clock" ? <ClockSoundSettings kind="clock" settings={settings} saveSettings={saveSettings} /> : activeSection === "finance" ? <FinanceSettings settings={settings} saveSettings={saveSettings} /> : null}
-          {activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && <DraftSection item={activeItem} theme={getIslandTheme(themeId)} />}
+          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} themeId={themeId} setTheme={setTheme} /> : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "clock" ? <ClockSoundSettings kind="clock" settings={settings} saveSettings={saveSettings} /> : activeSection === "finance" ? <FinanceSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "privacy" ? <WebsiteIconPrivacySettings settings={settings} saveSettings={saveSettings} /> : null}
+          {activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && activeSection !== "privacy" && <DraftSection item={activeItem} theme={getIslandTheme(themeId)} />}
         </div>
       </section>
     </main>
   );
+}
+
+function WebsiteIconPrivacySettings({ settings, saveSettings }: { settings: FudgeSettings; saveSettings: (next: FudgeSettings) => void }) {
+  const enabled = settings.allowThirdPartyFaviconFallback;
+  return <section aria-label="Website icon privacy" className="max-w-[760px] border-y border-white/[0.08]">
+    <div className="flex flex-wrap items-center justify-between gap-6 py-5">
+      <div className="max-w-lg"><h2 className="text-[12px] font-medium">Website icon lookup</h2><p className="mt-2 text-[11px] leading-5 text-white/45">Fudge contacts the website you add only to download its icon. Icons are cached locally on this device.</p></div>
+      <div className="flex items-center gap-3">
+        <span className="text-[10px] text-white/60">Third-party favicon fallback</span>
+        <button type="button" role="switch" aria-checked={enabled} aria-label="Use third-party favicon fallback" onClick={() => saveSettings({ ...settings, allowThirdPartyFaviconFallback: !enabled })} className={`relative h-[18px] w-8 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70 ${enabled ? "bg-white" : "bg-white/20"}`}>
+          <span className={`absolute top-[3px] size-3 rounded-full transition-[left,background-color] ${enabled ? "left-[17px] bg-[#111111]" : "left-[3px] bg-white/60"}`} />
+        </button>
+      </div>
+    </div>
+    <p className="border-t border-white/[0.07] py-3 text-[9px] leading-4 text-white/35">When enabled, Fudge may also send the website hostname to Google’s favicon service if the website does not provide an icon. Turn this off to use only the website itself.</p>
+  </section>;
 }
 
 function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setTheme }: {
@@ -399,10 +422,11 @@ function FinanceSettings({ settings, saveSettings }: {
 
 function DraftSection({ item, theme }: { item: SectionItem; theme: IslandTheme }) {
   const Icon = item.icon;
-  const available = item.id === "todo" || item.id === "calendar" || item.id === "prayer";
+  const available = item.id === "todo" || item.id === "calendar" || item.id === "prayer" || item.id === "apps";
   const availableDescription = item.id === "calendar"
     ? "A local calendar for reviewing dates and scheduling events."
-    : item.id === "prayer" ? "Choose a morning or evening prayer and find a Bible verse selected for today."
+      : item.id === "prayer" ? "Choose a morning or evening prayer and find a Bible verse selected for today."
+        : item.id === "apps" ? "Pin installed Windows apps or websites, let Fudge find their icons, and launch them directly from the Island."
       : "A focused task list for adding, completing, and removing tasks.";
   return <div className="grid max-w-[900px] items-center gap-8 pb-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-12">
     <div className="relative flex min-h-[330px] items-center justify-center overflow-hidden border border-white/[0.08] bg-[#151515] p-7">
@@ -414,12 +438,15 @@ function DraftSection({ item, theme }: { item: SectionItem; theme: IslandTheme }
       <div className="mb-5 flex size-10 items-center justify-center border border-white/15 text-white/75"><Icon className="size-[18px]" strokeWidth={1.6} /></div>
       <h2 className="text-[23px] font-medium leading-tight tracking-[-0.04em]">Keep {item.label.toLowerCase()} close.</h2>
       <p className="mt-3 text-[12px] leading-6 text-white/48">{available ? availableDescription : `${item.description}. This concept shows one way it could fit into your everyday desktop.`}</p>
-      <div className="mt-7 border-t border-white/[0.09] pt-4"><p className="text-[11px] text-white/65">{available ? "Available in your island" : "Planned for a future update"}</p><p className="mt-2 text-[11px] leading-5 text-white/35">{available ? item.id === "prayer" ? "Prayer text and the daily verse are available offline." : "Your tasks are saved locally on this device." : "This is a visual draft. Nothing is saved or running yet."}</p></div>
+      <div className="mt-7 border-t border-white/[0.09] pt-4"><p className="text-[11px] text-white/65">{available ? "Available in your island" : "Planned for a future update"}</p><p className="mt-2 text-[11px] leading-5 text-white/35">{available ? item.id === "prayer" ? "Prayer text and the daily verse are available offline." : item.id === "apps" ? "Your shortcuts and icons are saved on this device." : "Your tasks are saved locally on this device." : "This is a visual draft. Nothing is saved or running yet."}</p></div>
     </div>
   </div>;
 }
 
 function DraftPreview({ id, theme }: { id: SectionId; theme: IslandTheme }) {
+  if (id === "apps") return <div className="grid w-full max-w-[285px] grid-cols-3 gap-2 rounded-2xl border border-white/[0.08] bg-[#101010] p-4">
+    {[{ name: "Browser", Icon: Globe2 }, { name: "Mail", Icon: AppWindow }, { name: "Notes", Icon: AppWindow }].map(({ name, Icon }) => <div key={name} className="flex flex-col items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] p-3"><Icon className="size-6 text-white/65" /><span className="max-w-full truncate text-[9px] text-white/55">{name}</span></div>)}
+  </div>;
   if (id === "prayer") return <div className="w-full max-w-[280px] space-y-3 rounded-2xl p-3" style={{ backgroundColor: theme.bg, color: theme.fg }}>
     <div className="border-l-2 p-4" style={{ borderColor: theme.accent }}><p className="text-[9px] uppercase tracking-[.15em] opacity-55">A prayer for the morning</p><p className="mt-3 text-[13px] leading-6 opacity-85">Begin the day with gratitude, patience, and courage for what lies ahead.</p></div>
     <div className="border-t p-4" style={{ borderColor: `color-mix(in srgb, ${theme.fg} 14%, transparent)` }}><p className="text-[9px] uppercase tracking-[.15em]" style={{ color: theme.accent }}>Verse of the day</p><p className="mt-3 font-serif text-[14px] leading-6">“Be still, and know that I am God.”</p><p className="mt-2 text-[9px] opacity-50">Psalm 46:10 - KJV</p></div>

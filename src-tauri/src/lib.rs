@@ -1,6 +1,8 @@
 use std::process::Command;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tauri::{Emitter, Manager};
+mod icon_service;
 
 static MEETING_AUDIO_SESSION: AtomicUsize = AtomicUsize::new(0);
 const MEETING_AUDIO_CHUNK_SAMPLES: usize = 16_000;
@@ -58,6 +60,26 @@ fn encode_base64(bytes: &[u8]) -> String {
         });
     }
     encoded
+}
+
+fn decode_base64(input: &str) -> Option<Vec<u8>> {
+    let value = input.trim().as_bytes();
+    if value.len() % 4 != 0 { return None; }
+    let decode = |byte: u8| -> Option<u8> {
+        match byte { b'A'..=b'Z' => Some(byte - b'A'), b'a'..=b'z' => Some(byte - b'a' + 26), b'0'..=b'9' => Some(byte - b'0' + 52), b'+' => Some(62), b'/' => Some(63), _ => None }
+    };
+    let mut output = Vec::with_capacity(value.len() / 4 * 3);
+    for chunk in value.chunks_exact(4) {
+        let a = decode(chunk[0])? as u32;
+        let b = decode(chunk[1])? as u32;
+        let c = if chunk[2] == b'=' { 0 } else { decode(chunk[2])? as u32 };
+        let d = if chunk[3] == b'=' { 0 } else { decode(chunk[3])? as u32 };
+        let bits = (a << 18) | (b << 12) | (c << 6) | d;
+        output.push((bits >> 16) as u8);
+        if chunk[2] != b'=' { output.push((bits >> 8) as u8); }
+        if chunk[3] != b'=' { output.push(bits as u8); }
+    }
+    Some(output)
 }
 
 #[tauri::command]
@@ -354,7 +376,8 @@ fn set_system_brightness(brightness: u8) -> Result<(), String> {
             "$display = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Select-Object -First 1; if ($null -eq $display) {{ exit 2 }}; Invoke-CimMethod -InputObject $display -MethodName WmiSetBrightness -Arguments @{{Timeout=1; Brightness={brightness}}} -ErrorAction Stop | Out-Null",
         );
         let output = hidden_powershell()
-            .args(["-NoProfile", "-Command", &script])
+            .args(["-NoProfile", "-Command"])
+            .arg(&script)
             .output()
             .map_err(|error| format!("Could not set display brightness: {error}"))?;
         if !output.status.success() {
@@ -668,6 +691,224 @@ fn list_installed_apps() -> Result<Vec<InstalledApp>, String> {
     Err("Installed app discovery is currently available on Windows.".into())
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ExtractedAppIcon {
+    icon: String,
+    source: String,
+    fingerprint: String,
+}
+
+fn extract_installed_app_icon(app_id: &str) -> Result<(Vec<u8>, String, String), String> {
+    let app = list_installed_apps()?
+        .into_iter()
+        .find(|app| app.id == app_id)
+        .ok_or_else(|| "That app is not in the installed app list.".to_owned())?;
+
+    #[cfg(target_os = "windows")]
+    {
+        let encoded_id = encode_base64(app.id.as_bytes());
+        let encoded_name = encode_base64(app.name.as_bytes());
+        let script = r#"
+$ErrorActionPreference = 'SilentlyContinue'
+$appId = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__APP_ID__'))
+$appName = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__APP_NAME__'))
+$app = Get-StartApps | Where-Object { $_.AppID -eq $appId } | Select-Object -First 1
+if (-not $app) { exit 0 }
+$null = Add-Type -AssemblyName System.Drawing
+$null = Add-Type -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Runtime.InteropServices;
+public static class FudgeShortcutIcon {
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SIZE { public int cx; public int cy; public SIZE(int w, int h) { cx = w; cy = h; } }
+    [ComImport, Guid("BCC18B79-BA16-442F-80C4-8A59C30C463B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellItemImageFactory { [PreserveSig] int GetImage(SIZE size, uint flags, out IntPtr image); }
+    [DllImport("shell32.dll", CharSet=CharSet.Unicode, PreserveSig=true)]
+    private static extern int SHCreateItemFromParsingName(string path, IntPtr bindContext, ref Guid iid, out IShellItemImageFactory factory);
+    [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr value);
+    [DllImport("shell32.dll", CharSet=CharSet.Unicode)]
+    private static extern uint ExtractIconEx(string file, int index, IntPtr[] large, IntPtr[] small, uint count);
+    [DllImport("user32.dll")]
+    private static extern bool DestroyIcon(IntPtr icon);
+    private static string Encode(Bitmap source) {
+        using (var output = new Bitmap(256, 256)) {
+            using (var graphics = Graphics.FromImage(output)) {
+                graphics.Clear(Color.Transparent);
+                graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                double scale = Math.Min(256.0 / source.Width, 256.0 / source.Height);
+                int width = (int)(source.Width * scale), height = (int)(source.Height * scale);
+                graphics.DrawImage(source, (256 - width) / 2, (256 - height) / 2, width, height);
+            }
+            using (var stream = new MemoryStream()) {
+                output.Save(stream, ImageFormat.Png);
+                return Convert.ToBase64String(stream.ToArray());
+            }
+        }
+    }
+    public static string FromShellItem(string path) {
+        try {
+            Guid iid = new Guid("BCC18B79-BA16-442F-80C4-8A59C30C463B");
+            IShellItemImageFactory factory;
+            if (SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out factory) < 0) return null;
+            IntPtr handle;
+            if (factory.GetImage(new SIZE(256, 256), 1, out handle) < 0 || handle == IntPtr.Zero) return null;
+            try { using (var bitmap = Image.FromHbitmap(handle)) using (var copy = new Bitmap(bitmap)) return Encode(copy); }
+            finally { DeleteObject(handle); }
+        } catch { return null; }
+    }
+    public static string FromResource(string file, int index) {
+        IntPtr[] large = new IntPtr[1];
+        if (ExtractIconEx(file, index, large, null, 1) == 0 || large[0] == IntPtr.Zero) return null;
+        try { using (var icon = Icon.FromHandle(large[0])) using (var bitmap = icon.ToBitmap()) return Encode(bitmap); }
+        finally { DestroyIcon(large[0]); }
+    }
+    public static string FromImage(string file) {
+        try { using (var image = Image.FromFile(file)) using (var bitmap = new Bitmap(image)) return Encode(bitmap); }
+        catch { return null; }
+    }
+}
+'@
+function SendIcon([string]$data, [string]$sourcePath, [string]$source) {
+  $fingerprint = $sourcePath
+  if ($sourcePath -and (Test-Path -LiteralPath $sourcePath)) {
+    $file = Get-Item -LiteralPath $sourcePath
+    $version = ''
+    try { $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($sourcePath).FileVersion } catch {}
+    $fingerprint = "$sourcePath|$($file.Length)|$($file.LastWriteTimeUtc.Ticks)|$version"
+  }
+  [Console]::Out.Write((@{ icon = $data; source = $source; fingerprint = $fingerprint } | ConvertTo-Json -Compress))
+  exit 0
+}
+$shell = New-Object -ComObject WScript.Shell
+$roots = @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'))
+$links = @(Get-ChildItem -Path $roots -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -ieq $appName })
+if ($appId -notmatch '!') { foreach ($file in $links) {
+  try {
+    $link = $shell.CreateShortcut($file.FullName)
+    $location = [Environment]::ExpandEnvironmentVariables($link.IconLocation).Trim('"')
+    if ($location) {
+      $index = 0
+      $comma = $location.LastIndexOf(',')
+      if ($comma -gt 0) { $parsed = 0; if ([int]::TryParse($location.Substring($comma + 1), [ref]$parsed)) { $index = $parsed; $location = $location.Substring(0, $comma) } }
+      $data = [FudgeShortcutIcon]::FromResource($location, $index)
+      if (-not $data) { $data = [FudgeShortcutIcon]::FromShellItem($location) }
+      if ($data) { SendIcon $data $location 'shortcut-custom-icon' }
+    }
+    if ($link.TargetPath) { $data = [FudgeShortcutIcon]::FromShellItem($link.TargetPath); if ($data) { SendIcon $data $link.TargetPath 'desktop-executable' } }
+    $data = [FudgeShortcutIcon]::FromShellItem($file.FullName)
+    if ($data) { SendIcon $data $file.FullName 'start-menu-shortcut' }
+  } catch {}
+} }
+$parts = $appId.Split('!')
+if ($parts.Length -gt 1) {
+  $package = Get-AppxPackage | Where-Object { $_.PackageFamilyName -eq $parts[0] -or $_.Name -eq $parts[0] } | Select-Object -First 1
+  if ($package) {
+    $manifestPath = Join-Path $package.InstallLocation 'AppxManifest.xml'
+    if (Test-Path $manifestPath) {
+      try {
+        [xml]$manifest = Get-Content -LiteralPath $manifestPath -Raw
+        $application = $manifest.SelectNodes("//*[local-name()='Application']") | Where-Object { $_.GetAttribute('Id') -eq $parts[1] } | Select-Object -First 1
+        $visual = $application.SelectSingleNode(".//*[local-name()='VisualElements']")
+        if ($visual) {
+          foreach ($attribute in @('Square150x150Logo', 'Square44x44Logo', 'Logo')) {
+            $logo = $visual.GetAttribute($attribute)
+            if ($logo) {
+              $relative = $logo -replace '/', '\'
+              $logoPath = Join-Path $package.InstallLocation $relative
+              $base = [IO.Path]::GetFileNameWithoutExtension($logoPath)
+              $directory = Split-Path -Parent $logoPath
+              $basePixels = if ($attribute -eq 'Square150x150Logo') { 150 } elseif ($attribute -eq 'Square44x44Logo') { 44 } else { 256 }
+              $variants = @(Get-ChildItem -LiteralPath $directory -File | Where-Object { $_.BaseName -eq $base -or $_.BaseName -like "$base.*" -or $_.BaseName -like "$base_*" } | Sort-Object @{Expression = { if ($_.Name -match 'unplated') { 1 } else { 0 } }; Descending = $true}, @{Expression = { if ($_.Name -match 'targetsize-(\d+)') { [int]$Matches[1] } elseif ($_.Name -match 'scale-(\d+)') { [int]($Matches[1] * $basePixels / 100) } else { 0 } }; Descending = $true})
+              foreach ($variant in $variants) { $data = [FudgeShortcutIcon]::FromImage($variant.FullName); if ($data) { SendIcon $data $manifestPath 'package-manifest-icon' } }
+            }
+          }
+        }
+      } catch {}
+    }
+  }
+}
+foreach ($root in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\App Paths', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths')) {
+  foreach ($entry in @(Get-ChildItem $root -ErrorAction SilentlyContinue)) {
+    $exe = Get-ItemProperty -LiteralPath $entry.PSPath -ErrorAction SilentlyContinue
+    if ($entry.PSChildName -match [regex]::Escape(($appName -replace '\s+', '')) -or $entry.PSChildName -like "*$($appName.Split(' ')[0])*" ) {
+      $path = [string]$exe.'(default)'
+      if (-not $path) { $path = [string]$exe.Path }
+      if ($path -and (Test-Path -LiteralPath $path)) { $data = [FudgeShortcutIcon]::FromShellItem($path); if ($data) { SendIcon $data $path 'registered-app-path' } }
+    }
+  }
+}
+foreach ($root in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall')) {
+  foreach ($entry in @(Get-ChildItem $root -ErrorAction SilentlyContinue)) {
+    $uninstall = Get-ItemProperty -LiteralPath $entry.PSPath -ErrorAction SilentlyContinue
+    if ($uninstall.DisplayName -ieq $appName -and $uninstall.DisplayIcon) {
+      $iconPath = [Environment]::ExpandEnvironmentVariables(([string]$uninstall.DisplayIcon -replace ',\s*-?\d+$', '')).Trim('"')
+      if (Test-Path -LiteralPath $iconPath) { $data = [FudgeShortcutIcon]::FromShellItem($iconPath); if (-not $data) { $data = [FudgeShortcutIcon]::FromResource($iconPath, 0) }; if ($data) { SendIcon $data $iconPath 'registered-display-icon' } }
+    }
+  }
+}
+"#.replace("__APP_ID__", &encoded_id).replace("__APP_NAME__", &encoded_name);
+        let output = hidden_powershell()
+            .args(["-NoProfile", "-Command"])
+            .arg(script.as_str())
+            .output()
+            .map_err(|error| format!("Could not read the app icon: {error}"))?;
+        if !output.status.success() {
+            return Err("Windows could not read that app icon.".into());
+        }
+        let extracted: ExtractedAppIcon = serde_json::from_slice(&output.stdout).map_err(|_| "Windows could not find a usable app icon.".to_owned())?;
+        let bytes = decode_base64(&extracted.icon).ok_or("Windows returned an invalid app icon")?;
+        return Ok((bytes, extracted.source, extracted.fingerprint));
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = app;
+        Err("App icons are currently available on Windows.".into())
+    }
+}
+
+fn icon_cache_root(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    app.path().app_data_dir().map_err(|error| format!("Could not open Fudge's local icon cache: {error}"))
+}
+
+#[tauri::command]
+async fn get_cached_item_icon(app: tauri::AppHandle, kind: String, target: String, name: String, size: u32) -> Result<Option<icon_service::IconPayload>, String> {
+    let cache_root = icon_cache_root(&app)?;
+    let key = if kind == "app" {
+        icon_service::app_key(&target)
+    } else if kind == "site" {
+        let parsed = icon_service::validate_http_url(&target)?;
+        let host = parsed.host_str().unwrap_or_default();
+        let named_subdomain = icon_service::is_named_subdomain(host, &name);
+        icon_service::website_key(&target, named_subdomain)?
+    } else { return Err("Unknown icon item type".into()); };
+    Ok(icon_service::get_cached(&cache_root, &key, size))
+}
+
+#[tauri::command]
+async fn resolve_app_icon(app: tauri::AppHandle, app_id: String, refresh: bool, size: u32) -> Result<icon_service::IconPayload, String> {
+    let cache_root = icon_cache_root(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        icon_service::cached_or_resolve_app(&cache_root, &app_id, refresh, size, || extract_installed_app_icon(&app_id))
+    }).await.map_err(|error| format!("App icon worker failed: {error}"))?
+}
+
+#[tauri::command]
+async fn resolve_website_icon(app: tauri::AppHandle, url: String, name: String, allow_third_party: bool, refresh: bool, size: u32) -> Result<icon_service::IconPayload, String> {
+    let cache_root = icon_cache_root(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let parsed = icon_service::validate_http_url(&url)?;
+        let host = parsed.host_str().unwrap_or_default();
+        let named_subdomain = icon_service::is_named_subdomain(host, &name);
+        icon_service::cached_or_resolve_website(&cache_root, &url, named_subdomain, allow_third_party, refresh, size)
+    }).await.map_err(|error| format!("Website icon worker failed: {error}"))?
+}
+
 #[tauri::command]
 fn launch_installed_app(app_id: String) -> Result<String, String> {
     let app = list_installed_apps()?
@@ -688,6 +929,30 @@ fn launch_installed_app(app_id: String) -> Result<String, String> {
     {
         Err("Opening installed apps is currently available on Windows.".into())
     }
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    let url = url.trim();
+    let lower = url.to_ascii_lowercase();
+    if !(lower.starts_with("https://") || lower.starts_with("http://"))
+        || url.chars().any(char::is_control)
+        || url.contains('\\')
+    {
+        return Err("Only valid HTTP and HTTPS website addresses can be opened.".into());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        return Command::new("explorer.exe")
+            .arg(url)
+            .spawn()
+            .map(|_| ())
+            .map_err(|error| format!("Could not open the website: {error}"));
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    Err("Opening websites from shortcuts is currently available on Windows.".into())
 }
 
 #[tauri::command]
@@ -816,7 +1081,11 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             list_installed_apps,
+            get_cached_item_icon,
+            resolve_app_icon,
+            resolve_website_icon,
             launch_installed_app,
+            open_external_url,
             close_installed_app,
             get_media_playback,
             control_media_session,

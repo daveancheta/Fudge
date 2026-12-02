@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { ArrowRight, AudioLines, BatteryMedium, BookOpen, Bug, Calculator, CalendarDays, ChartNoAxesCombined, Check, Clock3, Dumbbell, ImagePlus, Lightbulb, ListChecks, MessageSquareText, Palette, Send, Sun, Timer, Volume2, X, type LucideIcon } from "lucide-react";
+import { AppWindow, ArrowRight, AudioLines, BatteryMedium, BookOpen, Bug, Calculator, CalendarDays, ChartNoAxesCombined, Check, Clock3, Dumbbell, ImagePlus, Lightbulb, ListChecks, MessageSquareText, Palette, Send, Sun, Timer, Volume2, X, type LucideIcon } from "lucide-react";
 import AppPreview, { modes, type ModeId, type ToolId } from "./app-preview";
 
 const modeCopy: Record<ModeId, { title: string; description: string; action: ToolId; note: string }> = {
@@ -46,6 +46,7 @@ const fudgeFeatures: { title: string; description: string; icon: LucideIcon }[] 
   { title: "Volume", description: "Check and adjust system volume.", icon: Volume2 },
   { title: "Brightness", description: "Check and adjust screen brightness.", icon: Sun },
   { title: "Island themes", description: "Choose the Island’s style, color, and music display.", icon: Palette },
+  { title: "Apps & sites", description: "Pin installed apps and websites to open directly from the Island.", icon: AppWindow },
 ];
 
 export default function HomePage() {
