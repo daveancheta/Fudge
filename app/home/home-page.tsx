@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ArrowRight, AudioLines, Bug, Check, ImagePlus, Lightbulb, Send, Timer, X } from "lucide-react";
 import AppPreview, { modes, type ModeId, type ToolId } from "./app-preview";
 
@@ -46,6 +46,10 @@ export default function HomePage() {
     });
   }
 
+  const scrollToSection = useCallback((id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }, [])
+
   return (
     <main className="home-scroll min-h-dvh overflow-x-hidden bg-[#f8f9fc] text-[#151821]">
       <header className="mx-auto flex w-full max-w-[1180px] items-center justify-between px-5 py-4 sm:px-8 sm:py-5">
@@ -54,10 +58,10 @@ export default function HomePage() {
           <span className="font-display text-[19px] font-semibold tracking-[-.045em]">fudge</span>
         </a>
         <nav aria-label="Page navigation" className="flex items-center gap-4 text-[12px] text-[#596477] sm:gap-7">
-          <a href="#features" className="rounded-md outline-none hover:text-[#151821] focus-visible:ring-2 focus-visible:ring-[#315deb]">How it helps</a>
-          <a href="#feedback" className="hidden rounded-md outline-none hover:text-[#151821] focus-visible:ring-2 focus-visible:ring-[#315deb] sm:inline">Feedback</a>
-          <a href="#privacy" className="hidden rounded-md outline-none hover:text-[#151821] focus-visible:ring-2 focus-visible:ring-[#315deb] sm:inline">Privacy</a>
-          <a href="#download" className="rounded-full bg-[#17202e] px-4 py-2.5 font-semibold text-white outline-none transition-colors hover:bg-[#315deb] focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2">Get Fudge</a>
+          <button onClick={() => scrollToSection("features")} className="rounded-md outline-none hover:text-[#151821] focus-visible:ring-2 focus-visible:ring-[#315deb]">How it helps</button>
+          <button onClick={() => scrollToSection("feedback")} className="hidden rounded-md outline-none hover:text-[#151821] focus-visible:ring-2 focus-visible:ring-[#315deb] sm:inline">Feedback</button>
+          <button onClick={() => scrollToSection("privacy")} className="hidden rounded-md outline-none hover:text-[#151821] focus-visible:ring-2 focus-visible:ring-[#315deb] sm:inline">Privacy</button>
+          <button onClick={() => scrollToSection("download")} className="rounded-full bg-[#17202e] px-4 py-2.5 font-semibold text-white outline-none transition-colors hover:bg-[#315deb] focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2">Get Fudge</button>
         </nav>
       </header>
 
@@ -87,7 +91,7 @@ export default function HomePage() {
         />
       </section>
 
-      <section id="features" className="scroll-mt-10 border-y border-[#e1e6ef] bg-white px-5 py-14 sm:px-8 sm:py-20">
+      <section id="features" className="scroll-mt-20 border-y border-[#e1e6ef] bg-white px-5 py-14 sm:px-8 sm:py-20">
         <div className="mx-auto max-w-[1180px]">
           <div className="mb-8 flex flex-col justify-between gap-5 sm:mb-10 sm:flex-row sm:items-end">
             <div>
@@ -114,7 +118,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="privacy" className="scroll-mt-8 bg-[#17202e] px-5 py-14 text-white sm:px-8 sm:py-[72px]">
+      <section id="privacy" className="scroll-mt-20 bg-[#17202e] px-5 py-14 text-white sm:px-8 sm:py-[72px]">
         <div className="mx-auto grid max-w-[1180px] gap-8 sm:grid-cols-[.9fr_1fr] sm:items-center sm:gap-16">
           <div>
             <p className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#c8f36a]"><span className="size-2 rounded-full bg-[#c8f36a]" /> Private by default</p>
