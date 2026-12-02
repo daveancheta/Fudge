@@ -12,6 +12,7 @@ import {
   ChevronDown,
   Clock3,
   Dumbbell,
+  GripVertical,
   Globe2,
   ListChecks,
   Minus,
@@ -19,6 +20,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  Sun,
   Timer,
   Volume2,
   type LucideIcon,
@@ -32,7 +34,7 @@ import { useBatteryPercentage } from "@/lib/use-battery-percentage";
 import { playButton, playSlider, playSwitch } from "@/lib/uiSound";
 import { FINANCE_COUNTRIES, getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type ExpandedIslandFeature, type FinanceCountry, type FudgeSettings, type MusicContent } from "@/lib/fudge-settings";
 
-type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "apps" | "calculator" | "todo" | "finance" | "gym" | "prayer" | "privacy";
+type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "apps" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym" | "prayer" | "privacy";
 type SectionItem = { id: SectionId; label: string; icon: LucideIcon; description: string };
 const expandedFeatureOptions: { id: ExpandedIslandFeature; label: string }[] = [
   { id: "calendar", label: "Calendar" }, { id: "pomodoro", label: "Pomodoro" },
@@ -43,6 +45,7 @@ const expandedFeatureOptions: { id: ExpandedIslandFeature; label: string }[] = [
   { id: "gym", label: "Gym Buddy" },
   { id: "prayer", label: "Prayer" },
 ];
+const isExpandedIslandFeature = (value: string): value is ExpandedIslandFeature => expandedFeatureOptions.some(({ id }) => id === value);
 
 const sections: { label: string; items: SectionItem[] }[] = [
   { label: "Personalize", items: [
@@ -56,6 +59,11 @@ const sections: { label: string; items: SectionItem[] }[] = [
   { label: "Desktop tools", items: [
     { id: "apps", label: "Apps & sites", icon: AppWindow, description: "Pin installed apps and website shortcuts" },
     { id: "calculator", label: "Calculator", icon: Calculator, description: "Simple calculations on hand" },
+  ] },
+  { label: "Device controls", items: [
+    { id: "battery", label: "Battery", icon: BatteryMedium, description: "Battery status on the Island" },
+    { id: "volume", label: "Volume", icon: Volume2, description: "System volume controls on the Island" },
+    { id: "brightness", label: "Brightness", icon: Sun, description: "Screen brightness controls on the Island" },
   ] },
   { label: "Keep track", items: [
     { id: "todo", label: "To-do list", icon: ListChecks, description: "Tasks and small wins" },
@@ -76,7 +84,53 @@ export default function SettingsPage() {
   const { themeId, setTheme } = useIslandTheme();
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [activeSection, setActiveSection] = useState<SectionId>("appearance");
+  const [draggedFeatureId, setDraggedFeatureId] = useState<ExpandedIslandFeature | null>(null);
+  const [dropTargetFeatureId, setDropTargetFeatureId] = useState<ExpandedIslandFeature | null>(null);
+  const featureDrag = useRef<{ pointerId: number; id: ExpandedIslandFeature; startX: number; startY: number; started: boolean; targetId: ExpandedIslandFeature | null } | null>(null);
   const activeItem = sections.flatMap((group) => group.items).find((item) => item.id === activeSection)!;
+  const navigationItemById = new Map<SectionId, SectionItem>();
+  navigationItems.forEach((item) => navigationItemById.set(item.id, item));
+  const orderedFeatureIds = [
+    ...settings.expandedIslandFeatures,
+    ...expandedFeatureOptions.map(({ id }) => id).filter((id) => !settings.expandedIslandFeatures.includes(id)),
+  ];
+  const orderedNavigationItems = [
+    navigationItemById.get("appearance"),
+    ...orderedFeatureIds.map((id) => navigationItemById.get(id)),
+    navigationItemById.get("privacy"),
+  ].filter((item): item is SectionItem => item !== undefined);
+
+  const moveIslandFeature = (id: ExpandedIslandFeature, offset: number) => {
+    const current = settings.expandedIslandFeatures;
+    const sourceIndex = current.indexOf(id);
+    const targetIndex = sourceIndex + offset;
+    if (sourceIndex < 0 || targetIndex < 0 || targetIndex >= current.length) return;
+    const next = current.slice();
+    const [moved] = next.splice(sourceIndex, 1);
+    next.splice(targetIndex, 0, moved);
+    saveSettings({ ...settings, expandedIslandFeatures: next });
+  };
+
+  const reorderIslandFeature = (sourceId: ExpandedIslandFeature, targetId: ExpandedIslandFeature) => {
+    if (sourceId === targetId) return;
+    const current = settings.expandedIslandFeatures;
+    const sourceIndex = current.indexOf(sourceId);
+    const targetIndex = current.indexOf(targetId);
+    if (sourceIndex < 0 || targetIndex < 0) return;
+    const next = current.slice();
+    const [moved] = next.splice(sourceIndex, 1);
+    next.splice(targetIndex + (sourceIndex < targetIndex ? 1 : 0), 0, moved);
+    saveSettings({ ...settings, expandedIslandFeatures: next });
+  };
+
+  const sortIslandFeaturesAlphabetically = () => {
+    const next = [...settings.expandedIslandFeatures].sort((a, b) => {
+      const labelA = expandedFeatureOptions.find((option) => option.id === a)?.label ?? a;
+      const labelB = expandedFeatureOptions.find((option) => option.id === b)?.label ?? b;
+      return labelA.localeCompare(labelB);
+    });
+    saveSettings({ ...settings, expandedIslandFeatures: next });
+  };
 
   useEffect(() => {
     const interval = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -102,11 +156,56 @@ export default function SettingsPage() {
       else if (target.type === "range") playSlider(Number(target.value), settings.uiSoundVolume);
     }} className="settings-scroll flex h-screen min-h-[560px] overflow-hidden bg-[#101010] text-[#ededed]">
       <aside className="flex w-[232px] shrink-0 flex-col border-r border-white/[0.08] bg-[#151515] px-3 py-5">
+        <div className="mb-2 flex items-center justify-between px-2">
+          <span className="text-[9px] uppercase tracking-[0.12em] text-white/30">Island order</span>
+          <button type="button" aria-label="Sort enabled Island features A to Z" title="Sort enabled Island features A to Z" onClick={sortIslandFeaturesAlphabetically}
+            className="rounded px-2 py-1 text-[10px] text-white/45 transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">A–Z</button>
+        </div>
         <nav aria-label="Settings sections" className="settings-sidebar-scroll flex-1 space-y-1 overflow-y-auto">
-          {navigationItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={activeSection === id ? "page" : undefined} onClick={() => setActiveSection(id)}
-            className={`group relative flex w-full items-center gap-3 rounded-md px-3 py-[9px] text-left text-[12px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 ${activeSection === id ? "bg-white/[0.08] text-white" : "text-white/48 hover:bg-white/[0.035] hover:text-white/80"}`}>
-            {activeSection === id && <span className="absolute bottom-2 left-0 top-2 w-px bg-white/80" />}<Icon className={`size-[15px] ${activeSection === id ? "text-white" : "text-white/36"}`} strokeWidth={1.7} />{label}
-          </button>)}
+          {orderedNavigationItems.map(({ id, label, icon: Icon }) => {
+            const featureId = isExpandedIslandFeature(id) ? id : null;
+            const reorderable = featureId !== null && settings.expandedIslandFeatures.includes(featureId);
+            return <div key={id} data-sidebar-feature-id={reorderable ? featureId : undefined} className={`group relative rounded-md ${draggedFeatureId === featureId ? "opacity-50" : ""}`}>
+              <button type="button" aria-current={activeSection === id ? "page" : undefined} onClick={() => setActiveSection(id)}
+                style={dropTargetFeatureId === featureId ? { backgroundColor: "rgba(255,255,255,0.12)" } : undefined}
+                className={`group relative flex w-full items-center gap-3 rounded-md py-[9px] pl-3 pr-9 text-left text-[12px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 ${activeSection === id ? "bg-white/[0.08] text-white" : "text-white/48 hover:bg-white/[0.035] hover:text-white/80"}`}>
+                {activeSection === id && <span className="absolute bottom-2 left-0 top-2 w-px bg-white/80" />}<Icon className={`size-[15px] shrink-0 ${activeSection === id ? "text-white" : "text-white/36"}`} strokeWidth={1.7} /><span className="truncate">{label}</span>
+              </button>
+              {reorderable && featureId && <button type="button" data-sound="skip" aria-label={`Reorder ${label} in Island`} title="Drag to reorder; use arrow keys to move" onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                event.preventDefault();
+                event.currentTarget.setPointerCapture(event.pointerId);
+                featureDrag.current = { pointerId: event.pointerId, id: featureId, startX: event.clientX, startY: event.clientY, started: false, targetId: null };
+              }} onPointerMove={(event) => {
+                const drag = featureDrag.current;
+                if (!drag || drag.pointerId !== event.pointerId) return;
+                if (!drag.started) {
+                  if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5) return;
+                  drag.started = true;
+                  setDraggedFeatureId(drag.id);
+                }
+                const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-sidebar-feature-id]");
+                const targetId = target?.dataset.sidebarFeatureId;
+                drag.targetId = targetId && isExpandedIslandFeature(targetId) && settings.expandedIslandFeatures.includes(targetId) && targetId !== drag.id ? targetId : null;
+                setDropTargetFeatureId(drag.targetId);
+              }} onPointerUp={(event) => {
+                const drag = featureDrag.current;
+                if (drag?.pointerId === event.pointerId) {
+                  if (drag.started && drag.targetId) reorderIslandFeature(drag.id, drag.targetId);
+                  featureDrag.current = null;
+                  setDraggedFeatureId(null);
+                  setDropTargetFeatureId(null);
+                }
+              }} onPointerCancel={() => {
+                featureDrag.current = null;
+                setDraggedFeatureId(null);
+                setDropTargetFeatureId(null);
+              }} onKeyDown={(event) => {
+                if (event.key === "ArrowUp") { event.preventDefault(); moveIslandFeature(featureId, -1); }
+                if (event.key === "ArrowDown") { event.preventDefault(); moveIslandFeature(featureId, 1); }
+              }} className={`absolute right-1 top-1/2 grid size-6 -translate-y-1/2 touch-none select-none cursor-grab place-items-center rounded text-white/40 transition-opacity hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70 active:cursor-grabbing ${draggedFeatureId === featureId ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`}><GripVertical aria-hidden="true" className="size-3.5" /></button>}
+            </div>;
+          })}
         </nav>
         <div className="mt-5 border-t border-white/[0.07] px-2 pt-4"><p className="text-[10px] text-white/35">Preferences stored locally</p><p className="mt-1 text-[9px] tracking-[0.12em] text-white/20">VERSION 0.1</p></div>
       </aside>
@@ -153,6 +252,13 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
   const selectedTheme = getIslandTheme(themeId);
   const collapsedContents = normalizeCollapsedContent(settings.collapsedContent);
   const musicContents = normalizeMusicContent(settings.musicContent);
+  const orderedFeatureOptions = [
+    ...settings.expandedIslandFeatures.flatMap((id) => {
+      const option = expandedFeatureOptions.find((item) => item.id === id);
+      return option ? [option] : [];
+    }),
+    ...expandedFeatureOptions.filter((option) => !settings.expandedIslandFeatures.includes(option.id)),
+  ];
   const contentWidth = Math.max(settings.islandStyle === "classic" ? 206 : 0, getCollapsedContentWidth(collapsedContents));
   const toggleCollapsedContent = (content: CollapsedContent) => {
     const selected = collapsedContents.includes(content);
@@ -210,9 +316,9 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
         </button>)}
       </div>
       <div className="mt-5 border-b border-white/[0.08] pb-5">
-        <div className="mb-3"><h3 className="text-[12px] font-medium">Expanded Island pages</h3><p className="mt-1 text-[10px] text-white/38">Choose which tools appear when you move through the Island. Volume and brightness are on by default.</p></div>
+        <div className="mb-3"><h3 className="text-[12px] font-medium">Expanded Island pages</h3><p className="mt-1 text-[10px] text-white/38">Choose which tools appear. Drag enabled features in the sidebar or use A–Z to change their order. Volume and brightness are on by default.</p></div>
         <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-          {expandedFeatureOptions.map(({ id, label }) => {
+          {orderedFeatureOptions.map(({ id, label }) => {
             const selected = settings.expandedIslandFeatures.includes(id);
             const nextFeatures = selected ? settings.expandedIslandFeatures.filter((feature) => feature !== id) : [...settings.expandedIslandFeatures, id];
             return <div key={id} className="flex min-h-10 items-center justify-between gap-3 border-t border-white/[0.06] py-2 text-[11px] text-white/75">

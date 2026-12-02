@@ -126,7 +126,10 @@ export default function Island() {
   const { settings } = useFudgeSettings();
   const { themeId } = useIslandTheme();
   const islandTheme = getIslandTheme(themeId);
-  const toolPages = ALL_TOOL_PAGES.filter((tool) => settings.expandedIslandFeatures.includes(tool.id as Exclude<IslandToolId, "chat">));
+  const toolPages = settings.expandedIslandFeatures.flatMap((id) => {
+    const tool = ALL_TOOL_PAGES.find((item) => item.id === id);
+    return tool ? [tool] : [];
+  });
   const [expanded, setExpanded] = useState(false);
   const [renderExpanded, setRenderExpanded] = useState(false);
   const [compactVisible, setCompactVisible] = useState(true);
