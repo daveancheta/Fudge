@@ -102,7 +102,7 @@ export default function HomePage() {
         />
       </section>
 
-      <section id="features" className="scroll-mt-20 border-y border-[#e1e6ef] bg-white px-5 py-14 sm:px-8 sm:py-20">
+      <section id="features" className="scroll-mt-0 border-y border-[#e1e6ef] bg-white px-5 py-14 sm:px-8 sm:py-20">
         <div className="mx-auto max-w-[1180px]">
           <div className="mb-8 flex flex-col justify-between gap-5 sm:mb-10 sm:flex-row sm:items-end">
             <div>
@@ -129,7 +129,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="privacy" className="scroll-mt-20 bg-[#17202e] px-5 py-14 text-white sm:px-8 sm:py-[72px]">
+      <section id="privacy" className="scroll-mt-0 bg-[#17202e] px-5 py-14 text-white sm:px-8 sm:py-[72px]">
         <div className="mx-auto grid max-w-[1180px] gap-8 sm:grid-cols-[.9fr_1fr] sm:items-center sm:gap-16">
           <div>
             <p className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#c8f36a]"><span className="size-2 rounded-full bg-[#c8f36a]" /> Private by default</p>
@@ -192,7 +192,7 @@ function FeedbackSection() {
     }
   }
 
-  return <section id="feedback" className="scroll-mt-8 border-y border-[#e1e6ef] bg-[#f1f4f8] px-5 py-14 sm:px-8 sm:py-[72px]">
+  return <section id="feedback" className="-scroll-mt-3 border-y border-[#e1e6ef] bg-[#f1f4f8] px-5 py-14 sm:px-8 sm:py-[72px]">
     <div className="mx-auto grid max-w-[1180px] gap-8 sm:grid-cols-[.8fr_1.2fr] sm:items-center sm:gap-14">
       <div>
         <p className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#315deb]"><span className="size-2 rounded-full bg-[#315deb]" /> Help shape Fudge</p>
