@@ -14,6 +14,7 @@ import { IslandCollapsed as GymBuddyCollapsed } from "@/components/gym-buddy/Isl
 import { IslandExpanded as GymBuddyExpanded } from "@/components/gym-buddy/IslandExpanded";
 import { TodoCollapsed, TodoIslandTool } from "@/components/todo-island-tool";
 import { PrayerIslandTool } from "@/components/prayer-island-tool";
+import { MeetingCaptionTool } from "@/components/meeting-caption-tool";
 import { useWorkoutStore, type WorkoutState } from "@/lib/workout/store";
 import { useIslandTheme } from "@/components/island-theme-provider";
 import islandThemeStyles from "./island-theme.module.css";
@@ -624,7 +625,7 @@ function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercent
   if (id === "prayer") return <PrayerIslandTool />;
   if (id === "pomodoro") return <PomodoroIslandTool sessionsUntilLongBreak={pomodoroSessionsUntilLongBreak} timer={pomodoroTimer} />;
   if (id === "clock") return null;
-  if (id === "meeting") return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[15px] font-light">Meeting view</p><p className="mt-1 text-[10px] text-white/40">Connect a calendar to see what’s next.</p></div><span className="text-[10px] text-white/35">Draft</span></div>;
+  if (id === "meeting") return <MeetingCaptionTool />;
   if (id === "battery") return <div className="w-full px-3"><div className="flex items-end justify-between"><p className="font-mono text-[28px] font-light tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</p><p className="text-[10px] text-white/40">{batteryPercentage === null ? "Battery unavailable" : "Device battery"}</p></div><div className="mt-2 h-1 bg-white/10"><div className="h-full bg-white/65 transition-[width] duration-500" style={{ width: `${batteryPercentage ?? 0}%` }} /></div></div>;
   if (id === "volume" || id === "brightness") {
     const value = id === "volume" ? volume : brightness;

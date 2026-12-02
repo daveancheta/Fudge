@@ -1,5 +1,9 @@
 use std::process::Command;
-use tauri::Manager;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use tauri::{Emitter, Manager};
+
+static MEETING_AUDIO_SESSION: AtomicUsize = AtomicUsize::new(0);
+const MEETING_AUDIO_CHUNK_SAMPLES: usize = 16_000;
 
 #[cfg(target_os = "windows")]
 fn hidden_powershell() -> Command {
@@ -364,6 +368,144 @@ fn set_system_brightness(brightness: u8) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn start_meeting_audio_capture(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        let session = MEETING_AUDIO_SESSION.fetch_add(1, Ordering::SeqCst) + 1;
+        std::thread::spawn(move || {
+            if let Err(error) = capture_meeting_audio(app.clone(), session) {
+                let _ = app.emit("meeting-audio-error", error);
+            }
+        });
+        return Ok(());
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    Err("Direct system-audio capture is currently available on Windows.".into())
+}
+
+#[tauri::command]
+fn stop_meeting_audio_capture() {
+    MEETING_AUDIO_SESSION.fetch_add(1, Ordering::SeqCst);
+}
+
+#[cfg(target_os = "windows")]
+fn capture_meeting_audio(app: tauri::AppHandle, session: usize) -> Result<(), String> {
+    use std::{ffi::c_void, ptr, slice, time::Duration};
+    use windows::Win32::Media::Audio::{
+        eMultimedia, eRender, IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator,
+        MMDeviceEnumerator, AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED,
+        AUDCLNT_STREAMFLAGS_LOOPBACK,
+    };
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL,
+        COINIT_MULTITHREADED,
+    };
+
+    unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }
+        .ok()
+        .map_err(|error| format!("Could not initialize audio capture: {error}"))?;
+    struct ComApartment;
+    impl Drop for ComApartment { fn drop(&mut self) { unsafe { CoUninitialize(); } } }
+    let _apartment = ComApartment;
+
+    let enumerator: IMMDeviceEnumerator = unsafe {
+        CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+    }.map_err(|error| format!("Could not find the audio device: {error}"))?;
+    let device = unsafe { enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia) }
+        .map_err(|error| format!("Could not open the default audio output: {error}"))?;
+    let client: IAudioClient = unsafe { device.Activate(CLSCTX_ALL, None) }
+        .map_err(|error| format!("Could not start system-audio capture: {error}"))?;
+    let mix_format = unsafe { client.GetMixFormat() }
+        .map_err(|error| format!("Could not read the system-audio format: {error}"))?;
+    if mix_format.is_null() { return Err("The system audio device returned no audio format.".into()); }
+    let format = unsafe { *mix_format };
+    let channels = usize::from(format.nChannels.max(1));
+    let source_rate = f64::from(format.nSamplesPerSec);
+    let bits = format.wBitsPerSample;
+    unsafe {
+        client.Initialize(
+            AUDCLNT_SHAREMODE_SHARED,
+            AUDCLNT_STREAMFLAGS_LOOPBACK,
+            10_000_000,
+            0,
+            mix_format,
+            None,
+        )
+    }.map_err(|error| format!("Could not initialize system-audio capture: {error}"))?;
+    unsafe { CoTaskMemFree(Some(mix_format as *const c_void)); }
+
+    let capture: IAudioCaptureClient = unsafe { client.GetService() }
+        .map_err(|error| format!("Could not read system audio: {error}"))?;
+    unsafe { client.Start() }
+        .map_err(|error| format!("Could not begin system-audio capture: {error}"))?;
+
+    let mut next_output_frame = 0.0_f64;
+    let mut source_frame = 0_u64;
+    let mut chunk = Vec::with_capacity(MEETING_AUDIO_CHUNK_SAMPLES);
+    let output_frame_step = source_rate / 16_000.0;
+    while MEETING_AUDIO_SESSION.load(Ordering::SeqCst) == session {
+        let packet_size = unsafe { capture.GetNextPacketSize() }
+            .map_err(|error| format!("Could not read system audio: {error}"))?;
+        if packet_size == 0 {
+            std::thread::sleep(Duration::from_millis(8));
+            continue;
+        }
+
+        let mut data = ptr::null_mut();
+        let mut frames = 0_u32;
+        let mut flags = 0_u32;
+        unsafe { capture.GetBuffer(&mut data, &mut frames, &mut flags, None, None) }
+            .map_err(|error| format!("Could not access system-audio samples: {error}"))?;
+        let frame_count = frames as usize;
+        if flags as i32 & AUDCLNT_BUFFERFLAGS_SILENT.0 == 0 && !data.is_null() {
+            for frame in 0..frame_count {
+                let mono = if bits == 16 {
+                    let samples = unsafe { slice::from_raw_parts(data as *const i16, frame_count * channels) };
+                    let start = frame * channels;
+                    samples[start..start + channels].iter().map(|sample| f32::from(*sample) / 32768.0).sum::<f32>() / channels as f32
+                } else if bits == 32 {
+                    let samples = unsafe { slice::from_raw_parts(data as *const f32, frame_count * channels) };
+                    let start = frame * channels;
+                    samples[start..start + channels].iter().copied().sum::<f32>() / channels as f32
+                } else {
+                    unsafe { capture.ReleaseBuffer(frames) }.ok();
+                    unsafe { client.Stop() }.ok();
+                    return Err(format!("Unsupported system-audio format ({bits}-bit samples)."));
+                };
+                let current_frame = source_frame + frame as u64;
+                if current_frame as f64 >= next_output_frame {
+                    chunk.push(mono.clamp(-1.0, 1.0));
+                    next_output_frame += output_frame_step;
+                }
+            }
+        } else {
+            let source_end = source_frame + frame_count as u64;
+            while next_output_frame < source_end as f64 {
+                chunk.push(0.0);
+                next_output_frame += output_frame_step;
+            }
+        }
+        source_frame += frames as u64;
+        unsafe { capture.ReleaseBuffer(frames) }
+            .map_err(|error| format!("Could not release captured audio: {error}"))?;
+
+        while chunk.len() >= MEETING_AUDIO_CHUNK_SAMPLES {
+            let remaining = chunk.split_off(MEETING_AUDIO_CHUNK_SAMPLES);
+            let ready = std::mem::replace(&mut chunk, remaining);
+            app.emit("meeting-audio-chunk", ready)
+                .map_err(|error| format!("Could not send audio for transcription: {error}"))?;
+        }
+    }
+    unsafe { client.Stop() }.ok();
+    if chunk.len() >= MEETING_AUDIO_CHUNK_SAMPLES / 2 {
+        app.emit("meeting-audio-chunk", chunk)
+            .map_err(|error| format!("Could not send audio for transcription: {error}"))?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 async fn set_island_bounds(
     window: tauri::WebviewWindow,
     x: f64,
@@ -683,6 +825,8 @@ pub fn run() {
             get_battery_percentage,
             get_system_brightness,
             set_system_brightness,
+            start_meeting_audio_capture,
+            stop_meeting_audio_capture,
             set_island_bounds,
             open_settings
         ])

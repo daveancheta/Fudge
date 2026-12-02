@@ -9,6 +9,7 @@ import {
 import { playCollapse, playExpand } from "@/lib/uiSound";
 import { WorkoutBodyMap } from "@/components/gym-buddy/WorkoutBodyMap";
 import { PrayerIslandTool } from "@/components/prayer-island-tool";
+import { MeetingCaptionTool } from "@/components/meeting-caption-tool";
 import { useIslandTheme } from "@/components/island-theme-provider";
 import { getIslandTheme, ISLAND_THEMES } from "@/lib/themes";
 import { getThemeMatchedTrackWaveColor } from "@/lib/music-wave-color";
@@ -159,7 +160,7 @@ export default function AppPreview({
                     {activeTool === "finance" ? (
                       <span className="font-mono text-[13px] font-medium tabular-nums">{money(balance)}</span>
                     ) : activeTool === "calendar" ? (
-                      <span className="flex items-center gap-2 text-[11px] text-[color:var(--fg)]"><CalendarDays aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" /><span className="font-mono text-[12px] font-medium tabular-nums">{now?.toLocaleDateString("en-PH", { month: "short", day: "numeric" }) ?? "Today"}</span><span className="text-[9px] opacity-60">Calendar</span></span>
+                      <span className="flex items-center gap-2 text-[11px] text-[color:var(--fg)]"><CalendarDays aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" /><span className="font-mono text-[12px] font-medium tabular-nums">{clockNow?.toLocaleDateString("en-PH", { month: "short", day: "numeric" }) ?? "Today"}</span><span className="text-[9px] opacity-60">Calendar</span></span>
                     ) : activeTool === "todo" ? (
                       <span className="flex items-center gap-2 text-[11px] text-[color:var(--fg)]"><ListChecks aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" /><span className="font-mono text-[13px] font-medium tabular-nums">2</span><span className="text-[9px] opacity-60">remaining</span></span>
                     ) : activeTool === "prayer" ? (
@@ -312,10 +313,7 @@ function ToolSurface({
   );
 
   if (activeTool === "meeting") return (
-    <div className="flex h-full w-full items-center justify-between gap-4 px-3">
-      <div><p className="text-[15px] font-light">Meeting view</p><p className="mt-1 text-[10px] text-white/40">Connect a calendar to see what’s next.</p></div>
-      <span className="text-[10px] text-white/35">Draft</span>
-    </div>
+    <MeetingCaptionTool />
   );
 
   if (activeTool === "clock") return <ClockToolStatic now={currentTime} />;
