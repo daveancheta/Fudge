@@ -5,6 +5,8 @@ import { isIslandThemeId, type IslandThemeId } from "./themes";
 import { findHotkeyConflict, normalizeHotkey } from "./hotkeys";
 export const REQUIRED_MUSIC_CONTENT: MusicContent[] = ["visualizer", "track", "artwork"];
 export const MAX_COLLAPSED_CONTENT_COUNT = 2;
+export const MAX_PRAYER_TITLE_LENGTH = 80;
+export const MAX_PRAYER_TEXT_LENGTH = 2000;
 export const POMODORO_ALARM_SOUNDS = {
   digital: { label: "Digital alarm", src: "/alarms/universfield-digital-alarm-clock-151920.mp3" },
   ringing: { label: "Classic ringing", src: "/alarms/universfield-alarm-clock-ringing-229175.mp3" },
@@ -12,6 +14,19 @@ export const POMODORO_ALARM_SOUNDS = {
   soft: { label: "Soft chime", src: "/alarms/u_inx5oo5fv3-alarm-327234.mp3" },
 } as const;
 export type PomodoroAlarmSound = keyof typeof POMODORO_ALARM_SOUNDS;
+export type PrayerPeriod = "morning" | "evening";
+export type PrayerContent = { title: string; text: string };
+export type DailyPrayers = Record<PrayerPeriod, PrayerContent>;
+export const DEFAULT_PRAYERS: DailyPrayers = {
+  morning: {
+    title: "A prayer for the morning",
+    text: "God, thank you for the gift of this new day. Give me wisdom for the choices ahead, patience with others, and courage to do what is right. Please watch over my loved ones and help me care for the people I meet. Amen.",
+  },
+  evening: {
+    title: "A prayer before sleep",
+    text: "God, thank you for carrying me through this day. Please watch over my loved ones tonight. Help me release what I cannot change, make peace with where I fell short, and rest without fear. Comfort those who need it, and renew my strength for tomorrow. Amen.",
+  },
+};
 export const FINANCE_COUNTRIES = {
   PH: { label: "Philippines", currency: "PHP" }, US: { label: "United States", currency: "USD" },
   CA: { label: "Canada", currency: "CAD" }, GB: { label: "United Kingdom", currency: "GBP" },
@@ -57,10 +72,11 @@ export type FudgeSettings = {
   financeCountry: FinanceCountry;
   financeAmountsHidden: boolean;
   allowThirdPartyFaviconFallback: boolean;
+  dailyPrayers: DailyPrayers;
 };
 
 export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
-  featureSettingsVersion: 5,
+  featureSettingsVersion: 6,
   islandTheme: "classic",
   islandStyle: "classic",
   launchAtStartup: true,
@@ -86,6 +102,10 @@ export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
   financeCountry: "PH",
   financeAmountsHidden: false,
   allowThirdPartyFaviconFallback: true,
+  dailyPrayers: {
+    morning: { ...DEFAULT_PRAYERS.morning },
+    evening: { ...DEFAULT_PRAYERS.evening },
+  },
 };
 
 export function normalizeExpandedIslandFeatures(value: unknown): ExpandedIslandFeature[] {
@@ -128,6 +148,22 @@ export function normalizeFinanceCountry(value: unknown): FinanceCountry {
   return typeof value === "string" && Object.hasOwn(FINANCE_COUNTRIES, value)
     ? value as FinanceCountry
     : DEFAULT_FUDGE_SETTINGS.financeCountry;
+}
+
+export function normalizeDailyPrayers(value: unknown): DailyPrayers {
+  const stored = value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+  const normalizePrayer = (period: PrayerPeriod): PrayerContent => {
+    const prayer = stored[period] && typeof stored[period] === "object" && !Array.isArray(stored[period])
+      ? stored[period] as Record<string, unknown>
+      : {};
+    return {
+      title: typeof prayer.title === "string" ? prayer.title.slice(0, MAX_PRAYER_TITLE_LENGTH) : DEFAULT_PRAYERS[period].title,
+      text: typeof prayer.text === "string" ? prayer.text.slice(0, MAX_PRAYER_TEXT_LENGTH) : DEFAULT_PRAYERS[period].text,
+    };
+  };
+  return { morning: normalizePrayer("morning"), evening: normalizePrayer("evening") };
 }
 
 export function normalizeCollapsedContent(value: unknown): CollapsedContent[] {
@@ -173,7 +209,7 @@ export function normalizeFudgeSettings(value: unknown, legacyIslandTheme?: unkno
   const hotkey = typeof stored.financeQuickAddShortcut === "string" ? normalizeHotkey(stored.financeQuickAddShortcut) : null;
   const loaded: FudgeSettings = {
     ...DEFAULT_FUDGE_SETTINGS,
-    featureSettingsVersion: 5,
+    featureSettingsVersion: 6,
     islandTheme: isIslandThemeId(stored.islandTheme)
       ? stored.islandTheme
       : isIslandThemeId(legacyIslandTheme) ? legacyIslandTheme : DEFAULT_FUDGE_SETTINGS.islandTheme,
@@ -203,12 +239,22 @@ export function normalizeFudgeSettings(value: unknown, legacyIslandTheme?: unkno
     allowThirdPartyFaviconFallback: oldVersion < 3
       ? true
       : typeof stored.allowThirdPartyFaviconFallback === "boolean" ? stored.allowThirdPartyFaviconFallback : DEFAULT_FUDGE_SETTINGS.allowThirdPartyFaviconFallback,
+    dailyPrayers: normalizeDailyPrayers(stored.dailyPrayers),
   };
   return loaded;
 }
 
 export function resetFudgeSettingsSection(settings: FudgeSettings, section: SettingsSectionId): FudgeSettings {
-  if (section === "all") return { ...DEFAULT_FUDGE_SETTINGS, expandedIslandFeatures: [...DEFAULT_FUDGE_SETTINGS.expandedIslandFeatures], collapsedContent: [...DEFAULT_FUDGE_SETTINGS.collapsedContent], musicContent: [...DEFAULT_FUDGE_SETTINGS.musicContent] };
+  if (section === "all") return {
+    ...DEFAULT_FUDGE_SETTINGS,
+    expandedIslandFeatures: [...DEFAULT_FUDGE_SETTINGS.expandedIslandFeatures],
+    collapsedContent: [...DEFAULT_FUDGE_SETTINGS.collapsedContent],
+    musicContent: [...DEFAULT_FUDGE_SETTINGS.musicContent],
+    dailyPrayers: {
+      morning: { ...DEFAULT_PRAYERS.morning },
+      evening: { ...DEFAULT_PRAYERS.evening },
+    },
+  };
   const reset = { ...settings };
   const featureId = ["calendar", "pomodoro", "clock", "apps", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer"]
     .find((id) => id === section) as ExpandedIslandFeature | undefined;
@@ -232,13 +278,16 @@ export function resetFudgeSettingsSection(settings: FudgeSettings, section: Sett
     todo: [],
     finance: ["financeCountry", "financeAmountsHidden"],
     gym: [],
-    prayer: [],
+    prayer: ["dailyPrayers"],
     privacy: [],
     shortcuts: ["financeQuickAddShortcut"],
   };
   for (const key of keys[section]) {
     const value = DEFAULT_FUDGE_SETTINGS[key];
-    Object.assign(reset, { [key]: Array.isArray(value) ? [...value] : value });
+    const copiedValue = key === "dailyPrayers"
+      ? { morning: { ...DEFAULT_PRAYERS.morning }, evening: { ...DEFAULT_PRAYERS.evening } }
+      : Array.isArray(value) ? [...value] : value;
+    Object.assign(reset, { [key]: copiedValue });
   }
   const featureSections: ExpandedIslandFeature[] = ["calendar", "pomodoro", "clock", "apps", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer"];
   if (featureSections.includes(section as ExpandedIslandFeature)) {

@@ -46,6 +46,7 @@
 | Finance quick-add shortcut | `financeQuickAddShortcut`, `Alt+Shift+E` | Capturable; reserved-key conflicts rejected |
 | Finance country and privacy | `financeCountry`, Philippines; `financeAmountsHidden`, off | Currency formatting and amount masking apply live |
 | Third-party favicon fallback | `allowThirdPartyFaviconFallback`, on | Live; hostname may be sent to Google's favicon service |
+| Morning/evening prayer text | `dailyPrayers`, built-in morning and evening prayers | Editable live; each prayer has a button to restore its built-in default |
 | Icon cache | No preference | Native cache-clear action |
 | Local data | No preference | Export, clear chat, and confirmed clear-all actions |
 | Reset preferences | No preference | Per-section defaults and confirmed all-settings reset |
@@ -91,7 +92,7 @@
 | Appearance | Six live Island theme previews; classic/floating style; idle and music content; waveform color/randomization/animation |
 | Audio | Interface sounds (90%); Clock and Pomodoro alarm choices/volumes; Pomodoro start sound volume (100%) |
 | Accessibility | Reduce motion (off); keyboard-accessible settings and feature reordering |
-| Feature pages | Page visibility; Pomodoro cycle and durations; Finance country/amount masking; Apps & Sites fallback/cache |
+| Feature pages | Page visibility; Prayer title/text for morning and evening with default restore; Pomodoro cycle and durations; Finance country/amount masking; Apps & Sites fallback/cache |
 | Shortcuts | Finance quick-add key capture and conflict detection; read-only contextual shortcuts |
 | Privacy & Data | Export local storage, clear chat, clear all local data |
 | Advanced | Confirmed reset of all preferences |
@@ -106,6 +107,7 @@ Audio device selection and unavailable product areas were not added because they
 - Sidebar, searchable controls, section navigation, reset confirmation, per-feature controls: `app/settings/page.tsx`
 - Shared shortcut normalization/conflict detection: `lib/hotkeys.ts`
 - Live Island settings, autostart, always-on-top, timers and data-clear reload: `app/island.tsx`
+- Prayer content defaults and Island rendering: `components/prayer-island-tool.tsx`
 - Theme/reduced-motion application: `components/island-theme-provider.tsx`, `app/globals.css`
 - Native cache/window commands: `src-tauri/src/lib.rs`
 - Focused unit tests: `lib/fudge-settings.test.ts`, `lib/hotkeys.test.ts`
@@ -122,7 +124,7 @@ Repeat the visual and interaction checks below for each Island theme: **Classic 
 | General startup toggle in Windows; browser limitation message | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | Audio: interface volume, Clock/Pomodoro alarm choices, preview, and volumes | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | Accessibility: reduced motion and keyboard focus visibility | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Feature pages: Pomodoro cycle/durations, Finance country/masking, Apps fallback/cache | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Feature pages: Prayer edits/default restore, Pomodoro cycle/durations, Finance country/masking, Apps fallback/cache | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | Shortcuts: capture, Escape cancellation, invalid/conflicting keys, persistence | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | Privacy & Data: export, clear chat in the open Island, confirm/cancel/delete all | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | Section reset and confirmed all-preferences reset | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |

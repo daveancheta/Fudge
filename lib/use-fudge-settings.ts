@@ -27,7 +27,7 @@ function readSettings(): ReadSettingsResult {
   const storedVersion = stored && typeof stored === "object" && "featureSettingsVersion" in stored
     ? Number((stored as { featureSettingsVersion?: unknown }).featureSettingsVersion)
     : 0;
-  if ((raw && (!Number.isFinite(storedVersion) || storedVersion < 5)) || legacyTheme) {
+  if ((raw && (!Number.isFinite(storedVersion) || storedVersion < 6)) || legacyTheme) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
       localStorage.removeItem(LEGACY_THEME_KEY);

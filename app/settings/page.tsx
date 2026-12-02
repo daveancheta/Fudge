@@ -39,7 +39,7 @@ import { getIslandTheme, ISLAND_THEMES, type IslandTheme, type IslandThemeId } f
 import { cn } from "@/lib/utils";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
 import { playButton, playSlider, playSwitch } from "@/lib/uiSound";
-import { FINANCE_COUNTRIES, getCollapsedContentWidth, MAX_COLLAPSED_CONTENT_COUNT, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, resetFudgeSettingsSection, type CollapsedContent, type ExpandedIslandFeature, type FinanceCountry, type FudgeSettings, type MusicContent, type SettingsSectionId } from "@/lib/fudge-settings";
+import { DEFAULT_PRAYERS, FINANCE_COUNTRIES, getCollapsedContentWidth, MAX_COLLAPSED_CONTENT_COUNT, MAX_PRAYER_TEXT_LENGTH, MAX_PRAYER_TITLE_LENGTH, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, resetFudgeSettingsSection, type CollapsedContent, type ExpandedIslandFeature, type FinanceCountry, type FudgeSettings, type MusicContent, type PrayerPeriod, type SettingsSectionId } from "@/lib/fudge-settings";
 import { findHotkeyConflict, hotkeyFromEvent } from "@/lib/hotkeys";
 
 type SectionId = Exclude<SettingsSectionId, "all"> | "about" | "advanced";
@@ -108,6 +108,8 @@ const settingSearchIndex: { label: string; keywords: string; section: SectionId;
   { label: "Clock alarm", keywords: "clock volume sound preview", section: "audio", targetId: "setting-clock-alarm" },
   { label: "Finance country", keywords: "currency philippines", section: "finance", targetId: "setting-finance-country" },
   { label: "Hide Finance amounts", keywords: "privacy screen share finance", section: "finance", targetId: "setting-finance-privacy" },
+  { label: "Morning prayer", keywords: "edit customize title text default", section: "prayer", targetId: "setting-prayer-morning" },
+  { label: "Evening prayer", keywords: "edit customize title text default", section: "prayer", targetId: "setting-prayer-evening" },
   { label: "Website icon fallback", keywords: "favicon google apps sites", section: "apps", targetId: "setting-icon-fallback" },
   { label: "Clear icon cache", keywords: "refresh icons apps sites cache", section: "apps", targetId: "setting-icon-cache" },
   { label: "Finance shortcut", keywords: "hotkey keyboard quick add expense", section: "shortcuts", targetId: "setting-finance-shortcut" },
@@ -328,7 +330,8 @@ export default function SettingsPage() {
                             : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} />
                               : activeSection === "clock" ? <FeaturePageSettings item={activeItem} featureId="clock" settings={settings} saveSettings={saveSettings} />
                                 : activeSection === "finance" ? <FinanceSettings settings={settings} saveSettings={saveSettings} />
-                                  : <FeaturePageSettings item={activeItem} featureId={activeSection as ExpandedIslandFeature} settings={settings} saveSettings={saveSettings} />}
+                                  : activeSection === "prayer" ? <PrayerSettings settings={settings} saveSettings={saveSettings} />
+                                    : <FeaturePageSettings item={activeItem} featureId={activeSection as ExpandedIslandFeature} settings={settings} saveSettings={saveSettings} />}
         </div>
       </section>
     </main>
@@ -499,6 +502,55 @@ function FeaturePageSettings({ item, featureId, settings, saveSettings }: {
       saveSettings({ ...settings, expandedIslandFeatures });
     }} />
     {featureId === "gym" && <p className="mt-4 text-[10px] leading-5 text-white/50">Workout goals and equipment are configured inside Gym Buddy.</p>}
+  </section>;
+}
+
+function PrayerSettings({ settings, saveSettings }: {
+  settings: FudgeSettings;
+  saveSettings: (next: FudgeSettings) => boolean;
+}) {
+  const updatePrayer = (period: PrayerPeriod, field: "title" | "text", value: string) => {
+    saveSettings({
+      ...settings,
+      dailyPrayers: {
+        ...settings.dailyPrayers,
+        [period]: { ...settings.dailyPrayers[period], [field]: value },
+      },
+    });
+  };
+  const restoreDefault = (period: PrayerPeriod) => {
+    saveSettings({
+      ...settings,
+      dailyPrayers: {
+        ...settings.dailyPrayers,
+        [period]: { ...DEFAULT_PRAYERS[period] },
+      },
+    });
+  };
+
+  return <section className="max-w-[760px]">
+    <FeatureVisibilityControl featureId="prayer" label="Show Prayer page" settings={settings} saveSettings={saveSettings} />
+    {(["morning", "evening"] as const).map((period) => {
+      const prayer = settings.dailyPrayers[period];
+      const defaultPrayer = DEFAULT_PRAYERS[period];
+      const isDefault = prayer.title === defaultPrayer.title && prayer.text === defaultPrayer.text;
+      const label = period === "morning" ? "Morning prayer" : "Evening prayer";
+      return <section key={period} id={`setting-prayer-${period}`} tabIndex={-1} className="max-w-[680px] border-b border-white/[0.08] py-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[13px] font-medium">{label}</h2>
+          <button type="button" aria-label={`Restore default ${period} prayer`} title="Replace your edits with the built-in prayer." disabled={isDefault} onClick={() => restoreDefault(period)} className="h-8 border border-white/[0.14] px-3 text-[10px] text-white/70 transition-colors hover:bg-white/[0.05] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-40">Add default prayer</button>
+        </div>
+        <label className="mb-4 block">
+          <span className="mb-1.5 block text-[11px] font-medium">{label} title</span>
+          <input aria-label={`${label} title`} value={prayer.title} maxLength={MAX_PRAYER_TITLE_LENGTH} onChange={(event) => updatePrayer(period, "title", event.currentTarget.value)} className="h-10 w-full border border-white/[0.14] bg-white/[0.025] px-3 text-[11px] text-white outline-none focus-visible:border-white/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60" />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-[11px] font-medium">{label} text</span>
+          <textarea aria-label={`${label} text`} value={prayer.text} maxLength={MAX_PRAYER_TEXT_LENGTH} rows={6} onChange={(event) => updatePrayer(period, "text", event.currentTarget.value)} className="min-h-36 w-full resize-y border border-white/[0.14] bg-white/[0.025] px-3 py-2.5 text-[11px] leading-5 text-white outline-none focus-visible:border-white/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60" />
+        </label>
+        <p className="mt-1.5 text-right text-[10px] text-white/50">{prayer.text.length}/{MAX_PRAYER_TEXT_LENGTH}</p>
+      </section>;
+    })}
   </section>;
 }
 

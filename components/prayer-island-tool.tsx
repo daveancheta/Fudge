@@ -3,17 +3,7 @@
 import { useEffect, useState } from "react";
 import { BookOpen, MoonStar, Sun } from "lucide-react";
 import { loadKjvVerseLibrary, type BibleVerse } from "@/lib/bible-library";
-
-const prayers = {
-  morning: {
-    title: "A prayer for the morning",
-    text: "God, thank you for the gift of this new day. Give me wisdom for the choices ahead, patience with others, and courage to do what is right. Please watch over my loved ones and help me care for the people I meet. Amen.",
-  },
-  evening: {
-    title: "A prayer before sleep",
-    text: "God, thank you for carrying me through this day. Please watch over my loved ones tonight. Help me release what I cannot change, make peace with where I fell short, and rest without fear. Comfort those who need it, and renew my strength for tomorrow. Amen.",
-  },
-} as const;
+import { useFudgeSettings } from "@/lib/use-fudge-settings";
 
 const fallbackVerses: BibleVerse[] = [
   { text: "I will both lay me down in peace, and sleep: for thou, Lord, only makest me dwell in safety.", reference: "Psalm 4:8 - KJV" },
@@ -36,6 +26,7 @@ function verseForDate(date: Date, library: BibleVerse[]) {
 }
 
 export function PrayerIslandTool() {
+  const { settings } = useFudgeSettings();
   const [period, setPeriod] = useState<"morning" | "evening">("morning");
   const [today, setToday] = useState<Date | null>(null);
   const [verseLibrary, setVerseLibrary] = useState<BibleVerse[]>(fallbackVerses);
@@ -52,7 +43,7 @@ export function PrayerIslandTool() {
     return () => { active = false; };
   }, []);
 
-  const prayer = prayers[period];
+  const prayer = settings.dailyPrayers[period];
   const verse = verseForDate(today ?? new Date(0), verseLibrary);
   const PeriodIcon = period === "morning" ? Sun : MoonStar;
 
@@ -70,7 +61,7 @@ export function PrayerIslandTool() {
     <article key={period} className="animate-in fade-in slide-in-from-bottom-1 my-auto w-full max-w-[470px] self-center py-6 duration-200">
       <div className="border-l-2 border-[color:var(--ac)] pl-5 sm:pl-7">
         <div className="flex items-center gap-2.5 text-[color:var(--ac)]"><PeriodIcon aria-hidden="true" className="size-4" /><h2 className="text-[13px] font-medium tracking-[-0.02em] text-[color:var(--fg)]">{prayer.title}</h2></div>
-        <p className="mt-5 text-[15px] leading-[1.9] opacity-80">{prayer.text}</p>
+        <p className="mt-5 whitespace-pre-wrap text-[15px] leading-[1.9] opacity-80">{prayer.text}</p>
       </div>
     </article>
 
