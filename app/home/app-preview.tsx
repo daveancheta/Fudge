@@ -201,7 +201,7 @@ export default function AppPreview({
             </div>
             <div className="flex items-center gap-2 text-[9px] text-[#4e5b70] sm:gap-3">
               <Volume2 className="size-3.5" /><BatteryMedium className="size-3.5" />
-              <span className="hidden text-right leading-[1.2] sm:block">{clockLabel}<br />{dateLabel}</span>
+              <span className="hidden text-right leading-[1.2] sm:block">6:24<br />6/24/1982</span>
             </div>
           </div>
           </div>
