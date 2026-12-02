@@ -87,6 +87,7 @@ export default function SettingsPage() {
     }} onChangeCapture={(event) => {
       const target = event.target;
       if (!(target instanceof HTMLInputElement)) return;
+      if (target.dataset.sound === "skip") return;
       if (target.type === "checkbox" || target.type === "radio") playSwitch(target.checked, settings.uiSoundVolume);
       else if (target.type === "range") playSlider(Number(target.value), settings.uiSoundVolume);
     }} className="settings-scroll flex h-screen min-h-[560px] overflow-hidden bg-[#101010] text-[#ededed]">
@@ -204,7 +205,7 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
       <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
         <label className="flex min-h-[65px] items-center justify-between gap-4 py-3">
           <span><span className="block text-[12px]">Random color</span><span className="mt-1 block text-[10px] text-white/38">A hue picked for each track</span></span>
-          <input type="checkbox" checked={settings.randomWaveColor} onChange={(event) => saveSettings({ ...settings, randomWaveColor: event.target.checked })} className="size-4 accent-white" />
+          <input type="checkbox" checked={settings.randomWaveColor} onChange={(event) => { playSwitch(event.currentTarget.checked, settings.uiSoundVolume); saveSettings({ ...settings, randomWaveColor: event.currentTarget.checked }); }} data-sound="skip" className="size-4 accent-white" />
         </label>
         <label className={`flex min-h-[65px] items-center justify-between gap-4 py-3 ${settings.randomWaveColor ? "opacity-35" : ""}`}>
           <span><span className="block text-[12px]">Wave color</span><span className="mt-1 block text-[10px] text-white/38">Your chosen color</span></span>

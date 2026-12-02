@@ -759,6 +759,9 @@ function isSupportedMusicApp(playback: MediaPlayback) {
     .some((identifier) => source.includes(identifier));
 }
 function IslandFace() {
-  return <img src="/fudge-app-icon.png" alt="Fudge" width="20" height="20" className="size-5 shrink-0 rounded-[6px]" />;
+  return <span aria-hidden="true" className="flex size-5 shrink-0 flex-col items-center justify-center gap-[2px]">
+    <span className="flex items-center gap-[6px]"><span className="size-[2px] rounded-full bg-[color:var(--ac)]" /><span className="size-[2px] rounded-full bg-[color:var(--ac)]" /></span>
+    <span className="flex h-[6px] items-center gap-px">{[2, 4, 6, 4, 2].map((height, index) => <span key={index} className="w-[1.5px] rounded-full bg-[color:var(--fg)]" style={{ height }} />)}</span>
+  </span>;
 }
 function formatClockTime(date: Date) { return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true }); }
