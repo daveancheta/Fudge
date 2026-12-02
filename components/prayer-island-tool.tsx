@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BookOpen, MoonStar, Sun } from "lucide-react";
+import { loadKjvVerseLibrary, type BibleVerse } from "@/lib/bible-library";
 
 const prayers = {
   morning: {
@@ -14,7 +15,7 @@ const prayers = {
   },
 } as const;
 
-const verses = [
+const fallbackVerses: BibleVerse[] = [
   { text: "I will both lay me down in peace, and sleep: for thou, Lord, only makest me dwell in safety.", reference: "Psalm 4:8 - KJV" },
   { text: "The Lord is my shepherd; I shall not want.", reference: "Psalm 23:1 - KJV" },
   { text: "Be still, and know that I am God.", reference: "Psalm 46:10 - KJV" },
@@ -22,24 +23,39 @@ const verses = [
   { text: "I can do all things through Christ which strengtheneth me.", reference: "Philippians 4:13 - KJV" },
   { text: "Casting all your care upon him; for he careth for you.", reference: "1 Peter 5:7 - KJV" },
   { text: "Let all your things be done with charity.", reference: "1 Corinthians 16:14 - KJV" },
-] as const;
+];
 
-function verseForDate(date: Date) {
-  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
-  return verses[((day % verses.length) + verses.length) % verses.length];
+function verseForDate(date: Date, library: BibleVerse[]) {
+  const dayKey = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+  let hash = 2_166_136_261;
+  for (let index = 0; index < dayKey.length; index += 1) {
+    hash ^= dayKey.charCodeAt(index);
+    hash = Math.imul(hash, 16_777_619);
+  }
+  return library[(hash >>> 0) % library.length];
 }
 
 export function PrayerIslandTool() {
   const [period, setPeriod] = useState<"morning" | "evening">("morning");
   const [today, setToday] = useState<Date | null>(null);
+  const [verseLibrary, setVerseLibrary] = useState<BibleVerse[]>(fallbackVerses);
+  const [libraryReady, setLibraryReady] = useState(false);
   useEffect(() => {
     const current = new Date();
     setToday(current);
     setPeriod(current.getHours() < 17 ? "morning" : "evening");
+    let active = true;
+    void loadKjvVerseLibrary().then((library) => {
+      if (active) {
+        setVerseLibrary(library);
+        setLibraryReady(true);
+      }
+    }).catch((error) => console.error("Could not load the Bible verse library:", error));
+    return () => { active = false; };
   }, []);
 
   const prayer = prayers[period];
-  const verse = verseForDate(today ?? new Date(0));
+  const verse = verseForDate(today ?? new Date(0), verseLibrary);
   const PeriodIcon = period === "morning" ? Sun : MoonStar;
 
   return <section aria-label="Prayer and verse of the day" className="flex h-full min-h-0 w-full flex-col overflow-hidden px-7 py-6 text-[color:var(--fg)] sm:px-9">
@@ -61,7 +77,7 @@ export function PrayerIslandTool() {
     </article>
 
     <article className="shrink-0 border-t border-[color:var(--fg)]/[0.12] pt-4">
-      <div className="flex items-center gap-2 text-[color:var(--ac)]"><BookOpen aria-hidden="true" className="size-3.5" /><p className="text-[9px] font-medium uppercase tracking-[0.16em]">Verse of the day</p></div>
+      <div className="flex items-center gap-2 text-[color:var(--ac)]"><BookOpen aria-hidden="true" className="size-3.5" /><p className="text-[9px] font-medium uppercase tracking-[0.16em]">Verse of the day</p><span className="ml-auto text-[8px] uppercase tracking-[0.1em] opacity-40">{libraryReady ? "KJV · 31,102 verses" : "Loading KJV library"}</span></div>
       <blockquote className="mt-3 max-w-[480px] font-serif text-[15px] leading-[1.65] tracking-[0.005em]">&ldquo;{verse.text}&rdquo;</blockquote>
       <p className="mt-2 text-[9px] font-medium uppercase tracking-[0.12em] opacity-50">{verse.reference}</p>
     </article>
