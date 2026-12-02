@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { ArrowRight, AudioLines, Bug, Check, ImagePlus, Lightbulb, Send, Timer, X } from "lucide-react";
+import { ArrowRight, AudioLines, BatteryMedium, BookOpen, Bug, Calculator, CalendarDays, ChartNoAxesCombined, Check, Clock3, Dumbbell, ImagePlus, Lightbulb, ListChecks, MessageSquareText, Palette, Send, Sun, Timer, Volume2, X, type LucideIcon } from "lucide-react";
 import AppPreview, { modes, type ModeId, type ToolId } from "./app-preview";
 
 const modeCopy: Record<ModeId, { title: string; description: string; action: ToolId; note: string }> = {
@@ -30,6 +30,23 @@ const modeCopy: Record<ModeId, { title: string; description: string; action: Too
     note: "Gym Buddy",
   },
 };
+
+const fudgeFeatures: { title: string; description: string; icon: LucideIcon }[] = [
+  { title: "Music controls", description: "See what’s playing and control playback from the Island.", icon: AudioLines },
+  { title: "Chat", description: "Keep your conversations close at hand.", icon: MessageSquareText },
+  { title: "Calendar", description: "Check your day and upcoming events.", icon: CalendarDays },
+  { title: "To-do list", description: "Keep tasks visible and mark them done.", icon: ListChecks },
+  { title: "Pomodoro", description: "Work in focus sessions with timed breaks.", icon: Timer },
+  { title: "Clock", description: "Use the clock, alarms, and stopwatch.", icon: Clock3 },
+  { title: "Finance tracker", description: "Log spending and keep an eye on your balance.", icon: ChartNoAxesCombined },
+  { title: "Calculator", description: "Work out quick totals without switching apps.", icon: Calculator },
+  { title: "Gym Buddy", description: "Follow workouts and track your sets.", icon: Dumbbell },
+  { title: "Prayer", description: "Find morning and evening prayers and a daily verse.", icon: BookOpen },
+  { title: "Battery", description: "Keep your device’s battery level in view.", icon: BatteryMedium },
+  { title: "Volume", description: "Check and adjust system volume.", icon: Volume2 },
+  { title: "Brightness", description: "Check and adjust screen brightness.", icon: Sun },
+  { title: "Island themes", description: "Choose the Island’s style, color, and music display.", icon: Palette },
+];
 
 export default function HomePage() {
   const homeScrollRef = useRef<HTMLElement>(null);
@@ -107,7 +124,7 @@ export default function HomePage() {
           <div className="mb-8 flex flex-col justify-between gap-5 sm:mb-10 sm:flex-row sm:items-end">
             <div>
               <h2 className="font-display max-w-xl text-[clamp(2rem,4vw,3.3rem)] leading-[1.02] tracking-[-.045em]">A small space for the next thing.</h2>
-              <p className="mt-3 max-w-lg text-[13px] leading-6 text-[#626d7c]">Choose what you need now. The rest stays tucked into the Island.</p>
+              <p className="mt-3 max-w-lg text-[13px] leading-6 text-[#626d7c]">Choose what you need now, then see everything Fudge keeps close.</p>
             </div>
             <div className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-[#d9e0eb] bg-[#f3f6fa] p-1" role="tablist" aria-label="Explore Fudge by moment">
               {modes.map((mode) => (
@@ -126,6 +143,21 @@ export default function HomePage() {
           </div>
 
           <ModeSpotlight mode={activeMode} onTry={() => tryMode(modeCopy[activeMode].action)} />
+
+          <div className="mt-12 border-t border-[#e5e9f0] pt-7 sm:mt-16 sm:pt-9">
+            <div className="mb-5 flex flex-col gap-2 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
+              <h3 className="font-display text-[21px] tracking-[-.035em] sm:text-2xl">Everything in your Island</h3>
+              <p className="max-w-md text-[11px] leading-5 text-[#697589]">Everyday tools for planning, focus, and the things you do between.</p>
+            </div>
+            <ul className="grid list-none grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {fudgeFeatures.map(({ title, description, icon: Icon }) => (
+                <li key={title} className="flex gap-3 border-t border-[#e8ecf2] py-4">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#f1f4f8] text-[#315deb]"><Icon aria-hidden="true" className="size-4" /></span>
+                  <div><h4 className="text-[12px] font-semibold text-[#17202e]">{title}</h4><p className="mt-1 text-[10px] leading-[1.5] text-[#697589]">{description}</p></div>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
