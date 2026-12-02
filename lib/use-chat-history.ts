@@ -24,7 +24,19 @@ function readMessages(): ChatMessage[] {
 export function useChatHistory() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
-  useEffect(() => setMessages(readMessages()), []);
+  useEffect(() => {
+    setMessages(readMessages());
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY) setMessages(readMessages());
+    };
+    const handleClear = () => setMessages([]);
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("fudge-chat-cleared", handleClear);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("fudge-chat-cleared", handleClear);
+    };
+  }, []);
 
   const addMessage = useCallback((text: string, from: ChatMessage["from"]) => {
     setMessages((current) => {

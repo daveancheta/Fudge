@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
+import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { AppWindow, ArrowUp, BatteryMedium, BellRing, BookOpen, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Volume1, Volume2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +26,7 @@ import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { useChatHistory } from "@/lib/use-chat-history";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
 import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS } from "@/lib/fudge-settings";
+import { hotkeyMatchesEvent } from "@/lib/hotkeys";
 import { playBrightness, playButton, playCollapse, playExpand, playNavigate, playRestComplete, playSwitch, playVolume } from "@/lib/uiSound";
 
 const COLLAPSED = { h: 34 };
@@ -118,12 +121,23 @@ async function placeWindow(w: number, h: number, style: "classic" | "floating") 
 export default function Island() {
   useEffect(() => {
     if (!isTauri()) return;
+    let active = true;
+    let unlisten: (() => void) | null = null;
+    void listen("fudge-reset-local-data", () => window.location.reload()).then((stopListening) => {
+      if (active) unlisten = stopListening;
+      else stopListening();
+    }).catch((error) => console.error("Could not listen for local data reset:", error));
+    return () => { active = false; unlisten?.(); };
+  }, []);
+
+  useEffect(() => {
+    if (!isTauri()) return;
     const blockContextMenu = (event: MouseEvent) => event.preventDefault();
     document.addEventListener("contextmenu", blockContextMenu);
     return () => document.removeEventListener("contextmenu", blockContextMenu);
   }, []);
 
-  const { settings } = useFudgeSettings();
+  const { settings, isLoaded } = useFudgeSettings();
   const { themeId } = useIslandTheme();
   const islandTheme = getIslandTheme(themeId);
   const toolPages = settings.expandedIslandFeatures.flatMap((id) => {
@@ -147,7 +161,15 @@ export default function Island() {
   const [gymRestPulse, setGymRestPulse] = useState(false);
   const gymRestPulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [currentTime, setCurrentTime] = useState(() => new Date());
-  const pomodoroTimer = useIslandPomodoroTimer(settings.pomodoroSessionsUntilLongBreak, settings.pomodoroAlarmSound, settings.pomodoroAlarmVolume, settings.pomodoroStartSoundVolume);
+  const pomodoroTimer = useIslandPomodoroTimer(
+    settings.pomodoroSessionsUntilLongBreak,
+    settings.pomodoroFocusMinutes,
+    settings.pomodoroShortBreakMinutes,
+    settings.pomodoroLongBreakMinutes,
+    settings.pomodoroAlarmSound,
+    settings.pomodoroAlarmVolume,
+    settings.pomodoroStartSoundVolume,
+  );
   const [clockAlarmSounding, setClockAlarmSounding] = useState(false);
   const [upcomingAlarm, setUpcomingAlarm] = useState<{ id: string; time: string; minutes: number } | null>(null);
   const upcomingAlarmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -228,6 +250,26 @@ export default function Island() {
     const interval = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(interval);
   }, []);
+  useEffect(() => {
+    if (!isLoaded || !isTauri()) return;
+    let active = true;
+    void (async () => {
+      try {
+        const enabled = await isEnabled();
+        if (!active || enabled === settings.launchAtStartup) return;
+        if (settings.launchAtStartup) await enable();
+        else await disable();
+      } catch (error) {
+        console.error("Could not apply the launch-at-startup setting:", error);
+      }
+    })();
+    return () => { active = false; };
+  }, [isLoaded, settings.launchAtStartup]);
+  useEffect(() => {
+    if (!isLoaded || !isTauri()) return;
+    void invoke("set_island_always_on_top", { enabled: settings.alwaysOnTop })
+      .catch((error) => console.error("Could not apply the always-on-top setting:", error));
+  }, [isLoaded, settings.alwaysOnTop]);
   useEffect(() => () => {
     if (upcomingAlarmTimerRef.current) clearTimeout(upcomingAlarmTimerRef.current);
   }, []);
@@ -396,12 +438,13 @@ export default function Island() {
   }, [activeTool, settings.uiSoundVolume]);
   useEffect(() => {
     if (activeTool !== "chat" && !settings.expandedIslandFeatures.includes(activeTool)) {
-      navigateToTool("chat");
+      const timeout = window.setTimeout(() => navigateToTool("chat"), 0);
+      return () => window.clearTimeout(timeout);
     }
   }, [activeTool, navigateToTool, settings.expandedIslandFeatures]);
   useEffect(() => {
     const handleFinanceQuickAdd = (event: KeyboardEvent) => {
-      if (!event.altKey || !event.shiftKey || event.key.toLowerCase() !== "e") return;
+      if (!hotkeyMatchesEvent(settings.financeQuickAddShortcut, event)) return;
       event.preventDefault();
       navigateToTool("finance");
       void expand("finance");
@@ -409,7 +452,7 @@ export default function Island() {
     };
     window.addEventListener("keydown", handleFinanceQuickAdd);
     return () => window.removeEventListener("keydown", handleFinanceQuickAdd);
-  }, [activeTool, expanded, navigateToTool]);
+  }, [activeTool, expanded, navigateToTool, settings.financeQuickAddShortcut]);
   const controlMedia = async (action: "previous" | "playPause" | "next") => {
     if (!mediaPlayback) return;
     try {
@@ -642,19 +685,39 @@ function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercent
 }
 
 type IslandPomodoroPhase = "focus" | "short-break" | "long-break";
-const ISLAND_POMODORO_DURATIONS: Record<IslandPomodoroPhase, number> = { focus: 25 * 60, "short-break": 5 * 60, "long-break": 15 * 60 };
 const ISLAND_POMODORO_LABELS: Record<IslandPomodoroPhase, string> = { focus: "Focus session", "short-break": "Short break", "long-break": "Long break" };
 const POMODORO_COUNTDOWN_SOUND = "/u_lfmkadc0ha-timer_countdown-345137.mp3";
 
-function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: ReturnType<typeof useFudgeSettings>["settings"]["pomodoroAlarmSound"], alarmVolume: number, startSoundVolume: number) {
+function useIslandPomodoroTimer(sessionsUntilLongBreak: number, focusMinutes: number, shortBreakMinutes: number, longBreakMinutes: number, alarmSound: ReturnType<typeof useFudgeSettings>["settings"]["pomodoroAlarmSound"], alarmVolume: number, startSoundVolume: number) {
+  const durations: Record<IslandPomodoroPhase, number> = {
+    focus: focusMinutes * 60,
+    "short-break": shortBreakMinutes * 60,
+    "long-break": longBreakMinutes * 60,
+  };
+  const previousDurations = useRef(durations);
   const [phase, setPhase] = useState<IslandPomodoroPhase>("focus");
-  const [remaining, setRemaining] = useState(ISLAND_POMODORO_DURATIONS.focus);
+  const [remaining, setRemaining] = useState(durations.focus);
   const [completedFocus, setCompletedFocus] = useState(0);
   const [running, setRunning] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const alarmRef = useRef<HTMLAudioElement | null>(null);
   const countdownAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    const previous = previousDurations.current;
+    const changed = previous.focus !== durations.focus
+      || previous["short-break"] !== durations["short-break"]
+      || previous["long-break"] !== durations["long-break"];
+    if (!changed) return;
+    previousDurations.current = durations;
+    setRemaining((current) => {
+      const previousPhaseDuration = previous[phase];
+      const nextPhaseDuration = durations[phase];
+      if (!running && current === previousPhaseDuration) return nextPhaseDuration;
+      return Math.min(current, nextPhaseDuration);
+    });
+  }, [focusMinutes, shortBreakMinutes, longBreakMinutes, phase, running]);
 
   useEffect(() => {
     if (countdown === null) return;
@@ -691,14 +754,14 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: Retu
         const nextPhase: IslandPomodoroPhase = nextCount % sessionsUntilLongBreak === 0 ? "long-break" : "short-break";
         setCompletedFocus(nextCount);
         setPhase(nextPhase);
-        setRemaining(ISLAND_POMODORO_DURATIONS[nextPhase]);
+        setRemaining(durations[nextPhase]);
       } else {
         setPhase("focus");
-        setRemaining(ISLAND_POMODORO_DURATIONS.focus);
+        setRemaining(durations.focus);
       }
     }, 0);
     return () => window.clearTimeout(transition);
-  }, [alarmSound, alarmVolume, completedFocus, phase, remaining, running, sessionsUntilLongBreak]);
+  }, [alarmSound, alarmVolume, completedFocus, focusMinutes, longBreakMinutes, phase, remaining, running, sessionsUntilLongBreak, shortBreakMinutes]);
 
   const startPause = () => {
     if (running) { setRunning(false); return; }
@@ -718,7 +781,7 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: Retu
     void audio.play().catch(() => { });
   };
   const reset = () => {
-    setRunning(false); setCountdown(null); setHasStarted(false); setPhase("focus"); setRemaining(ISLAND_POMODORO_DURATIONS.focus); setCompletedFocus(0);
+    setRunning(false); setCountdown(null); setHasStarted(false); setPhase("focus"); setRemaining(durations.focus); setCompletedFocus(0);
     countdownAudioRef.current?.pause();
     if (countdownAudioRef.current) countdownAudioRef.current.currentTime = 0;
   };
@@ -727,11 +790,11 @@ function useIslandPomodoroTimer(sessionsUntilLongBreak: number, alarmSound: Retu
     setCountdown(null);
     setHasStarted(true);
     setPhase(nextPhase);
-    setRemaining(ISLAND_POMODORO_DURATIONS[nextPhase]);
+    setRemaining(durations[nextPhase]);
     countdownAudioRef.current?.pause();
     if (countdownAudioRef.current) countdownAudioRef.current.currentTime = 0;
   };
-  return { phase, remaining, completedFocus, running, hasStarted, countdown, startPause, reset, selectPhase };
+  return { phase, remaining, duration: durations[phase], completedFocus, running, hasStarted, countdown, startPause, reset, selectPhase };
 }
 
 function formatPomodoroTime(remaining: number) {
@@ -739,8 +802,8 @@ function formatPomodoroTime(remaining: number) {
 }
 
 function PomodoroIslandTool({ sessionsUntilLongBreak, timer }: { sessionsUntilLongBreak: number; timer: ReturnType<typeof useIslandPomodoroTimer> }) {
-  const { phase, remaining, completedFocus, running, countdown, startPause, reset, selectPhase } = timer;
-  const progress = ((ISLAND_POMODORO_DURATIONS[phase] - remaining) / ISLAND_POMODORO_DURATIONS[phase]) * 100;
+  const { phase, remaining, duration, completedFocus, running, countdown, startPause, reset, selectPhase } = timer;
+  const progress = ((duration - remaining) / duration) * 100;
   const cycleProgress = phase === "long-break" ? sessionsUntilLongBreak : completedFocus % sessionsUntilLongBreak;
   const minutes = Math.floor(remaining / 60).toString().padStart(2, "0");
   const seconds = (remaining % 60).toString().padStart(2, "0");
@@ -753,7 +816,7 @@ function PomodoroIslandTool({ sessionsUntilLongBreak, timer }: { sessionsUntilLo
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         <Button type="button" size="sm" onClick={startPause} className="h-8 min-w-[88px] gap-1.5 rounded-lg bg-white px-3 text-[10px] text-black shadow-none hover:bg-white/85">
-          {countdown !== null ? "Cancel" : running ? <><Pause aria-hidden="true" className="size-3" />Pause</> : <><Play aria-hidden="true" className="size-3" />{remaining === ISLAND_POMODORO_DURATIONS[phase] ? "Start" : "Resume"}</>}
+          {countdown !== null ? "Cancel" : running ? <><Pause aria-hidden="true" className="size-3" />Pause</> : <><Play aria-hidden="true" className="size-3" />{remaining === duration ? "Start" : "Resume"}</>}
         </Button>
         <Button type="button" variant="ghost" size="icon-sm" aria-label="Reset Pomodoro timer" title="Reset" onClick={reset} className="size-8 rounded-lg text-white/65 hover:bg-white/10 hover:text-white"><RotateCcw aria-hidden="true" className="size-3.5" /></Button>
       </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
+  Accessibility,
   AppWindow,
   BatteryMedium,
   BookOpen,
@@ -13,18 +14,24 @@ import {
   Clock3,
   Dumbbell,
   GripVertical,
-  Globe2,
+  Info,
+  Keyboard,
   ListChecks,
   Minus,
   Palette,
   Plus,
+  RotateCcw,
   Search,
+  Settings2,
   ShieldCheck,
   Sun,
   Timer,
   Volume2,
   type LucideIcon,
 } from "lucide-react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
+import packageJson from "@/package.json";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
 import { useIslandTheme } from "@/components/island-theme-provider";
 import islandThemeStyles from "../island-theme.module.css";
@@ -32,9 +39,10 @@ import { getIslandTheme, ISLAND_THEMES, type IslandTheme, type IslandThemeId } f
 import { cn } from "@/lib/utils";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
 import { playButton, playSlider, playSwitch } from "@/lib/uiSound";
-import { FINANCE_COUNTRIES, getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type ExpandedIslandFeature, type FinanceCountry, type FudgeSettings, type MusicContent } from "@/lib/fudge-settings";
+import { FINANCE_COUNTRIES, getCollapsedContentWidth, MAX_COLLAPSED_CONTENT_COUNT, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, resetFudgeSettingsSection, type CollapsedContent, type ExpandedIslandFeature, type FinanceCountry, type FudgeSettings, type MusicContent, type SettingsSectionId } from "@/lib/fudge-settings";
+import { findHotkeyConflict, hotkeyFromEvent } from "@/lib/hotkeys";
 
-type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "apps" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym" | "prayer" | "privacy";
+type SectionId = Exclude<SettingsSectionId, "all"> | "about" | "advanced";
 type SectionItem = { id: SectionId; label: string; icon: LucideIcon; description: string };
 const expandedFeatureOptions: { id: ExpandedIslandFeature; label: string }[] = [
   { id: "calendar", label: "Calendar" }, { id: "pomodoro", label: "Pomodoro" },
@@ -48,10 +56,18 @@ const expandedFeatureOptions: { id: ExpandedIslandFeature; label: string }[] = [
 const isExpandedIslandFeature = (value: string): value is ExpandedIslandFeature => expandedFeatureOptions.some(({ id }) => id === value);
 
 const sections: { label: string; items: SectionItem[] }[] = [
-  { label: "Personalize", items: [
+  { label: "Preferences", items: [
+    { id: "general", label: "General", icon: Settings2, description: "Launch behavior" },
+    { id: "island", label: "Island", icon: AppWindow, description: "Window behavior and pages" },
     { id: "appearance", label: "Appearance", icon: Palette, description: "Island style and music wave" },
+    { id: "audio", label: "Audio", icon: Volume2, description: "Interface and alarm sounds" },
+    { id: "accessibility", label: "Accessibility", icon: Accessibility, description: "Motion and keyboard use" },
+    { id: "shortcuts", label: "Shortcuts", icon: Keyboard, description: "Keyboard shortcuts" },
+    { id: "privacy", label: "Privacy & data", icon: ShieldCheck, description: "Local data and permissions" },
+    { id: "advanced", label: "Advanced", icon: Settings2, description: "Reset preferences" },
+    { id: "about", label: "About", icon: Info, description: "Fudge version and local storage" },
   ] },
-  { label: "Stay in rhythm", items: [
+  { label: "Island pages", items: [
     { id: "calendar", label: "Calendar", icon: CalendarDays, description: "A quick look at your day" },
     { id: "pomodoro", label: "Pomodoro", icon: Timer, description: "Focus sessions and breaks" },
     { id: "clock", label: "Clock", icon: Clock3, description: "Alarm sound effects for Clock and Pomodoro" },
@@ -73,17 +89,47 @@ const sections: { label: string; items: SectionItem[] }[] = [
   { label: "Take a moment", items: [
     { id: "prayer", label: "Prayer", icon: BookOpen, description: "Morning and evening prayer with a daily Bible verse" },
   ] },
-  { label: "Privacy", items: [
-    { id: "privacy", label: "Website icons", icon: ShieldCheck, description: "Choose how Fudge finds website icons" },
-  ] },
 ];
 const navigationItems = sections.flatMap((group) => group.items);
+const fixedNavigationIds: SectionId[] = ["general", "island", "appearance", "audio", "accessibility", "shortcuts", "privacy", "advanced", "about"];
+const settingSearchIndex: { label: string; keywords: string; section: SectionId; targetId: string }[] = [
+  { label: "Launch at startup", keywords: "launch startup autostart open windows", section: "general", targetId: "setting-launch-at-startup" },
+  { label: "Always on top", keywords: "topmost window", section: "island", targetId: "setting-always-on-top" },
+  { label: "Island pages", keywords: "carousel reorder visibility show hide pages", section: "island", targetId: "setting-island-pages" },
+  { label: "Island theme", keywords: "color theme palette preview", section: "appearance", targetId: "setting-island-theme" },
+  { label: "Island style", keywords: "classic floating position edge", section: "appearance", targetId: "setting-island-style" },
+  { label: "Collapsed content", keywords: "idle face time battery compact", section: "appearance", targetId: "setting-collapsed-content" },
+  { label: "Music content", keywords: "playing track artwork waveform", section: "appearance", targetId: "setting-music-content" },
+  { label: "Waveform", keywords: "music color random animate", section: "appearance", targetId: "setting-wave-controls" },
+  { label: "Reduce motion", keywords: "accessibility animation transition", section: "accessibility", targetId: "setting-reduce-motion" },
+  { label: "Pomodoro durations", keywords: "focus short long break minutes", section: "pomodoro", targetId: "setting-pomodoro-durations" },
+  { label: "Interface sound effects", keywords: "button island volume brightness sound", section: "audio", targetId: "setting-ui-sounds" },
+  { label: "Pomodoro sound", keywords: "alarm countdown volume", section: "audio", targetId: "setting-pomodoro-sound" },
+  { label: "Clock alarm", keywords: "clock volume sound preview", section: "audio", targetId: "setting-clock-alarm" },
+  { label: "Finance country", keywords: "currency philippines", section: "finance", targetId: "setting-finance-country" },
+  { label: "Hide Finance amounts", keywords: "privacy screen share finance", section: "finance", targetId: "setting-finance-privacy" },
+  { label: "Website icon fallback", keywords: "favicon google apps sites", section: "apps", targetId: "setting-icon-fallback" },
+  { label: "Clear icon cache", keywords: "refresh icons apps sites cache", section: "apps", targetId: "setting-icon-cache" },
+  { label: "Finance shortcut", keywords: "hotkey keyboard quick add expense", section: "shortcuts", targetId: "setting-finance-shortcut" },
+  { label: "Context shortcuts", keywords: "calculator gym escape space f9", section: "shortcuts", targetId: "setting-context-shortcuts" },
+  { label: "Export or clear data", keywords: "privacy delete download chat history", section: "privacy", targetId: "setting-local-data" },
+  { label: "Reset preferences", keywords: "defaults reset", section: "advanced", targetId: "setting-reset-all" },
+  { label: "Version", keywords: "about support license updates", section: "about", targetId: "setting-app-version" },
+  ...expandedFeatureOptions.map(({ id, label }) => ({
+    label: `Show ${label} page`,
+    keywords: `${label} page carousel visibility show hide`,
+    section: id,
+    targetId: `setting-feature-${id}`,
+  })),
+];
 
 export default function SettingsPage() {
-  const { settings, saveSettings } = useFudgeSettings();
+  const { settings, saveSettings, storageError } = useFudgeSettings();
   const { themeId, setTheme } = useIslandTheme();
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [activeSection, setActiveSection] = useState<SectionId>("appearance");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [confirmReset, setConfirmReset] = useState(false);
   const [draggedFeatureId, setDraggedFeatureId] = useState<ExpandedIslandFeature | null>(null);
   const [dropTargetFeatureId, setDropTargetFeatureId] = useState<ExpandedIslandFeature | null>(null);
   const featureDrag = useRef<{ pointerId: number; id: ExpandedIslandFeature; startX: number; startY: number; started: boolean; targetId: ExpandedIslandFeature | null } | null>(null);
@@ -94,11 +140,85 @@ export default function SettingsPage() {
     ...settings.expandedIslandFeatures,
     ...expandedFeatureOptions.map(({ id }) => id).filter((id) => !settings.expandedIslandFeatures.includes(id)),
   ];
-  const orderedNavigationItems = [
-    navigationItemById.get("appearance"),
-    ...orderedFeatureIds.map((id) => navigationItemById.get(id)),
-    navigationItemById.get("privacy"),
-  ].filter((item): item is SectionItem => item !== undefined);
+  const fixedNavigationItems = fixedNavigationIds.flatMap((id) => {
+    const item = navigationItemById.get(id);
+    return item ? [item] : [];
+  });
+  const orderedFeatureItems = orderedFeatureIds.flatMap((id) => {
+    const item = navigationItemById.get(id);
+    return item ? [item] : [];
+  });
+  const searchResults = searchQuery.trim()
+    ? settingSearchIndex.filter((item) => `${item.label} ${item.keywords} ${item.section}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    : [];
+  const openSearchResult = (result: (typeof settingSearchIndex)[number]) => {
+    setActiveSection(result.section);
+    setSearchQuery("");
+    window.setTimeout(() => {
+      const target = document.getElementById(result.targetId);
+      target?.scrollIntoView({ behavior: settings.reduceMotion ? "auto" : "smooth", block: "center" });
+      if (target instanceof HTMLElement) {
+        target.focus({ preventScroll: true });
+        target.classList.add("settings-search-highlight");
+        window.setTimeout(() => target.classList.remove("settings-search-highlight"), 1000);
+      }
+    }, 80);
+  };
+  const resetActiveSection = () => {
+    if (activeSection === "about") return;
+    const resetId: SettingsSectionId = activeSection === "advanced" ? "all" : activeSection;
+    saveSettings(resetFudgeSettingsSection(settings, resetId));
+    setConfirmReset(false);
+  };
+  const renderNavigationItem = (item: SectionItem, reorderable: boolean) => {
+    const { id, label, icon: Icon } = item;
+    const featureId = reorderable && isExpandedIslandFeature(id) ? id : null;
+    return <div key={id} data-sidebar-feature-id={featureId ?? undefined} className={`group relative rounded-md ${featureId !== null && draggedFeatureId === featureId ? "opacity-50" : ""}`}>
+      <button type="button" aria-current={activeSection === id ? "page" : undefined} onClick={() => setActiveSection(id)}
+        style={featureId !== null && dropTargetFeatureId === featureId ? { backgroundColor: "rgba(255,255,255,0.12)" } : undefined}
+        className={`group relative flex w-full items-center gap-3 rounded-md py-[9px] pl-3 pr-9 text-left text-[12px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 ${activeSection === id ? "bg-white/[0.08] text-white" : "text-white/75 hover:bg-white/[0.035] hover:text-white"}`}>
+        {activeSection === id && <span className="absolute bottom-2 left-0 top-2 w-px bg-white/80" />}
+        <Icon className={`size-[15px] shrink-0 ${activeSection === id ? "text-white" : "text-white/60"}`} strokeWidth={1.7} />
+        <span className="truncate">{label}</span>
+      </button>
+      {featureId && settings.expandedIslandFeatures.includes(featureId) && <button type="button" data-sound="skip" aria-label={`Reorder ${label} in Island`} title="Drag to reorder; use arrow keys to move" onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        featureDrag.current = { pointerId: event.pointerId, id: featureId, startX: event.clientX, startY: event.clientY, started: false, targetId: null };
+      }} onPointerMove={(event) => {
+        const drag = featureDrag.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        if (!drag.started) {
+          if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5) return;
+          drag.started = true;
+          setDraggedFeatureId(drag.id);
+        }
+        const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-sidebar-feature-id]");
+        const targetId = target?.dataset.sidebarFeatureId;
+        drag.targetId = targetId && isExpandedIslandFeature(targetId) && settings.expandedIslandFeatures.includes(targetId) && targetId !== drag.id ? targetId : null;
+        setDropTargetFeatureId(drag.targetId);
+      }} onPointerUp={(event) => {
+        const drag = featureDrag.current;
+        if (drag?.pointerId === event.pointerId) {
+          if (drag.started && drag.targetId) reorderIslandFeature(drag.id, drag.targetId);
+          featureDrag.current = null;
+          setDraggedFeatureId(null);
+          setDropTargetFeatureId(null);
+        }
+      }} onPointerCancel={() => {
+        featureDrag.current = null;
+        setDraggedFeatureId(null);
+        setDropTargetFeatureId(null);
+      }} onKeyDown={(event) => {
+        if (event.key === "ArrowUp") { event.preventDefault(); moveIslandFeature(featureId, -1); }
+        if (event.key === "ArrowDown") { event.preventDefault(); moveIslandFeature(featureId, 1); }
+      }} className={`absolute right-1 top-1/2 grid size-6 -translate-y-1/2 touch-none select-none cursor-grab place-items-center rounded text-white/50 transition-opacity hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70 active:cursor-grabbing ${draggedFeatureId === featureId ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`}>
+        <GripVertical aria-hidden="true" className="size-3.5" />
+      </button>}
+    </div>;
+  };
+  const resettable = activeSection !== "about" && activeSection !== "advanced" && activeSection !== "privacy";
 
   const moveIslandFeature = (id: ExpandedIslandFeature, offset: number) => {
     const current = settings.expandedIslandFeatures;
@@ -156,89 +276,348 @@ export default function SettingsPage() {
       else if (target.type === "range") playSlider(Number(target.value), settings.uiSoundVolume);
     }} className="settings-scroll flex h-screen min-h-[560px] overflow-hidden bg-[#101010] text-[#ededed]">
       <aside className="flex w-[232px] shrink-0 flex-col border-r border-white/[0.08] bg-[#151515] px-3 py-5">
-        <div className="mb-2 flex items-center justify-between px-2">
-          <span className="text-[9px] uppercase tracking-[0.12em] text-white/30">Island order</span>
-          <button type="button" aria-label="Sort enabled Island features A to Z" title="Sort enabled Island features A to Z" onClick={sortIslandFeaturesAlphabetically}
-            className="rounded px-2 py-1 text-[10px] text-white/45 transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">A–Z</button>
+        <div className="mb-4 px-1">
+          <label className="flex h-9 items-center gap-2 rounded-md border border-white/[0.1] bg-white/[0.025] px-2.5 focus-within:border-white/30">
+            <Search aria-hidden="true" className="size-3.5 shrink-0 text-white/50" />
+            <input value={searchQuery} onChange={(event) => setSearchQuery(event.currentTarget.value)} placeholder="Search settings" aria-label="Search settings" className="min-w-0 flex-1 bg-transparent text-[10px] text-white outline-none placeholder:text-white/50" />
+          </label>
+          {searchQuery.trim() && <div role="listbox" aria-label="Matching settings" className="mt-1 max-h-52 overflow-y-auto rounded-md border border-white/[0.1] bg-[#191919] p-1">
+            {searchResults.map((result) => <button key={`${result.section}-${result.targetId}`} type="button" role="option" aria-selected={false} onClick={() => openSearchResult(result)} className="block w-full rounded px-2 py-2 text-left text-[10px] text-white/70 hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60">{result.label}<span className="ml-1.5 text-white/50">· {navigationItemById.get(result.section)?.label}</span></button>)}
+            {searchResults.length === 0 && <p className="px-2 py-3 text-[10px] text-white/50">No matching settings.</p>}
+          </div>}
         </div>
-        <nav aria-label="Settings sections" className="settings-sidebar-scroll flex-1 space-y-1 overflow-y-auto">
-          {orderedNavigationItems.map(({ id, label, icon: Icon }) => {
-            const featureId = isExpandedIslandFeature(id) ? id : null;
-            const reorderable = featureId !== null && settings.expandedIslandFeatures.includes(featureId);
-            return <div key={id} data-sidebar-feature-id={reorderable ? featureId : undefined} className={`group relative rounded-md ${featureId !== null && draggedFeatureId === featureId ? "opacity-50" : ""}`}>
-              <button type="button" aria-current={activeSection === id ? "page" : undefined} onClick={() => setActiveSection(id)}
-                style={dropTargetFeatureId === featureId ? { backgroundColor: "rgba(255,255,255,0.12)" } : undefined}
-                className={`group relative flex w-full items-center gap-3 rounded-md py-[9px] pl-3 pr-9 text-left text-[12px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 ${activeSection === id ? "bg-white/[0.08] text-white" : "text-white/75 hover:bg-white/[0.035] hover:text-white"}`}>
-                {activeSection === id && <span className="absolute bottom-2 left-0 top-2 w-px bg-white/80" />}<Icon className={`size-[15px] shrink-0 ${activeSection === id ? "text-white" : "text-white/60"}`} strokeWidth={1.7} /><span className="truncate">{label}</span>
-              </button>
-              {reorderable && featureId && <button type="button" data-sound="skip" aria-label={`Reorder ${label} in Island`} title="Drag to reorder; use arrow keys to move" onPointerDown={(event) => {
-                if (event.button !== 0) return;
-                event.preventDefault();
-                event.currentTarget.setPointerCapture(event.pointerId);
-                featureDrag.current = { pointerId: event.pointerId, id: featureId, startX: event.clientX, startY: event.clientY, started: false, targetId: null };
-              }} onPointerMove={(event) => {
-                const drag = featureDrag.current;
-                if (!drag || drag.pointerId !== event.pointerId) return;
-                if (!drag.started) {
-                  if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5) return;
-                  drag.started = true;
-                  setDraggedFeatureId(drag.id);
-                }
-                const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-sidebar-feature-id]");
-                const targetId = target?.dataset.sidebarFeatureId;
-                drag.targetId = targetId && isExpandedIslandFeature(targetId) && settings.expandedIslandFeatures.includes(targetId) && targetId !== drag.id ? targetId : null;
-                setDropTargetFeatureId(drag.targetId);
-              }} onPointerUp={(event) => {
-                const drag = featureDrag.current;
-                if (drag?.pointerId === event.pointerId) {
-                  if (drag.started && drag.targetId) reorderIslandFeature(drag.id, drag.targetId);
-                  featureDrag.current = null;
-                  setDraggedFeatureId(null);
-                  setDropTargetFeatureId(null);
-                }
-              }} onPointerCancel={() => {
-                featureDrag.current = null;
-                setDraggedFeatureId(null);
-                setDropTargetFeatureId(null);
-              }} onKeyDown={(event) => {
-                if (event.key === "ArrowUp") { event.preventDefault(); moveIslandFeature(featureId, -1); }
-                if (event.key === "ArrowDown") { event.preventDefault(); moveIslandFeature(featureId, 1); }
-              }} className={`absolute right-1 top-1/2 grid size-6 -translate-y-1/2 touch-none select-none cursor-grab place-items-center rounded text-white/40 transition-opacity hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70 active:cursor-grabbing ${draggedFeatureId === featureId ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`}><GripVertical aria-hidden="true" className="size-3.5" /></button>}
-            </div>;
-          })}
+        <nav aria-label="Settings sections" className="settings-sidebar-scroll flex-1 overflow-y-auto">
+          <p className="mb-1 px-2 text-[9px] tracking-[0.12em] text-white/50">Preferences</p>
+          <div className="space-y-1">{fixedNavigationItems.map((item) => renderNavigationItem(item, false))}</div>
+          <div className="mb-1 mt-5 flex items-center justify-between px-2">
+            <span className="text-[9px] tracking-[0.12em] text-white/50">Island pages</span>
+            <button type="button" aria-label="Sort enabled Island features A to Z" title="Sort enabled Island features A to Z" onClick={sortIslandFeaturesAlphabetically}
+              className="rounded px-2 py-1 text-[10px] text-white/50 transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">A–Z</button>
+          </div>
+          <div className="space-y-1">{orderedFeatureItems.map((item) => renderNavigationItem(item, true))}</div>
         </nav>
-        <div className="mt-5 border-t border-white/[0.07] px-2 pt-4"><p className="text-[10px] text-white/35">Preferences stored locally</p><p className="mt-1 text-[9px] tracking-[0.12em] text-white/20">VERSION 0.1</p></div>
+        <div className="mt-5 border-t border-white/[0.07] px-2 pt-4"><p className="text-[10px] text-white/50">Preferences stored on this device</p><p className="mt-1 text-[9px] text-white/50">Version {packageJson.version}</p></div>
       </aside>
 
       <section className="min-w-0 flex-1 overflow-y-auto px-7 py-7 sm:px-9 lg:px-10 lg:py-10">
         <div className="mx-auto max-w-[1040px]">
           <header className="mb-7 flex items-end justify-between gap-6 border-b border-white/[0.09] pb-5">
-            <div><p className="mb-2 text-[10px] text-white/35">Settings</p><div className="flex items-center gap-4"><h1 className="text-[27px] font-medium tracking-[-0.045em]">{activeItem.label}</h1>{activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && activeSection !== "prayer" && activeSection !== "privacy" && <span className="border-l border-white/15 pl-3 text-[10px] text-white/45">Draft</span>}</div><p className="mt-1.5 max-w-xl text-[12px] leading-5 text-white/42">{activeSection === "appearance" ? "Set the tone for your desktop island." : activeItem.description}</p></div>
-              <span className="hidden pb-1 font-mono text-[11px] tabular-nums text-white/32 sm:block">{formatClockTime(currentTime)}</span>
+            <div><p className="mb-2 text-[10px] text-white/50">Settings</p><h1 className="text-[27px] font-medium tracking-[-0.045em]">{activeItem.label}</h1><p className="mt-1.5 max-w-xl text-[12px] leading-5 text-white/55">{activeSection === "appearance" ? "Set the tone for your desktop Island." : activeItem.description}</p></div>
+            <div className="flex items-center gap-4">
+              <span className="hidden pb-1 font-mono text-[11px] tabular-nums text-white/50 sm:block">{formatClockTime(currentTime)}</span>
+              {resettable && <button type="button" onClick={() => setConfirmReset(true)} className="flex h-9 items-center gap-2 border border-white/[0.12] px-3 text-[10px] text-white/65 transition-colors hover:bg-white/[0.05] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70"><RotateCcw aria-hidden="true" className="size-3" />Reset section</button>}
+            </div>
           </header>
 
-          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} themeId={themeId} setTheme={setTheme} /> : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "clock" ? <ClockSoundSettings kind="clock" settings={settings} saveSettings={saveSettings} /> : activeSection === "finance" ? <FinanceSettings settings={settings} saveSettings={saveSettings} /> : activeSection === "privacy" ? <WebsiteIconPrivacySettings settings={settings} saveSettings={saveSettings} /> : null}
-          {activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && activeSection !== "privacy" && <DraftSection item={activeItem} theme={getIslandTheme(themeId)} />}
+          {storageError && <p role="alert" className="mb-5 max-w-[760px] border border-amber-300/25 bg-amber-300/[0.06] px-3 py-2.5 text-[11px] leading-5 text-amber-100/85">{storageError}</p>}
+          {confirmReset && <div role="alertdialog" aria-label="Confirm settings reset" className="mb-5 flex max-w-[760px] flex-wrap items-center justify-between gap-3 border border-white/[0.14] bg-white/[0.035] px-4 py-3">
+            <p className="text-[11px] text-white/75">Reset {activeSection === "advanced" ? "all preferences" : `${activeItem.label} preferences`} to defaults? Your saved feature data will stay.</p>
+            <div className="flex gap-2"><button type="button" onClick={() => setConfirmReset(false)} className="h-8 px-3 text-[10px] text-white/55 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">Cancel</button><button type="button" onClick={resetActiveSection} className="h-8 border border-white/20 px-3 text-[10px] text-white hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">Reset</button></div>
+          </div>}
+
+          {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} themeId={themeId} setTheme={setTheme} />
+            : activeSection === "general" ? <GeneralSettings settings={settings} saveSettings={saveSettings} />
+              : activeSection === "island" ? <IslandSettings settings={settings} saveSettings={saveSettings} />
+                : activeSection === "audio" ? <AudioSettings settings={settings} saveSettings={saveSettings} />
+                  : activeSection === "accessibility" ? <AccessibilitySettings settings={settings} saveSettings={saveSettings} />
+                  : activeSection === "shortcuts" ? <ShortcutsSettings settings={settings} saveSettings={saveSettings} />
+                    : activeSection === "advanced" ? <AdvancedSettings onReset={() => setConfirmReset(true)} />
+                      : activeSection === "about" ? <AboutSettings />
+                        : activeSection === "apps" ? <AppsSettings settings={settings} saveSettings={saveSettings} />
+                          : activeSection === "privacy" ? <PrivacyDataSettings />
+                            : activeSection === "pomodoro" ? <PomodoroSettings settings={settings} saveSettings={saveSettings} />
+                              : activeSection === "clock" ? <FeaturePageSettings item={activeItem} featureId="clock" settings={settings} saveSettings={saveSettings} />
+                                : activeSection === "finance" ? <FinanceSettings settings={settings} saveSettings={saveSettings} />
+                                  : <FeaturePageSettings item={activeItem} featureId={activeSection as ExpandedIslandFeature} settings={settings} saveSettings={saveSettings} />}
         </div>
       </section>
     </main>
   );
 }
 
-function WebsiteIconPrivacySettings({ settings, saveSettings }: { settings: FudgeSettings; saveSettings: (next: FudgeSettings) => void }) {
+function SettingsSwitch({ id, label, description, checked, onChange, disabled = false, disabledReason }: {
+  id?: string;
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  disabledReason?: string;
+}) {
+  return <div id={id} tabIndex={-1} className="flex min-h-[72px] items-center justify-between gap-6 border-y border-white/[0.08] py-4">
+    <div className="min-w-0"><p className="text-[12px] font-medium text-white/85">{label}</p><p className="mt-1 text-[10px] leading-5 text-white/50">{disabled && disabledReason ? disabledReason : description}</p></div>
+    <button type="button" role="switch" aria-label={label} aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} className={`relative h-[20px] w-9 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-40 ${checked ? "bg-white" : "bg-white/25"}`}>
+      <span aria-hidden="true" className={`absolute top-[3px] size-3.5 rounded-full transition-[left,background-color] ${checked ? "left-[19px] bg-[#111111]" : "left-[3px] bg-white/75"}`} />
+    </button>
+  </div>;
+}
+
+function GeneralSettings({ settings, saveSettings }: { settings: FudgeSettings; saveSettings: (next: FudgeSettings) => boolean }) {
+  const [startupStatus, setStartupStatus] = useState<"loading" | "enabled" | "disabled" | "unavailable" | "error">("loading");
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      if (!isTauri()) {
+        if (active) setStartupStatus("unavailable");
+        return;
+      }
+      try {
+        const enabled = await isEnabled();
+        if (active) setStartupStatus(enabled ? "enabled" : "disabled");
+      } catch {
+        if (active) setStartupStatus("error");
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const updateStartup = async (enabled: boolean) => {
+    setError(null);
+    try {
+      const previous = await isEnabled();
+      if (previous !== enabled) {
+        if (enabled) await enable();
+        else await disable();
+      }
+      if (!saveSettings({ ...settings, launchAtStartup: enabled })) {
+        if (previous !== enabled) {
+          if (previous) await enable();
+          else await disable();
+        }
+        setError("The startup preference could not be saved.");
+        return;
+      }
+      setStartupStatus(enabled ? "enabled" : "disabled");
+    } catch (reason) {
+      setError(reason instanceof Error ? `Windows could not update startup behavior: ${reason.message}` : "Windows could not update startup behavior.");
+    }
+  };
+
+  return <section className="max-w-[720px]">
+    <SettingsSwitch id="setting-launch-at-startup" label="Launch at startup" description="Start Fudge when you sign in to Windows." checked={settings.launchAtStartup} onChange={(enabled) => void updateStartup(enabled)} disabled={!isTauri() || startupStatus === "loading"} disabledReason="Available in the Windows desktop app." />
+    <p className="mt-3 text-[10px] text-white/50" aria-live="polite">{startupStatus === "enabled" ? "Windows startup is enabled." : startupStatus === "disabled" ? "Windows startup is disabled." : startupStatus === "error" ? "Windows could not read startup status." : startupStatus === "loading" ? "Checking Windows startup status…" : "Startup controls are available in the desktop app."}</p>
+    {error && <p role="alert" className="mt-2 text-[10px] text-amber-100/85">{error}</p>}
+  </section>;
+}
+
+function IslandSettings({ settings, saveSettings }: { settings: FudgeSettings; saveSettings: (next: FudgeSettings) => boolean }) {
+  const [error, setError] = useState<string | null>(null);
+  const [sortMessage, setSortMessage] = useState<string | null>(null);
+  const setAlwaysOnTop = async (enabled: boolean) => {
+    setError(null);
+    try {
+      await invoke("set_island_always_on_top", { enabled });
+      if (!saveSettings({ ...settings, alwaysOnTop: enabled })) {
+        await invoke("set_island_always_on_top", { enabled: settings.alwaysOnTop });
+        setError("The preference could not be saved, so the Island window setting was restored.");
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? `Could not update the Island window: ${reason.message}` : "Could not update the Island window.");
+    }
+  };
+  const sortAlphabetically = () => {
+    const sorted = [...settings.expandedIslandFeatures].sort((a, b) => {
+      const labelA = expandedFeatureOptions.find((option) => option.id === a)?.label ?? a;
+      const labelB = expandedFeatureOptions.find((option) => option.id === b)?.label ?? b;
+      return labelA.localeCompare(labelB);
+    });
+    if (saveSettings({ ...settings, expandedIslandFeatures: sorted })) setSortMessage("Island pages sorted A–Z.");
+    else setSortMessage("Could not save the new page order.");
+  };
+  return <section className="max-w-[720px]">
+    <SettingsSwitch id="setting-always-on-top" label="Always on top" description="Keep the Island above other windows." checked={settings.alwaysOnTop} onChange={(enabled) => void setAlwaysOnTop(enabled)} disabled={!isTauri()} disabledReason="Available in the Windows desktop app." />
+    {error && <p role="alert" className="mt-2 text-[10px] text-amber-100/85">{error}</p>}
+    <div id="setting-island-pages" tabIndex={-1} className="mt-7 border-y border-white/[0.08] py-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div><h2 className="text-[12px] font-medium">Page order</h2><p className="mt-1.5 text-[10px] leading-5 text-white/50">Drag enabled pages in the sidebar, or focus one and use the arrow keys.</p></div>
+        <button type="button" onClick={sortAlphabetically} className="h-9 border border-white/[0.14] px-3 text-[10px] text-white/70 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">Sort A–Z</button>
+      </div>
+      {sortMessage && <p role="status" className="mt-2 text-[10px] text-white/50">{sortMessage}</p>}
+    </div>
+  </section>;
+}
+
+function AccessibilitySettings({ settings, saveSettings }: { settings: FudgeSettings; saveSettings: (next: FudgeSettings) => void }) {
+  return <section id="setting-reduce-motion" tabIndex={-1} className="max-w-[720px]">
+    <SettingsSwitch label="Reduce motion" description="Limit Island and Settings animations. Windows reduced-motion preferences are also respected." checked={settings.reduceMotion} onChange={(enabled) => saveSettings({ ...settings, reduceMotion: enabled })} />
+    <p className="mt-4 text-[10px] leading-5 text-white/50">Settings controls support keyboard focus and screen readers.</p>
+  </section>;
+}
+
+function ShortcutsSettings({ settings, saveSettings }: { settings: FudgeSettings; saveSettings: (next: FudgeSettings) => boolean }) {
+  const [recording, setRecording] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const capture = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (!recording) return;
+    event.preventDefault();
+    const keyboardEvent = event.nativeEvent;
+    if (keyboardEvent.key === "Escape") { setRecording(false); setError(null); return; }
+    const shortcut = hotkeyFromEvent(keyboardEvent);
+    if (!shortcut) { setError("Press a key combination, not only a modifier."); return; }
+    const conflict = findHotkeyConflict(shortcut);
+    if (conflict) { setError(conflict); return; }
+    if (!saveSettings({ ...settings, financeQuickAddShortcut: shortcut })) {
+      setError("The shortcut could not be saved.");
+      return;
+    }
+    setRecording(false);
+    setError(null);
+  };
+  return <section className="max-w-[720px]">
+    <div id="setting-finance-shortcut" tabIndex={-1} className="flex flex-wrap items-center justify-between gap-5 border-y border-white/[0.08] py-5">
+      <div><h2 className="text-[12px] font-medium">Finance quick add</h2><p className="mt-1.5 text-[10px] leading-5 text-white/50">Works while the Island window is focused; it is not a Windows-global shortcut.</p></div>
+      <button type="button" onClick={() => { setRecording(true); setError(null); }} onKeyDown={capture} className="min-w-[155px] border border-white/[0.14] px-3 py-2 text-[11px] text-white/80 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">
+        {recording ? "Press a shortcut…" : <kbd>{settings.financeQuickAddShortcut}</kbd>}
+      </button>
+    </div>
+    {recording && <p className="mt-2 text-[10px] text-white/50">Press Escape to cancel.</p>}
+    {error && <p role="alert" className="mt-2 text-[10px] text-amber-100/85">{error}</p>}
+    <div id="setting-context-shortcuts" tabIndex={-1} className="mt-7 border-y border-white/[0.08] py-4">
+      <h2 className="text-[12px] font-medium">Context shortcuts</h2>
+      <ul className="mt-3 space-y-2 text-[10px] text-white/55">
+        <li className="flex justify-between gap-4"><span>Calculator · change sign</span><kbd>F9</kbd></li>
+        <li className="flex justify-between gap-4"><span>Gym Buddy · collapse</span><kbd>Escape</kbd></li>
+        <li className="flex justify-between gap-4"><span>Gym Buddy · complete a set</span><kbd>Space</kbd></li>
+      </ul>
+    </div>
+  </section>;
+}
+
+function FeaturePageSettings({ item, featureId, settings, saveSettings }: {
+  item: SectionItem;
+  featureId: ExpandedIslandFeature;
+  settings: FudgeSettings;
+  saveSettings: (next: FudgeSettings) => void;
+}) {
+  const enabled = settings.expandedIslandFeatures.includes(featureId);
+  return <section className="max-w-[720px]">
+    <SettingsSwitch id={`setting-feature-${featureId}`} label={`Show ${item.label} page`} description="Add this page to the Island carousel." checked={enabled} onChange={(show) => {
+      const expandedIslandFeatures = show
+        ? [...settings.expandedIslandFeatures, featureId]
+        : settings.expandedIslandFeatures.filter((id) => id !== featureId);
+      saveSettings({ ...settings, expandedIslandFeatures });
+    }} />
+    {featureId === "gym" && <p className="mt-4 text-[10px] leading-5 text-white/50">Workout goals and equipment are configured inside Gym Buddy.</p>}
+  </section>;
+}
+
+function AppsSettings({ settings, saveSettings }: { settings: FudgeSettings; saveSettings: (next: FudgeSettings) => void }) {
+  const [cacheStatus, setCacheStatus] = useState<string | null>(null);
   const enabled = settings.allowThirdPartyFaviconFallback;
-  return <section aria-label="Website icon privacy" className="max-w-[760px] border-y border-white/[0.08]">
-    <div className="flex flex-wrap items-center justify-between gap-6 py-5">
-      <div className="max-w-lg"><h2 className="text-[12px] font-medium">Website icon lookup</h2><p className="mt-2 text-[11px] leading-5 text-white/45">Fudge contacts the website you add only to download its icon. Icons are cached locally on this device.</p></div>
-      <div className="flex items-center gap-3">
-        <span className="text-[10px] text-white/60">Third-party favicon fallback</span>
-        <button type="button" role="switch" aria-checked={enabled} aria-label="Use third-party favicon fallback" onClick={() => saveSettings({ ...settings, allowThirdPartyFaviconFallback: !enabled })} className={`relative h-[18px] w-8 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70 ${enabled ? "bg-white" : "bg-white/20"}`}>
-          <span className={`absolute top-[3px] size-3 rounded-full transition-[left,background-color] ${enabled ? "left-[17px] bg-[#111111]" : "left-[3px] bg-white/60"}`} />
-        </button>
+  const clearCache = async () => {
+    setCacheStatus(null);
+    try {
+      await invoke("clear_icon_cache");
+      setCacheStatus("Icon cache cleared. Icons will be fetched again when needed.");
+    } catch (reason) {
+      setCacheStatus(reason instanceof Error ? `Could not clear the icon cache: ${reason.message}` : "Could not clear the icon cache.");
+    }
+  };
+  return <section className="max-w-[760px]">
+    <FeatureVisibilityControl featureId="apps" label="Show Apps & Sites page" settings={settings} saveSettings={saveSettings} />
+    <SettingsSwitch id="setting-icon-fallback" label="Third-party favicon fallback" description="If a site has no icon, Fudge may send its hostname to Google’s favicon service." checked={enabled} onChange={(value) => saveSettings({ ...settings, allowThirdPartyFaviconFallback: value })} />
+    <div id="setting-icon-cache" tabIndex={-1} className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] py-5">
+      <div><h2 className="text-[12px] font-medium">Icon cache</h2><p className="mt-1.5 text-[10px] text-white/50">Remove cached app and website icons; they are recreated when needed.</p></div>
+      <button type="button" disabled={!isTauri()} onClick={() => void clearCache()} className="h-9 border border-white/[0.14] px-3 text-[10px] text-white/70 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-40">Clear cache</button>
+    </div>
+    {!isTauri() && <p className="mt-2 text-[10px] text-white/50">Icon cache controls are available in the Windows desktop app.</p>}
+    {cacheStatus && <p role="status" className="mt-2 text-[10px] text-white/55">{cacheStatus}</p>}
+  </section>;
+}
+
+function PrivacyDataSettings() {
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const ownedStorageKeys = () => Object.keys(localStorage).filter((key) => key.startsWith("fudge-") || key === "island-theme");
+  const exportData = () => {
+    setMessage(null);
+    try {
+      const data = Object.fromEntries(ownedStorageKeys().map((key) => [key, localStorage.getItem(key)]));
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `fudge-local-data-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setMessage("Local Fudge data exported.");
+    } catch (reason) {
+      setMessage(reason instanceof Error ? `Could not export local data: ${reason.message}` : "Could not export local data.");
+    }
+  };
+  const clearChat = () => {
+    try {
+      localStorage.removeItem("fudge-chat");
+      window.dispatchEvent(new Event("fudge-chat-cleared"));
+      setMessage("Chat history cleared.");
+    } catch (reason) {
+      setMessage(reason instanceof Error ? `Could not clear chat history: ${reason.message}` : "Could not clear chat history.");
+    }
+  };
+  const clearAllData = async () => {
+    setMessage(null);
+    try {
+      for (const key of ownedStorageKeys()) localStorage.removeItem(key);
+      if (isTauri()) await invoke("reload_island_window");
+      window.location.reload();
+    } catch (reason) {
+      setMessage(reason instanceof Error ? `Local data was removed, but the Island could not reload: ${reason.message}` : "Local data was removed, but the Island could not reload.");
+    }
+  };
+  return <section className="max-w-[760px]">
+    <div id="setting-local-data" tabIndex={-1} className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+      <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+        <div><h2 className="text-[12px] font-medium">Export local data</h2><p className="mt-1.5 text-[10px] text-white/50">Save Fudge-owned browser storage as a JSON file. The icon cache is separate.</p></div>
+        <button type="button" onClick={exportData} className="h-9 border border-white/[0.14] px-3 text-[10px] text-white/70 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">Export data</button>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+        <div><h2 className="text-[12px] font-medium">Chat history</h2><p className="mt-1.5 text-[10px] text-white/50">Remove saved local chat messages.</p></div>
+        <button type="button" onClick={clearChat} className="h-9 border border-white/[0.14] px-3 text-[10px] text-white/70 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">Clear history</button>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+        <div><h2 className="text-[12px] font-medium">Clear local data</h2><p className="mt-1.5 text-[10px] text-white/50">Delete Fudge preferences, chat, shortcuts, and feature records from this device.</p></div>
+        <button type="button" onClick={() => setConfirmClear(true)} className="h-9 border border-white/[0.18] px-3 text-[10px] text-white/75 hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">Clear all data</button>
       </div>
     </div>
-    <p className="border-t border-white/[0.07] py-3 text-[9px] leading-4 text-white/35">When enabled, Fudge may also send the website hostname to Google’s favicon service if the website does not provide an icon. Turn this off to use only the website itself.</p>
+    {confirmClear && <div role="alertdialog" aria-label="Confirm data deletion" className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-white/[0.14] bg-white/[0.035] px-4 py-3">
+      <p className="text-[11px] text-white/75">Delete all Fudge-owned local data? This cannot be undone.</p>
+      <div className="flex gap-2"><button type="button" onClick={() => setConfirmClear(false)} className="h-8 px-3 text-[10px] text-white/55 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">Cancel</button><button type="button" onClick={() => void clearAllData()} className="h-8 border border-white/20 px-3 text-[10px] text-white hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">Delete data</button></div>
+    </div>}
+    {message && <p role="status" className="mt-3 text-[10px] text-white/55">{message}</p>}
+    <p className="mt-5 text-[10px] leading-5 text-white/50">Camera, microphone, and notification permissions are not requested by the active Island features.</p>
   </section>;
+}
+
+function AdvancedSettings({ onReset }: { onReset: () => void }) {
+  return <section id="setting-reset-all" tabIndex={-1} className="max-w-[720px] border-y border-white/[0.08] py-5">
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div><h2 className="text-[12px] font-medium">Reset all preferences</h2><p className="mt-1.5 text-[10px] text-white/50">Restore defaults without deleting saved feature data.</p></div>
+      <button type="button" onClick={onReset} className="h-9 border border-white/[0.14] px-3 text-[10px] text-white/70 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70">Reset all settings</button>
+    </div>
+  </section>;
+}
+
+function AboutSettings() {
+  return <section id="setting-app-version" tabIndex={-1} className="max-w-[720px] border-y border-white/[0.08] py-5">
+    <div className="flex items-center justify-between gap-4"><h2 className="text-[12px] font-medium">Fudge version</h2><span className="font-mono text-[11px] text-white/65">{packageJson.version}</span></div>
+    <p className="mt-3 text-[10px] leading-5 text-white/50">Preferences and feature data are stored on this device. Website icon lookup and currency conversion may contact external services.</p>
+  </section>;
+}
+
+function FeatureVisibilityControl({ featureId, label, settings, saveSettings }: {
+  featureId: ExpandedIslandFeature;
+  label: string;
+  settings: FudgeSettings;
+  saveSettings: (next: FudgeSettings) => void;
+}) {
+  const enabled = settings.expandedIslandFeatures.includes(featureId);
+  return <SettingsSwitch id={`setting-feature-${featureId}`} label={label} description="Add this page to the Island carousel." checked={enabled} onChange={(show) => {
+    const expandedIslandFeatures = show
+      ? [...settings.expandedIslandFeatures, featureId]
+      : settings.expandedIslandFeatures.filter((id) => id !== featureId);
+    saveSettings({ ...settings, expandedIslandFeatures });
+  }} />;
 }
 
 function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setTheme }: {
@@ -252,17 +631,11 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
   const selectedTheme = getIslandTheme(themeId);
   const collapsedContents = normalizeCollapsedContent(settings.collapsedContent);
   const musicContents = normalizeMusicContent(settings.musicContent);
-  const orderedFeatureOptions = [
-    ...settings.expandedIslandFeatures.flatMap((id) => {
-      const option = expandedFeatureOptions.find((item) => item.id === id);
-      return option ? [option] : [];
-    }),
-    ...expandedFeatureOptions.filter((option) => !settings.expandedIslandFeatures.includes(option.id)),
-  ];
   const contentWidth = Math.max(settings.islandStyle === "classic" ? 206 : 0, getCollapsedContentWidth(collapsedContents));
   const toggleCollapsedContent = (content: CollapsedContent) => {
     const selected = collapsedContents.includes(content);
     if (selected && collapsedContents.length <= 1) return;
+    if (!selected && collapsedContents.length >= MAX_COLLAPSED_CONTENT_COUNT) return;
     const collapsedContent = selected
       ? collapsedContents.filter((item) => item !== content)
       : [...collapsedContents, content];
@@ -279,7 +652,7 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
   };
   return <div className="grid gap-9 pb-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(240px,.8fr)] lg:gap-9">
     <section>
-      <div className="mb-4"><h2 className="text-[13px] font-medium">Island preview</h2><p className="mt-1 text-[11px] text-white/38">A live look at the top of your screen</p></div>
+      <div className="mb-4"><h2 className="text-[13px] font-medium">Island preview</h2><p className="mt-1 text-[11px] text-white/50">A live look at the top of your screen</p></div>
       <div aria-hidden="true" className="relative flex h-[250px] items-start justify-center overflow-hidden border border-white/[0.08] bg-[#0b0b0b]">
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/wallpaper.jpg')" }} />
         <div className="absolute inset-0 bg-black/20" />
@@ -287,19 +660,20 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
           <div className={`flex items-center justify-center ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>{collapsedContents.map((content) => content === "face" ? <PreviewFace key={content} theme={selectedTheme} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-[color:var(--fg)]">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-[color:var(--fg)]"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}</div>
         </span>
       </div>
-      <IslandThemePicker themeId={themeId} setTheme={setTheme} islandStyle={settings.islandStyle} />
-      <div className="mt-6">
-        <div className="mb-3 flex items-end justify-between gap-4"><div><h3 className="text-[12px] font-medium">When idle</h3><p className="mt-1 text-[10px] text-white/38">Choose what stays visible in the collapsed island.</p></div><span className="shrink-0 font-mono text-[9px] tabular-nums text-white/30">{collapsedContents.length} selected</span></div>
+      <IslandThemePicker themeId={themeId} setTheme={setTheme} />
+      <div id="setting-collapsed-content" tabIndex={-1} className="mt-6">
+        <div className="mb-3 flex items-end justify-between gap-4"><div><h3 className="text-[12px] font-medium">When idle</h3><p className="mt-1 text-[10px] text-white/50">Choose what stays visible in the collapsed island.</p></div><span className="shrink-0 font-mono text-[9px] tabular-nums text-white/50">{collapsedContents.length} / {MAX_COLLAPSED_CONTENT_COUNT} selected</span></div>
         <div role="group" aria-label="Collapsed island content" className="grid grid-cols-3 gap-2">
           {([ ["face", "Face", "Just the face"], ["time", "Time", "Local time"], ["battery", "Battery", "Device charge"] ] as const).map(([content, label, description]) => {
             const selected = collapsedContents.includes(content);
             const minimumReached = selected && collapsedContents.length <= 1;
-            return <SelectionTile key={content} label={label} description={description} selected={selected} disabled={minimumReached} onClick={() => toggleCollapsedContent(content)} />;
+            const maximumReached = !selected && collapsedContents.length >= MAX_COLLAPSED_CONTENT_COUNT;
+            return <SelectionTile key={content} label={label} description={description} selected={selected} disabled={minimumReached || maximumReached} title={maximumReached ? "The collapsed Island can show up to two indicators." : undefined} onClick={() => toggleCollapsedContent(content)} />;
           })}
         </div>
       </div>
-      <div className="mt-7 border-t border-white/[0.08] pt-5">
-        <div className="mb-3 flex items-end justify-between gap-4"><div><h3 className="text-[12px] font-medium">When music is playing</h3><p className="mt-1 text-[10px] text-white/38">Waveform, track details, and cover art stay on. Add up to one more item.</p></div><span className="shrink-0 font-mono text-[9px] tabular-nums text-white/30">{musicContents.length} / 4</span></div>
+      <div id="setting-music-content" tabIndex={-1} className="mt-7 border-t border-white/[0.08] pt-5">
+        <div className="mb-3 flex items-end justify-between gap-4"><div><h3 className="text-[12px] font-medium">When music is playing</h3><p className="mt-1 text-[10px] text-white/50">Waveform, track details, and cover art stay on. Add up to one more item.</p></div><span className="shrink-0 font-mono text-[9px] tabular-nums text-white/50">{musicContents.length} / 4</span></div>
         <div role="group" aria-label="Compact island content while music is playing" className="grid grid-cols-3 gap-2">
           {([ ["visualizer", "Waveform", "Playback bars"], ["time", "Time", "Local clock"], ["artwork", "Cover art", "Album artwork"], ["track", "Track details", "Song and artist"], ["face", "Face", "Just the face"], ["battery", "Battery", "Device charge"] ] as const).map(([content, label, description]) => {
             const selected = musicContents.includes(content);
@@ -308,60 +682,37 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
           })}
         </div>
       </div>
-      <div className="mt-5 grid grid-cols-2 border-b border-white/[0.08]">
+      <div id="setting-island-style" tabIndex={-1} className="mt-5 grid grid-cols-2 border-b border-white/[0.08]">
         {(["classic", "floating"] as const).map((style, index) => <button key={style} type="button" aria-pressed={settings.islandStyle === style} onClick={() => saveSettings({ ...settings, islandStyle: style })}
           className={`group border-t border-white/[0.08] py-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 ${index === 1 ? "pl-5" : "pr-5"}`}>
           <span className="flex items-center gap-2 text-[12px] font-medium capitalize"><span className={`size-1.5 rounded-full ${settings.islandStyle === style ? "bg-white" : "bg-white/20 group-hover:bg-white/45"}`} />{style}</span>
-          <span className="mt-1.5 block pl-[14px] text-[10px] text-white/36">{style === "classic" ? "Attached to the screen edge" : "Floating below the screen edge"}</span>
+          <span className="mt-1.5 block pl-[14px] text-[10px] text-white/50">{style === "classic" ? "Attached to the screen edge" : "Floating below the screen edge"}</span>
         </button>)}
-      </div>
-      <div className="mt-5 border-b border-white/[0.08] pb-5">
-        <div className="mb-3"><h3 className="text-[12px] font-medium">Expanded Island pages</h3><p className="mt-1 text-[10px] text-white/38">Choose which tools appear. Drag enabled features in the sidebar or use A–Z to change their order. Volume and brightness are on by default.</p></div>
-        <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-          {orderedFeatureOptions.map(({ id, label }) => {
-            const selected = settings.expandedIslandFeatures.includes(id);
-            const nextFeatures = selected ? settings.expandedIslandFeatures.filter((feature) => feature !== id) : [...settings.expandedIslandFeatures, id];
-            return <div key={id} className="flex min-h-10 items-center justify-between gap-3 border-t border-white/[0.06] py-2 text-[11px] text-white/75">
-              <span>{label}</span>
-              <button type="button" role="switch" aria-checked={selected} aria-label={`Show ${label} page`} onClick={() => saveSettings({ ...settings, expandedIslandFeatures: nextFeatures })} className={`relative h-[18px] w-8 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70 ${selected ? "bg-white" : "bg-white/20"}`}>
-                <span aria-hidden="true" className={`absolute top-[3px] size-3 rounded-full transition-[left,background-color] ${selected ? "left-[17px] bg-black" : "left-[3px] bg-white/70"}`} />
-              </button>
-            </div>;
-          })}
-        </div>
       </div>
     </section>
 
-    <section className="xl:pt-0">
-      <div className="mb-3"><h2 className="text-[13px] font-medium">Music wave</h2><p className="mt-1 text-[11px] text-white/38">Visualizer while music is playing</p></div>
+    <section id="setting-wave-controls" tabIndex={-1} className="xl:pt-0">
+      <div className="mb-3"><h2 className="text-[13px] font-medium">Music wave</h2><p className="mt-1 text-[11px] text-white/50">Visualizer while music is playing</p></div>
       <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
         <label className="flex min-h-[65px] items-center justify-between gap-4 py-3">
-          <span><span className="block text-[12px]">Random color</span><span className="mt-1 block text-[10px] text-white/38">A theme-matched hue picked for each track</span></span>
+          <span><span className="block text-[12px]">Random color</span><span className="mt-1 block text-[10px] text-white/50">A theme-matched hue picked for each track</span></span>
           <input type="checkbox" checked={settings.randomWaveColor} onChange={(event) => { playSwitch(event.currentTarget.checked, settings.uiSoundVolume); saveSettings({ ...settings, randomWaveColor: event.currentTarget.checked }); }} data-sound="skip" className="size-4 accent-white" />
         </label>
         <label className={`flex min-h-[65px] items-center justify-between gap-4 py-3 ${settings.randomWaveColor ? "opacity-35" : ""}`}>
-          <span><span className="block text-[12px]">Wave color</span><span className="mt-1 block text-[10px] text-white/38">Your color when random color is off</span></span>
+          <span><span className="block text-[12px]">Wave color</span><span className="mt-1 block text-[10px] text-white/50">Your color when random color is off</span></span>
           <input aria-label="Wave color" type="color" value={settings.waveColor} disabled={settings.randomWaveColor} onChange={(event) => saveSettings({ ...settings, waveColor: event.target.value })} className="size-8 cursor-pointer rounded-md border border-white/10 bg-transparent p-1 disabled:cursor-default" />
         </label>
         <label className="flex min-h-[65px] items-center justify-between gap-4 py-3">
-          <span><span className="block text-[12px]">Animate wave</span><span className="mt-1 block text-[10px] text-white/38">Bars move with the music</span></span>
+          <span><span className="block text-[12px]">Animate wave</span><span className="mt-1 block text-[10px] text-white/50">Bars move with the music</span></span>
           <input type="checkbox" checked={settings.animateWave} onChange={(event) => saveSettings({ ...settings, animateWave: event.target.checked })} className="size-4 accent-white" />
         </label>
       </div>
-      <div className="mt-7 border-b border-white/[0.08] pb-5">
-        <div className="flex items-center justify-between gap-4">
-          <span><span className="block text-[12px]">Interface sound effects</span><span className="mt-1 block text-[10px] text-white/38">Island controls, buttons, switches, volume, and brightness</span></span>
-          <output className="font-mono text-[11px] tabular-nums text-white/55">{settings.uiSoundVolume}%</output>
-        </div>
-        <input aria-label="Island sound effects volume" type="range" min="0" max="100" step="1" value={settings.uiSoundVolume} onChange={(event) => saveSettings({ ...settings, uiSoundVolume: Number(event.currentTarget.value) })} className="mt-4 w-full cursor-pointer accent-white" />
-        <div className="flex justify-between text-[9px] text-white/30"><span>Muted</span><span>Maximum</span></div>
-      </div>
-      <p className="mt-5 text-[10px] leading-5 text-white/30">Appearance choices stay on this device.</p>
+      <p className="mt-5 text-[10px] leading-5 text-white/50">Appearance choices stay on this device.</p>
     </section>
   </div>;
 }
 
-function IslandThemePicker({ themeId, setTheme, islandStyle }: { themeId: IslandThemeId; setTheme: (themeId: IslandThemeId) => void; islandStyle: "classic" | "floating" }) {
+function IslandThemePicker({ themeId, setTheme }: { themeId: IslandThemeId; setTheme: (themeId: IslandThemeId) => void }) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(event.key)) return;
@@ -372,8 +723,8 @@ function IslandThemePicker({ themeId, setTheme, islandStyle }: { themeId: Island
     event.preventDefault();
     buttonRefs.current[nextIndex]?.focus();
   };
-  return <section className="mt-6">
-    <div className="mb-3"><h3 className="text-[12px] font-medium">Island theme</h3><p className="mt-1 text-[10px] text-white/42">Choose the colors of your island.</p></div>
+  return <section id="setting-island-theme" tabIndex={-1} className="mt-6">
+    <div className="mb-3"><h3 className="text-[12px] font-medium">Island theme</h3><p className="mt-1 text-[10px] text-white/50">Choose the colors of your island.</p></div>
     <div role="radiogroup" aria-label="Island theme" onKeyDown={handleKeyDown} className="grid grid-cols-2 gap-2">
       {ISLAND_THEMES.map((theme, index) => {
         const selected = themeId === theme.id;
@@ -399,11 +750,40 @@ function SelectionTile({ label, description, selected, disabled, title, onClick 
   onClick: () => void;
 }) {
   return <button type="button" aria-pressed={selected} disabled={disabled} title={title} onClick={onClick}
-    className={`min-h-[78px] border p-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 disabled:cursor-not-allowed ${selected ? "border-white/35 bg-white/[0.07] text-white" : "border-white/[0.09] bg-transparent text-white/48 hover:border-white/20 hover:bg-white/[0.025] hover:text-white/80"}`}>
+    className={`min-h-[78px] border p-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 disabled:cursor-not-allowed ${selected ? "border-white/35 bg-white/[0.07] text-white" : "border-white/[0.09] bg-transparent text-white/50 hover:border-white/20 hover:bg-white/[0.025] hover:text-white/80"}`}>
     <span className="mb-3 flex items-center justify-between"><span className={`size-1.5 rounded-full ${selected ? "bg-white" : "bg-white/20"}`} />{selected && <Check aria-hidden="true" className="size-3 text-white/75" />}</span>
     <span className="block text-[11px] font-medium">{label}</span>
-    <span className="mt-1 block text-[9px] text-white/35">{description}</span>
+    <span className="mt-1 block text-[9px] text-white/50">{description}</span>
   </button>;
+}
+
+function AudioSettings({ settings, saveSettings }: {
+  settings: FudgeSettings;
+  saveSettings: (next: FudgeSettings) => boolean;
+}) {
+  return <section className="max-w-[760px]">
+    <div id="setting-ui-sounds" tabIndex={-1} className="max-w-[620px] border-y border-white/[0.08] py-5">
+      <div className="flex items-center justify-between gap-4">
+        <span><span className="block text-[12px]">Interface sound effects</span><span className="mt-1 block text-[10px] text-white/50">Sounds for Island controls, switches, volume, and brightness.</span></span>
+        <output className="font-mono text-[11px] tabular-nums text-white/55">{settings.uiSoundVolume}%</output>
+      </div>
+      <input aria-label="Interface sound effects volume" type="range" min="0" max="100" step="1" value={settings.uiSoundVolume} onChange={(event) => saveSettings({ ...settings, uiSoundVolume: Number(event.currentTarget.value) })} className="mt-4 w-full cursor-pointer accent-white" />
+      <div className="flex justify-between text-[9px] text-white/50"><span>Muted</span><span>Maximum</span></div>
+    </div>
+    <div className="max-w-[620px] pt-7">
+      <h2 className="text-[13px] font-medium">Alarm sounds</h2>
+      <p className="mt-1.5 text-[11px] text-white/50">Choose and preview sounds for Clock and Pomodoro.</p>
+    </div>
+    <div className="mt-6 space-y-8">
+      <ClockSoundSettings kind="pomodoro" settings={settings} saveSettings={saveSettings} />
+      <ClockSoundSettings kind="clock" settings={settings} saveSettings={saveSettings} />
+    </div>
+    <section id="setting-pomodoro-start-volume" tabIndex={-1} className="mt-8 max-w-[620px] border-y border-white/[0.08] py-5">
+      <div className="flex items-center justify-between gap-6"><div><h2 className="text-[12px] font-medium">Pomodoro start sound volume</h2><p className="mt-1.5 text-[10px] text-white/50">Adjust the three-second countdown sound.</p></div><output className="shrink-0 font-mono text-[11px] tabular-nums text-white/55">{settings.pomodoroStartSoundVolume}%</output></div>
+      <input aria-label="Pomodoro start sound volume" type="range" min="0" max="100" step="1" value={settings.pomodoroStartSoundVolume} onChange={(event) => saveSettings({ ...settings, pomodoroStartSoundVolume: Number(event.currentTarget.value) })} className="mt-4 w-full cursor-pointer accent-white" />
+      <div className="flex justify-between text-[9px] text-white/50"><span>Muted</span><span>Maximum</span></div>
+    </section>
+  </section>;
 }
 
 function PomodoroSettings({ settings, saveSettings }: {
@@ -413,27 +793,32 @@ function PomodoroSettings({ settings, saveSettings }: {
   const sessionCount = settings.pomodoroSessionsUntilLongBreak;
   const updateSessionCount = (count: number) => saveSettings({ ...settings, pomodoroSessionsUntilLongBreak: Math.min(8, Math.max(2, count)) });
   return <div className="max-w-[720px] space-y-8">
-  <section className="max-w-[620px] border-y border-white/[0.09]">
+  <FeatureVisibilityControl featureId="pomodoro" label="Show Pomodoro page" settings={settings} saveSettings={saveSettings} />
+  <section id="setting-pomodoro-cycle" tabIndex={-1} className="max-w-[620px] border-y border-white/[0.09]">
     <div className="flex min-h-[112px] items-center justify-between gap-6 py-5">
-      <div><h2 className="text-[12px] font-medium">Focus sessions before a long break</h2><p className="mt-1.5 max-w-sm text-[10px] leading-5 text-white/38">Choose how many focus sessions make one cycle. Short breaks still follow each session.</p></div>
+      <div><h2 className="text-[12px] font-medium">Focus sessions before a long break</h2><p className="mt-1.5 max-w-sm text-[10px] leading-5 text-white/50">Choose how many focus sessions make one cycle. Short breaks still follow each session.</p></div>
       <div className="flex shrink-0 flex-col items-center gap-2" role="group" aria-label="Focus sessions before a long break">
         <div className="flex items-center gap-1 rounded-lg border border-white/[0.12] bg-[#151515] p-1">
           <button type="button" aria-label="Fewer sessions before long break" disabled={sessionCount <= 2} onClick={() => updateSessionCount(sessionCount - 1)} className="grid size-8 place-items-center rounded-md text-white/55 transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 disabled:cursor-not-allowed disabled:opacity-25"><Minus aria-hidden="true" className="size-3.5" /></button>
-          <output aria-live="polite" aria-label={`${sessionCount} focus sessions`} className="w-14 text-center font-mono text-[19px] tabular-nums text-white">{sessionCount}<span className="ml-1 text-[10px] text-white/40">×</span></output>
+          <output aria-live="polite" aria-label={`${sessionCount} focus sessions`} className="w-14 text-center font-mono text-[19px] tabular-nums text-white">{sessionCount}<span className="ml-1 text-[10px] text-white/50">×</span></output>
           <button type="button" aria-label="More sessions before long break" disabled={sessionCount >= 8} onClick={() => updateSessionCount(sessionCount + 1)} className="grid size-8 place-items-center rounded-md text-white/55 transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 disabled:cursor-not-allowed disabled:opacity-25"><Plus aria-hidden="true" className="size-3.5" /></button>
         </div>
-        <span className="text-[9px] text-white/35">2–8 sessions</span>
+        <span className="text-[9px] text-white/50">2–8 sessions</span>
       </div>
     </div>
-    <div aria-hidden="true" className="flex items-center gap-2 border-t border-white/[0.07] py-4">{Array.from({ length: 8 }, (_, index) => <span key={index} className={`h-1 flex-1 rounded-full transition-colors ${index < sessionCount ? "bg-[#c8c8c8]" : "bg-white/[0.08]"}`} />)}<span className="ml-2 text-[9px] text-white/35">long break</span></div>
-    <p className="border-t border-white/[0.07] py-3 text-[10px] text-white/35">Focus: 25 min <span className="mx-2 text-white/20">·</span> Short break: 5 min <span className="mx-2 text-white/20">·</span> Long break: 15 min</p>
+    <div aria-hidden="true" className="flex items-center gap-2 border-t border-white/[0.07] py-4">{Array.from({ length: 8 }, (_, index) => <span key={index} className={`h-1 flex-1 rounded-full transition-colors ${index < sessionCount ? "bg-[#c8c8c8]" : "bg-white/[0.08]"}`} />)}<span className="ml-2 text-[9px] text-white/50">long break</span></div>
+    <div id="setting-pomodoro-durations" tabIndex={-1} className="space-y-4 border-t border-white/[0.07] py-4">
+      {([
+        ["Focus", "pomodoroFocusMinutes", 5, 90, 5],
+        ["Short break", "pomodoroShortBreakMinutes", 1, 30, 1],
+        ["Long break", "pomodoroLongBreakMinutes", 5, 60, 5],
+      ] as const).map(([label, key, min, max, step]) => <label key={key} id={`setting-${key}`} tabIndex={-1} className="grid grid-cols-[90px_1fr_48px] items-center gap-3 text-[10px] text-white/65">
+        <span>{label}</span>
+        <input aria-label={`${label} duration`} type="range" min={min} max={max} step={step} value={settings[key]} onChange={(event) => saveSettings({ ...settings, [key]: Number(event.currentTarget.value) })} className="w-full cursor-pointer accent-white" />
+        <output className="text-right font-mono tabular-nums text-white/55">{settings[key]} min</output>
+      </label>)}
+    </div>
   </section>
-  <section className="max-w-[620px] border-b border-white/[0.09] pb-6">
-    <div className="flex items-center justify-between gap-6"><div><h2 className="text-[12px] font-medium">Pomodoro start sound volume</h2><p className="mt-1.5 text-[10px] text-white/38">Adjust the three-second countdown sound.</p></div><output className="shrink-0 font-mono text-[11px] tabular-nums text-white/55">{settings.pomodoroStartSoundVolume}%</output></div>
-    <input aria-label="Pomodoro start sound volume" type="range" min="0" max="100" step="1" value={settings.pomodoroStartSoundVolume} onChange={(event) => saveSettings({ ...settings, pomodoroStartSoundVolume: Number(event.currentTarget.value) })} className="mt-4 w-full cursor-pointer accent-white" />
-    <div className="flex justify-between text-[9px] text-white/30"><span>Muted</span><span>Maximum</span></div>
-  </section>
-  <ClockSoundSettings kind="pomodoro" settings={settings} saveSettings={saveSettings} />
   </div>;
 }
 
@@ -446,43 +831,43 @@ function ClockSoundSettings({ kind, settings, saveSettings }: {
   const volumeKey = kind === "clock" ? "clockAlarmVolume" : "pomodoroAlarmVolume";
   const selectedSound = settings[soundKey];
   const volume = settings[volumeKey];
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
   const [previewPlaying, setPreviewPlaying] = useState(false);
-  useEffect(() => () => { audioRef.current?.pause(); }, []);
+  useEffect(() => () => { audio?.pause(); }, [audio]);
   const playPreview = () => {
     if (previewPlaying) {
-      audioRef.current?.pause();
+      audio?.pause();
       setPreviewPlaying(false);
       return;
     }
-    const audio = audioRef.current ?? new Audio();
-    audioRef.current = audio;
-    audio.src = POMODORO_ALARM_SOUNDS[selectedSound].src;
-    audio.volume = volume / 100;
-    audio.currentTime = 0;
-    audio.onended = () => setPreviewPlaying(false);
+    const player = audio ?? new Audio();
+    if (!audio) setAudio(player);
+    player.src = POMODORO_ALARM_SOUNDS[selectedSound].src;
+    player.volume = volume / 100;
+    player.currentTime = 0;
+    player.onended = () => setPreviewPlaying(false);
     setPreviewPlaying(true);
-    void audio.play().catch(() => setPreviewPlaying(false));
+    void player.play().catch(() => setPreviewPlaying(false));
   };
   const choices = Object.entries(POMODORO_ALARM_SOUNDS) as [typeof selectedSound, (typeof POMODORO_ALARM_SOUNDS)[typeof selectedSound]][];
-  return <section className="max-w-[720px]">
+  return <section id={kind === "clock" ? "setting-clock-alarm" : "setting-pomodoro-sound"} tabIndex={-1} className="max-w-[720px]">
     <div className="mb-7 max-w-[620px] border-b border-white/[0.09] pb-6">
-      <div className="flex items-center justify-between gap-6"><div><h2 className="text-[13px] font-medium">{kind === "clock" ? "Clock alarm volume" : "Pomodoro alarm volume"}</h2><p className="mt-1.5 text-[11px] text-white/42">Adjust {kind === "clock" ? "Clock" : "Pomodoro"} alarm loudness.</p></div><output className="shrink-0 font-mono text-[11px] tabular-nums text-white/55">{volume}%</output></div>
+      <div className="flex items-center justify-between gap-6"><div><h2 className="text-[13px] font-medium">{kind === "clock" ? "Clock alarm volume" : "Pomodoro alarm volume"}</h2><p className="mt-1.5 text-[11px] text-white/50">Adjust {kind === "clock" ? "Clock" : "Pomodoro"} alarm loudness.</p></div><output className="shrink-0 font-mono text-[11px] tabular-nums text-white/55">{volume}%</output></div>
       <input aria-label={`${kind === "clock" ? "Clock" : "Pomodoro"} alarm volume`} type="range" min="0" max="100" step="1" value={volume} onChange={(event) => saveSettings({ ...settings, [volumeKey]: Number(event.currentTarget.value) })} className="mt-4 w-full cursor-pointer accent-white" />
-      <div className="flex justify-between text-[9px] text-white/30"><span>Muted</span><span>Maximum</span></div>
+      <div className="flex justify-between text-[9px] text-white/50"><span>Muted</span><span>Maximum</span></div>
     </div>
-    <div className="mb-5"><h2 className="text-[13px] font-medium">{kind === "clock" ? "Clock alarm sound" : "Pomodoro alarm sound"}</h2><p className="mt-1.5 text-[11px] text-white/42">Choose the sound for {kind === "clock" ? "Clock alarms and timers" : "Pomodoro session changes"}.</p></div>
+    <div className="mb-5"><h2 className="text-[13px] font-medium">{kind === "clock" ? "Clock alarm sound" : "Pomodoro alarm sound"}</h2><p className="mt-1.5 text-[11px] text-white/50">Choose the sound for {kind === "clock" ? "Clock alarms and timers" : "Pomodoro session changes"}.</p></div>
     <div role="radiogroup" aria-label={`${kind === "clock" ? "Clock" : "Pomodoro"} alarm sound`} className="grid gap-2 sm:grid-cols-2">
       {choices.map(([id, soundOption]) => {
         const selected = selectedSound === id;
-        return <button key={id} type="button" role="radio" aria-checked={selected} onClick={() => { audioRef.current?.pause(); setPreviewPlaying(false); saveSettings({ ...settings, [soundKey]: id }); }} className={cn("group flex min-h-[70px] items-center gap-3 border px-3.5 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60", selected ? "border-white/40 bg-white/[0.07]" : "border-white/[0.09] hover:border-white/20 hover:bg-white/[0.025]")}>
+        return <button key={id} type="button" role="radio" aria-checked={selected} onClick={() => { audio?.pause(); setPreviewPlaying(false); saveSettings({ ...settings, [soundKey]: id }); }} className={cn("group flex min-h-[70px] items-center gap-3 border px-3.5 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60", selected ? "border-white/40 bg-white/[0.07]" : "border-white/[0.09] hover:border-white/20 hover:bg-white/[0.025]")}>
           <span className={cn("grid size-4 shrink-0 place-items-center rounded-full border", selected ? "border-white" : "border-white/25")}><span className={cn("size-2 rounded-full", selected ? "bg-white" : "bg-transparent")} /></span>
-          <span className="min-w-0 flex-1"><span className={cn("block text-[11px] font-medium", selected ? "text-white" : "text-white/65")}>{soundOption.label}</span><span className="mt-1 block text-[9px] text-white/35">{selected ? "Selected sound" : "Use for alarms"}</span></span>
-          <span aria-hidden="true" className={cn("flex h-5 items-end gap-[2px]", selected ? "text-white/65" : "text-white/20")}>{[5, 10, 7, 14, 8].map((height, index) => <span key={index} className="w-[2px] rounded-full bg-current" style={{ height }} />)}</span>
+          <span className="min-w-0 flex-1"><span className={cn("block text-[11px] font-medium", selected ? "text-white" : "text-white/65")}>{soundOption.label}</span><span className="mt-1 block text-[9px] text-white/50">{selected ? "Selected sound" : "Use for alarms"}</span></span>
+          <span aria-hidden="true" className={cn("flex h-5 items-end gap-[2px]", selected ? "text-white/65" : "text-white/50")}>{[5, 10, 7, 14, 8].map((height, index) => <span key={index} className="w-[2px] rounded-full bg-current" style={{ height }} />)}</span>
         </button>;
       })}
     </div>
-    <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] pt-4"><p className="text-[10px] text-white/35">Preview the selected sound before using it.</p><button data-sound="skip" type="button" onClick={playPreview} className="flex h-9 items-center gap-2 border border-white/15 px-3 text-[10px] text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"><Volume2 aria-hidden="true" className="size-3.5" />{previewPlaying ? "Stop preview" : "Play preview"}</button></div>
+    <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] pt-4"><p className="text-[10px] text-white/50">Preview the selected sound before using it.</p><button data-sound="skip" type="button" onClick={playPreview} className="flex h-9 items-center gap-2 border border-white/15 px-3 text-[10px] text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"><Volume2 aria-hidden="true" className="size-3.5" />{previewPlaying ? "Stop preview" : "Play preview"}</button></div>
   </section>;
 }
 
@@ -497,73 +882,35 @@ function FinanceSettings({ settings, saveSettings }: {
   const sample = new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(1234.56);
   const countries = Object.entries(FINANCE_COUNTRIES).filter(([, option]) => `${option.label} ${option.currency}`.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="max-w-[620px] border-y border-white/[0.09]">
-    <div className="flex flex-wrap items-center justify-between gap-5 py-5">
-      <div><h2 className="text-[12px] font-medium">Country and currency</h2><p className="mt-1.5 max-w-sm text-[10px] leading-5 text-white/38">Choose the country whose currency should appear throughout the Finance tracker.</p></div>
+    <FeatureVisibilityControl featureId="finance" label="Show Finance page" settings={settings} saveSettings={saveSettings} />
+    <div id="setting-finance-country" tabIndex={-1} className="flex flex-wrap items-center justify-between gap-5 py-5">
+      <div><h2 className="text-[12px] font-medium">Country and currency</h2><p className="mt-1.5 max-w-sm text-[10px] leading-5 text-white/50">Choose the country whose currency should appear throughout the Finance tracker.</p></div>
       <div className="relative z-20 w-full min-w-0 max-w-[280px]">
-        <span className="mb-2 block text-[9px] text-white/45">Country</span>
+        <span className="mb-2 block text-[9px] text-white/50">Country</span>
         <button type="button" aria-haspopup="listbox" aria-expanded={pickerOpen} onClick={() => { setPickerOpen((open) => !open); setQuery(""); }} className="flex h-11 w-full items-center gap-3 border border-white/[0.14] bg-[#151515] px-3 text-left transition-colors hover:border-white/25 hover:bg-white/[0.025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60">
           <span className="grid size-7 shrink-0 place-items-center rounded-md border border-white/[0.09] bg-white/[0.035] font-mono text-[9px] text-white/50">{country}</span>
-          <span className="min-w-0 flex-1"><span className="block truncate text-[11px] text-white/85">{FINANCE_COUNTRIES[country].label}</span><span className="mt-0.5 block text-[9px] text-white/38">{currency} · {sample}</span></span>
-          <ChevronDown aria-hidden="true" className={`size-3.5 text-white/40 transition-transform ${pickerOpen ? "rotate-180" : ""}`} />
+          <span className="min-w-0 flex-1"><span className="block truncate text-[11px] text-white/85">{FINANCE_COUNTRIES[country].label}</span><span className="mt-0.5 block text-[9px] text-white/50">{currency} · {sample}</span></span>
+          <ChevronDown aria-hidden="true" className={`size-3.5 text-white/50 transition-transform ${pickerOpen ? "rotate-180" : ""}`} />
         </button>
         {pickerOpen && <div className="relative mt-2 w-full overflow-hidden border border-white/[0.12] bg-[#191919] shadow-[0_16px_45px_rgba(0,0,0,0.55)]">
-          <div className="border-b border-white/[0.08] p-2.5"><label className="flex h-9 items-center gap-2 border border-white/[0.09] bg-black/20 px-2.5"><Search aria-hidden="true" className="size-3.5 shrink-0 text-white/35" /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setPickerOpen(false); }} placeholder="Search country or currency" aria-label="Search countries" className="min-w-0 flex-1 bg-transparent text-[10px] text-white outline-none placeholder:text-white/28" /></label></div>
+          <div className="border-b border-white/[0.08] p-2.5"><label className="flex h-9 items-center gap-2 border border-white/[0.09] bg-black/20 px-2.5"><Search aria-hidden="true" className="size-3.5 shrink-0 text-white/50" /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setPickerOpen(false); }} placeholder="Search country or currency" aria-label="Search countries" className="min-w-0 flex-1 bg-transparent text-[10px] text-white outline-none placeholder:text-white/50" /></label></div>
           <div role="listbox" aria-label="Countries" className="scrollable-div max-h-60 overflow-y-auto p-1.5">
             {countries.map(([code, option]) => {
               const selected = code === country;
               return <button key={code} type="button" role="option" aria-selected={selected} onClick={() => { saveSettings({ ...settings, financeCountry: code as FinanceCountry }); setPickerOpen(false); setQuery(""); }} className={`flex min-h-10 w-full items-center gap-2.5 px-2.5 text-left transition-colors ${selected ? "bg-white/[0.075]" : "hover:bg-white/[0.045]"}`}>
-                <span className="grid size-6 shrink-0 place-items-center rounded border border-white/[0.08] font-mono text-[8px] text-white/43">{code}</span><span className="min-w-0 flex-1 truncate text-[10px] text-white/78">{option.label}</span><span className="font-mono text-[9px] text-white/38">{option.currency}</span>{selected && <Check aria-hidden="true" className="size-3 text-white/70" />}
+                <span className="grid size-6 shrink-0 place-items-center rounded border border-white/[0.08] font-mono text-[8px] text-white/50">{code}</span><span className="min-w-0 flex-1 truncate text-[10px] text-white/78">{option.label}</span><span className="font-mono text-[9px] text-white/50">{option.currency}</span>{selected && <Check aria-hidden="true" className="size-3 text-white/70" />}
               </button>;
             })}
-            {countries.length === 0 && <p className="px-3 py-6 text-center text-[10px] text-white/38">No countries found</p>}
+            {countries.length === 0 && <p className="px-3 py-6 text-center text-[10px] text-white/50">No countries found</p>}
           </div>
-          <div className="border-t border-white/[0.08] px-3 py-2 text-[8px] tracking-[0.08em] text-white/30">{countries.length} COUNTRIES · CURRENCY PREVIEW</div>
+          <div className="border-t border-white/[0.08] px-3 py-2 text-[8px] tracking-[0.08em] text-white/50">{countries.length} countries · currency preview</div>
         </div>}
       </div>
     </div>
-    <div className="flex items-center justify-between border-t border-white/[0.07] py-4"><span className="text-[10px] text-white/38">Selected currency</span><span className="font-mono text-[12px] text-white/75">{currency}<span className="ml-3 text-white/40">{sample}</span></span></div>
-    <p className="border-t border-white/[0.07] py-3 text-[9px] leading-4 text-white/32">Changing country updates currency formatting only. Existing amounts are not converted.</p>
+    <div className="flex items-center justify-between border-t border-white/[0.07] py-4"><span className="text-[10px] text-white/50">Selected currency</span><span className="font-mono text-[12px] text-white/75">{currency}<span className="ml-3 text-white/50">{sample}</span></span></div>
+    <SettingsSwitch id="setting-finance-privacy" label="Hide Finance amounts" description="Mask amounts while sharing your screen." checked={settings.financeAmountsHidden} onChange={(hidden) => saveSettings({ ...settings, financeAmountsHidden: hidden })} />
+    <p className="border-t border-white/[0.07] py-3 text-[9px] leading-4 text-white/50">Changing country updates currency formatting only. Existing amounts are not converted.</p>
   </section>;
-}
-
-function DraftSection({ item, theme }: { item: SectionItem; theme: IslandTheme }) {
-  const Icon = item.icon;
-  const available = item.id === "todo" || item.id === "calendar" || item.id === "prayer" || item.id === "apps";
-  const availableDescription = item.id === "calendar"
-    ? "A local calendar for reviewing dates and scheduling events."
-      : item.id === "prayer" ? "Choose a morning or evening prayer and find a Bible verse selected for today."
-        : item.id === "apps" ? "Pin installed Windows apps or websites, let Fudge find their icons, and launch them directly from the Island."
-      : "A focused task list for adding, completing, and removing tasks.";
-  return <div className="grid max-w-[900px] items-center gap-8 pb-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-12">
-    <div className="relative flex min-h-[330px] items-center justify-center overflow-hidden border border-white/[0.08] bg-[#151515] p-7">
-      <div className="absolute left-4 top-4 text-[10px] text-white/35">{item.id === "prayer" ? "Prayer" : available ? "Available feature" : "Draft preview"}</div>
-      <DraftPreview id={item.id} theme={theme} />
-      <div className="absolute bottom-4 left-4 text-[10px] text-white/35">{available ? item.id === "prayer" ? "Verse rotates daily" : "Saved on this device" : "Concept only"}</div>
-    </div>
-    <div className="max-w-[340px]">
-      <div className="mb-5 flex size-10 items-center justify-center border border-white/15 text-white/75"><Icon className="size-[18px]" strokeWidth={1.6} /></div>
-      <h2 className="text-[23px] font-medium leading-tight tracking-[-0.04em]">Keep {item.label.toLowerCase()} close.</h2>
-      <p className="mt-3 text-[12px] leading-6 text-white/48">{available ? availableDescription : `${item.description}. This concept shows one way it could fit into your everyday desktop.`}</p>
-      <div className="mt-7 border-t border-white/[0.09] pt-4"><p className="text-[11px] text-white/65">{available ? "Available in your island" : "Planned for a future update"}</p><p className="mt-2 text-[11px] leading-5 text-white/35">{available ? item.id === "prayer" ? "Prayer text and the daily verse are available offline." : item.id === "apps" ? "Your shortcuts and icons are saved on this device." : "Your tasks are saved locally on this device." : "This is a visual draft. Nothing is saved or running yet."}</p></div>
-    </div>
-  </div>;
-}
-
-function DraftPreview({ id, theme }: { id: SectionId; theme: IslandTheme }) {
-  if (id === "apps") return <div className="grid w-full max-w-[285px] grid-cols-3 gap-2 rounded-2xl border border-white/[0.08] bg-[#101010] p-4">
-    {[{ name: "Browser", Icon: Globe2 }, { name: "Mail", Icon: AppWindow }, { name: "Notes", Icon: AppWindow }].map(({ name, Icon }) => <div key={name} className="flex flex-col items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] p-3"><Icon className="size-6 text-white/65" /><span className="max-w-full truncate text-[9px] text-white/55">{name}</span></div>)}
-  </div>;
-  if (id === "prayer") return <div className="w-full max-w-[280px] space-y-3 rounded-2xl p-3" style={{ backgroundColor: theme.bg, color: theme.fg }}>
-    <div className="border-l-2 p-4" style={{ borderColor: theme.accent }}><p className="text-[9px] uppercase tracking-[.15em] opacity-55">A prayer for the morning</p><p className="mt-3 text-[13px] leading-6 opacity-85">Begin the day with gratitude, patience, and courage for what lies ahead.</p></div>
-    <div className="border-t p-4" style={{ borderColor: `color-mix(in srgb, ${theme.fg} 14%, transparent)` }}><p className="text-[9px] uppercase tracking-[.15em]" style={{ color: theme.accent }}>Verse of the day</p><p className="mt-3 font-serif text-[14px] leading-6">“Be still, and know that I am God.”</p><p className="mt-2 text-[9px] opacity-50">Psalm 46:10 - KJV</p></div>
-  </div>;
-  if (id === "calendar") return <div className="w-full max-w-[265px] border-y border-white/10 py-4"><div className="mb-4 flex items-end justify-between"><span className="text-[22px] font-light tracking-tight">Today</span><span className="text-[10px] text-white/35">MAY / 14</span></div><div className="grid grid-cols-7 gap-y-3 text-center text-[10px] text-white/35">{"MTWTFSS".split("").map((day, i) => <span key={`d${i}`}>{day}</span>)}{Array.from({ length: 21 }, (_, i) => <span key={i} className={i === 13 ? "mx-auto grid size-6 place-items-center rounded-full bg-[#c8c8c8] text-[#151515]" : ""}>{i + 1}</span>)}</div><div className="mt-4 border-t border-white/[0.08] pt-3 text-[10px] text-white/48">10:30 <span className="ml-3 text-white/75">A little breathing room</span></div></div>;
-  if (id === "pomodoro") return <div className="flex flex-col items-center"><div className="grid size-44 place-items-center rounded-full border border-[#c8c8c8]/30"><div className="grid size-36 place-items-center rounded-full border border-white/[0.08]"><div className="text-center"><p className="font-mono text-[34px] font-light tabular-nums tracking-tight">25:00</p><p className="mt-1 text-[9px] tracking-[0.14em] text-white/38">FOCUS SESSION</p></div></div></div><div className="mt-4 h-1 w-44 overflow-hidden bg-white/[0.08]"><div className="h-full w-[38%] bg-[#c8c8c8]/70" /></div></div>;
-  if (id === "clock") return <div className="text-center"><p className="font-mono text-[46px] font-light tabular-nums tracking-[-0.07em]">09:41<span className="text-[#c8c8c8]">:</span>08</p><p className="mt-2 text-[10px] tracking-[0.16em] text-white/38">THURSDAY Â· YOUR LOCAL TIME</p><div className="mx-auto mt-6 h-px w-44 bg-white/10" /><p className="mt-4 text-[11px] text-white/50">A quieter way to keep time</p></div>;
-  if (id === "calculator") return <div className="w-full max-w-[230px]"><p className="mb-3 border-b border-white/10 pb-3 text-right font-mono text-[28px] font-light">1,248<span className="text-white/30">.00</span></p><div className="grid grid-cols-4 gap-2">{["AC", "Â±", "%", "Ã·", "7", "8", "9", "Ã—", "4", "5", "6", "âˆ’", "1", "2", "3", "+", "âŒ«", "0", ".", "="].map((key, i) => <span key={key} className={`grid h-8 place-items-center text-[11px] ${[3, 7, 11, 15, 19].includes(i) ? "bg-[#c8c8c8]/15 text-[#f0f0f0]" : "bg-white/[0.045] text-white/65"}`}>{key}</span>)}</div></div>;
-  if (id === "todo") return <div className="w-full max-w-[255px]"><p className="mb-5 text-[18px] font-light">A clear little list</p><div className="space-y-4">{[["Review the week", true], ["Send that note", false], ["Take a proper break", false], ["Pick up groceries", false]].map(([label, done]) => <div key={String(label)} className="flex items-center gap-3"><span className={`grid size-4 place-items-center border ${done ? "border-[#c8c8c8] bg-[#c8c8c8] text-[#171916]" : "border-white/25"}`}>{done ? "âœ“" : ""}</span><span className={`text-[12px] ${done ? "text-white/35 line-through" : "text-white/75"}`}>{label}</span></div>)}</div></div>;
-  if (id === "gym") return <div className="w-full max-w-[265px]"><div className="flex items-end justify-between"><div><p className="text-[10px] tracking-[0.12em] text-white/38">TODAY'S TRAINING</p><p className="mt-2 text-[24px] font-light">Upper body</p></div><span className="mb-1 font-mono text-[12px] text-[#c8c8c8]">45 min</span></div><div className="mt-6 space-y-3">{[["Bench press", "3 x 8"], ["Pull-ups", "3 x 10"], ["Shoulder press", "3 x 12"]].map(([exercise, sets]) => <div key={exercise} className="flex items-center justify-between border-b border-white/[0.08] pb-3"><span className="text-[12px] text-white/70">{exercise}</span><span className="font-mono text-[10px] text-white/38">{sets}</span></div>)}</div></div>;
-  return <div className="w-full max-w-[265px]"><div className="flex items-end justify-between"><div><p className="text-[10px] tracking-[0.12em] text-white/38">THIS MONTH</p><p className="mt-2 font-mono text-[30px] font-light">$2,480</p></div><span className="mb-2 text-[10px] text-[#c8c8c8]">âˆ’8% spend</span></div><div className="mt-6 flex h-[92px] items-end gap-2 border-b border-white/10">{[34, 49, 38, 62, 46, 78, 57, 88, 52, 68, 42, 59].map((height, i) => <span key={i} className={`flex-1 ${i === 7 ? "bg-[#c8c8c8]" : "bg-[#c8c8c8]/30"}`} style={{ height: `${height}%` }} />)}</div><div className="mt-3 flex justify-between text-[9px] tracking-[0.1em] text-white/30"><span>WEEK 1</span><span>WEEK 4</span></div></div>;
 }
 
 function PreviewFace({ theme }: { theme: IslandTheme }) {

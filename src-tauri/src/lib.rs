@@ -1,3 +1,4 @@
+use std::fs;
 use std::process::Command;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -864,6 +865,28 @@ fn icon_cache_root(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 }
 
 #[tauri::command]
+fn clear_icon_cache(app: tauri::AppHandle) -> Result<(), String> {
+    let icons = icon_cache_root(&app)?.join("icons");
+    match fs::remove_dir_all(icons) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("Could not clear the icon cache: {error}")),
+    }
+}
+
+#[tauri::command]
+fn set_island_always_on_top(app: tauri::AppHandle, enabled: bool) -> Result<(), String> {
+    let window = app.get_webview_window("main").ok_or("Island window is unavailable")?;
+    window.set_always_on_top(enabled).map_err(|error| format!("Could not update Island window behavior: {error}"))
+}
+
+#[tauri::command]
+fn reload_island_window(app: tauri::AppHandle) -> Result<(), String> {
+    app.emit_to("main", "fudge-reset-local-data", ())
+        .map_err(|error| format!("Could not refresh the Island after clearing data: {error}"))
+}
+
+#[tauri::command]
 async fn get_cached_item_icon(app: tauri::AppHandle, kind: String, target: String, name: String, size: u32) -> Result<Option<icon_service::IconPayload>, String> {
     let cache_root = icon_cache_root(&app)?;
     let key = if kind == "app" {
@@ -1058,11 +1081,6 @@ pub fn run() {
                         .level(log::LevelFilter::Info)
                         .build(),
                 )?;
-            } else {
-                use tauri_plugin_autostart::ManagerExt;
-
-                // Register the installed app in the operating system's startup list.
-                app.autolaunch().enable()?;
             }
             Ok(())
         })
@@ -1071,6 +1089,9 @@ pub fn run() {
             get_cached_item_icon,
             resolve_app_icon,
             resolve_website_icon,
+            clear_icon_cache,
+            set_island_always_on_top,
+            reload_island_window,
             launch_installed_app,
             open_external_url,
             close_installed_app,
