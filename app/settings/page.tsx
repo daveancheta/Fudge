@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   BatteryMedium,
+  BookOpen,
   Calculator,
   CalendarDays,
   ChartNoAxesCombined,
@@ -29,7 +30,7 @@ import { useBatteryPercentage } from "@/lib/use-battery-percentage";
 import { playButton, playSlider, playSwitch } from "@/lib/uiSound";
 import { FINANCE_COUNTRIES, getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type ExpandedIslandFeature, type FinanceCountry, type MusicContent } from "@/lib/fudge-settings";
 
-type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "meeting" | "calculator" | "todo" | "finance" | "gym";
+type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "meeting" | "calculator" | "todo" | "finance" | "gym" | "prayer";
 type SectionItem = { id: SectionId; label: string; icon: LucideIcon; description: string };
 const expandedFeatureOptions: { id: ExpandedIslandFeature; label: string }[] = [
   { id: "calendar", label: "Calendar" }, { id: "pomodoro", label: "Pomodoro" },
@@ -38,6 +39,7 @@ const expandedFeatureOptions: { id: ExpandedIslandFeature; label: string }[] = [
   { id: "brightness", label: "Brightness" }, { id: "calculator", label: "Calculator" },
   { id: "todo", label: "To-do list" }, { id: "finance", label: "Finance" },
   { id: "gym", label: "Gym Buddy" },
+  { id: "prayer", label: "Prayer" },
 ];
 
 const sections: { label: string; items: SectionItem[] }[] = [
@@ -57,6 +59,9 @@ const sections: { label: string; items: SectionItem[] }[] = [
     { id: "todo", label: "To-do list", icon: ListChecks, description: "Tasks and small wins" },
     { id: "finance", label: "Finance tracker", icon: ChartNoAxesCombined, description: "Country and currency for your tracker" },
     { id: "gym", label: "Gym Buddy", icon: Dumbbell, description: "Workouts and fitness tracking" },
+  ] },
+  { label: "Take a moment", items: [
+    { id: "prayer", label: "Prayer", icon: BookOpen, description: "Morning and evening prayer with a daily Bible verse" },
   ] },
 ];
 const navigationItems = sections.flatMap((group) => group.items);
@@ -104,7 +109,7 @@ export default function SettingsPage() {
       <section className="min-w-0 flex-1 overflow-y-auto px-7 py-7 sm:px-9 lg:px-10 lg:py-10">
         <div className="mx-auto max-w-[1040px]">
           <header className="mb-7 flex items-end justify-between gap-6 border-b border-white/[0.09] pb-5">
-            <div><p className="mb-2 text-[10px] text-white/35">Settings</p><div className="flex items-center gap-4"><h1 className="text-[27px] font-medium tracking-[-0.045em]">{activeItem.label}</h1>{activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && <span className="border-l border-white/15 pl-3 text-[10px] text-white/45">Draft</span>}</div><p className="mt-1.5 max-w-xl text-[12px] leading-5 text-white/42">{activeSection === "appearance" ? "Set the tone for your desktop island." : activeItem.description}</p></div>
+            <div><p className="mb-2 text-[10px] text-white/35">Settings</p><div className="flex items-center gap-4"><h1 className="text-[27px] font-medium tracking-[-0.045em]">{activeItem.label}</h1>{activeSection !== "appearance" && activeSection !== "pomodoro" && activeSection !== "clock" && activeSection !== "finance" && activeSection !== "prayer" && <span className="border-l border-white/15 pl-3 text-[10px] text-white/45">Draft</span>}</div><p className="mt-1.5 max-w-xl text-[12px] leading-5 text-white/42">{activeSection === "appearance" ? "Set the tone for your desktop island." : activeItem.description}</p></div>
               <span className="hidden pb-1 font-mono text-[11px] tabular-nums text-white/32 sm:block">{formatClockTime(currentTime)}</span>
           </header>
 
@@ -396,26 +401,28 @@ function FinanceSettings({ settings, saveSettings }: {
 
 function DraftSection({ item }: { item: SectionItem }) {
   const Icon = item.icon;
-  const available = item.id === "todo" || item.id === "calendar";
+  const available = item.id === "todo" || item.id === "calendar" || item.id === "prayer";
   const availableDescription = item.id === "calendar"
     ? "A local calendar for reviewing dates and scheduling events."
-    : "A focused task list for adding, completing, and removing tasks.";
+    : item.id === "prayer" ? "Choose a morning or evening prayer and find a Bible verse selected for today."
+      : "A focused task list for adding, completing, and removing tasks.";
   return <div className="grid max-w-[900px] items-center gap-8 pb-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-12">
     <div className="relative flex min-h-[330px] items-center justify-center overflow-hidden border border-white/[0.08] bg-[#151515] p-7">
-      <div className="absolute left-4 top-4 text-[10px] text-white/35">{available ? "To-do list" : "Draft preview"}</div>
+      <div className="absolute left-4 top-4 text-[10px] text-white/35">{item.id === "prayer" ? "Prayer" : available ? "Available feature" : "Draft preview"}</div>
       <DraftPreview id={item.id} />
-      <div className="absolute bottom-4 left-4 text-[10px] text-white/35">{available ? "Saved on this device" : "Concept only"}</div>
+      <div className="absolute bottom-4 left-4 text-[10px] text-white/35">{available ? item.id === "prayer" ? "Verse rotates daily" : "Saved on this device" : "Concept only"}</div>
     </div>
     <div className="max-w-[340px]">
       <div className="mb-5 flex size-10 items-center justify-center border border-white/15 text-white/75"><Icon className="size-[18px]" strokeWidth={1.6} /></div>
       <h2 className="text-[23px] font-medium leading-tight tracking-[-0.04em]">Keep {item.label.toLowerCase()} close.</h2>
       <p className="mt-3 text-[12px] leading-6 text-white/48">{available ? availableDescription : `${item.description}. This concept shows one way it could fit into your everyday desktop.`}</p>
-      <div className="mt-7 border-t border-white/[0.09] pt-4"><p className="text-[11px] text-white/65">{available ? "Available in your island" : "Planned for a future update"}</p><p className="mt-2 text-[11px] leading-5 text-white/35">{available ? "Your tasks are saved locally on this device." : "This is a visual draft. Nothing is saved or running yet."}</p></div>
+      <div className="mt-7 border-t border-white/[0.09] pt-4"><p className="text-[11px] text-white/65">{available ? "Available in your island" : "Planned for a future update"}</p><p className="mt-2 text-[11px] leading-5 text-white/35">{available ? item.id === "prayer" ? "Prayer text and the daily verse are available offline." : "Your tasks are saved locally on this device." : "This is a visual draft. Nothing is saved or running yet."}</p></div>
     </div>
   </div>;
 }
 
 function DraftPreview({ id }: { id: SectionId }) {
+  if (id === "prayer") return <div className="w-full max-w-[280px] space-y-3"><div className="border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] uppercase tracking-[.15em] text-white/40">A prayer for the morning</p><p className="mt-3 text-[13px] leading-6 text-white/80">Begin the day with gratitude, patience, and courage for what lies ahead.</p></div><div className="border border-[#c8c8c8]/20 bg-[#c8c8c8]/[.06] p-4"><p className="text-[9px] uppercase tracking-[.15em] text-[#c8c8c8]">Verse of the day</p><p className="mt-3 text-[14px] leading-6 text-white/85">“Be still, and know that I am God.”</p><p className="mt-2 text-[9px] text-white/40">Psalm 46:10 · KJV</p></div></div>;
   if (id === "calendar") return <div className="w-full max-w-[265px] border-y border-white/10 py-4"><div className="mb-4 flex items-end justify-between"><span className="text-[22px] font-light tracking-tight">Today</span><span className="text-[10px] text-white/35">MAY / 14</span></div><div className="grid grid-cols-7 gap-y-3 text-center text-[10px] text-white/35">{"MTWTFSS".split("").map((day, i) => <span key={`d${i}`}>{day}</span>)}{Array.from({ length: 21 }, (_, i) => <span key={i} className={i === 13 ? "mx-auto grid size-6 place-items-center rounded-full bg-[#c8c8c8] text-[#151515]" : ""}>{i + 1}</span>)}</div><div className="mt-4 border-t border-white/[0.08] pt-3 text-[10px] text-white/48">10:30 <span className="ml-3 text-white/75">A little breathing room</span></div></div>;
   if (id === "pomodoro") return <div className="flex flex-col items-center"><div className="grid size-44 place-items-center rounded-full border border-[#c8c8c8]/30"><div className="grid size-36 place-items-center rounded-full border border-white/[0.08]"><div className="text-center"><p className="font-mono text-[34px] font-light tabular-nums tracking-tight">25:00</p><p className="mt-1 text-[9px] tracking-[0.14em] text-white/38">FOCUS SESSION</p></div></div></div><div className="mt-4 h-1 w-44 overflow-hidden bg-white/[0.08]"><div className="h-full w-[38%] bg-[#c8c8c8]/70" /></div></div>;
   if (id === "clock") return <div className="text-center"><p className="font-mono text-[46px] font-light tabular-nums tracking-[-0.07em]">09:41<span className="text-[#c8c8c8]">:</span>08</p><p className="mt-2 text-[10px] tracking-[0.16em] text-white/38">THURSDAY Â· YOUR LOCAL TIME</p><div className="mx-auto mt-6 h-px w-44 bg-white/10" /><p className="mt-4 text-[11px] text-white/50">A quieter way to keep time</p></div>;

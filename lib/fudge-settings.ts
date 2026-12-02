@@ -1,6 +1,6 @@
 export type CollapsedContent = "face" | "time" | "battery";
 export type MusicContent = "face" | "time" | "battery" | "track" | "artwork" | "visualizer";
-export type ExpandedIslandFeature = "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym";
+export type ExpandedIslandFeature = "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym" | "prayer";
 export const REQUIRED_MUSIC_CONTENT: MusicContent[] = ["visualizer", "track", "artwork"];
 export const POMODORO_ALARM_SOUNDS = {
   digital: { label: "Digital alarm", src: "/alarms/universfield-digital-alarm-clock-151920.mp3" },
@@ -28,6 +28,7 @@ export const FINANCE_COUNTRIES = {
 export type FinanceCountry = keyof typeof FINANCE_COUNTRIES;
 
 export type FudgeSettings = {
+  featureSettingsVersion: number;
   islandStyle: "classic" | "floating";
   expandedIslandFeatures: ExpandedIslandFeature[];
   collapsedContent: CollapsedContent[];
@@ -47,8 +48,9 @@ export type FudgeSettings = {
 };
 
 export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
+  featureSettingsVersion: 1,
   islandStyle: "classic",
-  expandedIslandFeatures: ["calendar", "pomodoro", "clock", "meeting", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym"],
+  expandedIslandFeatures: ["calendar", "pomodoro", "clock", "meeting", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer"],
   collapsedContent: ["face", "time"],
   musicContent: [...REQUIRED_MUSIC_CONTENT],
   waveColor: "#ff637d",
@@ -66,7 +68,7 @@ export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
 };
 
 export function normalizeExpandedIslandFeatures(value: unknown): ExpandedIslandFeature[] {
-  const allowed: ExpandedIslandFeature[] = ["calendar", "pomodoro", "clock", "meeting", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym"];
+  const allowed: ExpandedIslandFeature[] = ["calendar", "pomodoro", "clock", "meeting", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer"];
   if (!Array.isArray(value)) return [...DEFAULT_FUDGE_SETTINGS.expandedIslandFeatures];
   return [...new Set(value.filter((item): item is ExpandedIslandFeature => allowed.includes(item as ExpandedIslandFeature)))];
 }

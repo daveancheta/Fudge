@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
-import { ArrowUp, BatteryMedium, BellRing, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2, type LucideIcon } from "lucide-react";
+import { ArrowUp, BatteryMedium, BellRing, BookOpen, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ClockIslandTools } from "@/components/clock-island-tools";
@@ -13,6 +13,7 @@ import { FinanceIslandCompact, FinanceIslandTool } from "@/components/finance-is
 import { IslandCollapsed as GymBuddyCollapsed } from "@/components/gym-buddy/IslandCollapsed";
 import { IslandExpanded as GymBuddyExpanded } from "@/components/gym-buddy/IslandExpanded";
 import { TodoCollapsed, TodoIslandTool } from "@/components/todo-island-tool";
+import { PrayerIslandTool } from "@/components/prayer-island-tool";
 import { useWorkoutStore, type WorkoutState } from "@/lib/workout/store";
 import { useIslandTheme } from "@/components/island-theme-provider";
 import islandThemeStyles from "./island-theme.module.css";
@@ -31,6 +32,8 @@ const EXPANDED = { w: 560, h: 360 };
 const EXPANDED_WINDOW = { w: 648, h: 360 };
 const CALENDAR_EXPANDED = { w: 560, h: 560 };
 const CALENDAR_EXPANDED_WINDOW = { w: 648, h: 560 };
+const PRAYER_EXPANDED = { w: 560, h: 560 };
+const PRAYER_EXPANDED_WINDOW = { w: 648, h: 560 };
 const GYM_EXPANDED = { w: 720, h: 500 };
 const GYM_EXPANDED_WINDOW = { w: 808, h: 500 };
 const FINANCE_EXPANDED = { w: 680, h: 460 };
@@ -45,9 +48,10 @@ const TRANSITION_MS = 500;
 const CONTENT_FADE_MS = 160;
 const ACCESSORY_MS = 300;
 let lastWindowSize = { w: 0, h: 0 };
-type IslandToolId = "chat" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym";
+type IslandToolId = "chat" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym" | "prayer";
 function getExpandedSizes(tool: IslandToolId) {
   if (tool === "calendar") return { island: CALENDAR_EXPANDED, window: CALENDAR_EXPANDED_WINDOW };
+  if (tool === "prayer") return { island: PRAYER_EXPANDED, window: PRAYER_EXPANDED_WINDOW };
   if (tool === "gym") return { island: GYM_EXPANDED, window: GYM_EXPANDED_WINDOW };
   if (tool === "finance") return { island: FINANCE_EXPANDED, window: FINANCE_EXPANDED_WINDOW };
   if (tool === "calculator") return { island: CALCULATOR_EXPANDED, window: CALCULATOR_EXPANDED_WINDOW };
@@ -67,6 +71,7 @@ const ISLAND_TOOLS: { id: IslandToolId; label: string; icon: LucideIcon }[] = [
   { id: "todo", label: "To-do list", icon: ListChecks },
   { id: "finance", label: "Finance", icon: ChartNoAxesCombined },
   { id: "gym", label: "Gym Buddy", icon: Dumbbell },
+  { id: "prayer", label: "Prayer", icon: BookOpen },
 ];
 const ALL_TOOL_PAGES = ISLAND_TOOLS.filter((tool) => tool.id !== "chat");
 type InstalledApp = { id: string; name: string };
@@ -579,6 +584,7 @@ export default function Island() {
 function ActiveFeatureCollapsed({ tool, workout, currentTime, volume, brightness, batteryPercentage, hideAmounts, pomodoroTimer }: { tool: Exclude<IslandToolId, "chat">; workout: WorkoutState; currentTime: Date; volume: number; brightness: number; batteryPercentage: number | null; hideAmounts: boolean; pomodoroTimer: ReturnType<typeof useIslandPomodoroTimer> }) {
   if (tool === "finance") return <div className="island-compact-content h-full w-full"><FinanceIslandCompact hideAmounts={hideAmounts} /></div>;
   if (tool === "todo") return <TodoCollapsed />;
+  if (tool === "prayer") return <div aria-label="Prayer" className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BookOpen aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" /><span className="text-[10px] text-[color:var(--fg)]">Prayer</span></div>;
   if (tool === "gym" && (workout.screen === "exercise" || workout.screen === "rest")) return <GymBuddyCollapsed workout={workout} />;
   const details = ISLAND_TOOLS.find((item) => item.id === tool)!;
   const Icon = details.icon;
@@ -615,6 +621,7 @@ function ActiveFeatureCollapsed({ tool, workout, currentTime, volume, brightness
 function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercentage, pomodoroSessionsUntilLongBreak, pomodoroTimer }: { id: IslandToolId; currentTime: Date; volume: number; brightness: number; batteryPercentage: number | null; pomodoroSessionsUntilLongBreak: number; pomodoroTimer: ReturnType<typeof useIslandPomodoroTimer> }) {
   if (id === "calendar") return <CalendarIslandTool />;
   if (id === "todo") return <TodoIslandTool />;
+  if (id === "prayer") return <PrayerIslandTool />;
   if (id === "pomodoro") return <PomodoroIslandTool sessionsUntilLongBreak={pomodoroSessionsUntilLongBreak} timer={pomodoroTimer} />;
   if (id === "clock") return null;
   if (id === "meeting") return <div className="flex w-full items-center justify-between px-3"><div><p className="text-[15px] font-light">Meeting view</p><p className="mt-1 text-[10px] text-white/40">Connect a calendar to see what’s next.</p></div><span className="text-[10px] text-white/35">Draft</span></div>;

@@ -11,9 +11,10 @@ function readSettings(): FudgeSettings {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") as StoredFudgeSettings | null;
     if (value && typeof value.waveColor === "string" && /^#[\da-f]{6}$/i.test(value.waveColor)
       && typeof value.randomWaveColor === "boolean" && typeof value.animateWave === "boolean") {
-      return {
+      const loaded: FudgeSettings = {
         ...DEFAULT_FUDGE_SETTINGS,
         ...value,
+        featureSettingsVersion: typeof value.featureSettingsVersion === "number" ? value.featureSettingsVersion : 0,
         islandStyle: value.islandStyle === "floating" ? "floating" : "classic",
         expandedIslandFeatures: normalizeExpandedIslandFeatures(value.expandedIslandFeatures),
         collapsedContent: normalizeCollapsedContent(value.collapsedContent),
@@ -28,6 +29,12 @@ function readSettings(): FudgeSettings {
         financeCountry: normalizeFinanceCountry(value.financeCountry),
         financeAmountsHidden: value.financeAmountsHidden === true,
       };
+      if (loaded.featureSettingsVersion < 1) {
+        if (!loaded.expandedIslandFeatures.includes("prayer")) loaded.expandedIslandFeatures.push("prayer");
+        loaded.featureSettingsVersion = 1;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+      }
+      return loaded;
     }
   } catch { /* Use defaults when storage is unavailable or invalid. */ }
   return DEFAULT_FUDGE_SETTINGS;

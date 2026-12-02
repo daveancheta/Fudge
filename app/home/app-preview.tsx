@@ -2,27 +2,28 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  AlarmClock, ArrowDownLeft, ArrowUp, ArrowUpRight, AudioLines, BatteryMedium, CalendarDays,
+  AlarmClock, ArrowDownLeft, ArrowUp, ArrowUpRight, AudioLines, BatteryMedium, BookOpen, CalendarDays,
   Calculator, Check, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play,
   Globe2, Plus, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2, Watch,
 } from "lucide-react";
 import { playCollapse, playExpand } from "@/lib/uiSound";
 import { WorkoutBodyMap } from "@/components/gym-buddy/WorkoutBodyMap";
+import { PrayerIslandTool } from "@/components/prayer-island-tool";
 import { useIslandTheme } from "@/components/island-theme-provider";
 import { getIslandTheme, ISLAND_THEMES } from "@/lib/themes";
 import { getThemeMatchedTrackWaveColor } from "@/lib/music-wave-color";
 import islandThemeStyles from "../island-theme.module.css";
 
-export type ToolId = "chat" | "calendar" | "todo" | "meeting" | "clock" | "pomodoro" | "finance" | "calculator" | "gym";
+export type ToolId = "chat" | "calendar" | "todo" | "meeting" | "clock" | "pomodoro" | "finance" | "calculator" | "gym" | "prayer";
 export type ModeId = "plan" | "focus" | "spend" | "train";
 
 export const modes: { id: ModeId; label: string; tools: ToolId[] }[] = [
-  { id: "plan", label: "Plan", tools: ["calendar", "todo", "meeting", "clock"] },
+  { id: "plan", label: "Plan", tools: ["calendar", "todo", "meeting", "clock", "prayer"] },
   { id: "focus", label: "Focus", tools: ["pomodoro"] },
   { id: "spend", label: "Spend", tools: ["finance", "calculator"] },
   { id: "train", label: "Train", tools: ["gym"] },
 ];
-const toolPages: ToolId[] = ["calendar", "pomodoro", "clock", "meeting", "calculator", "todo", "finance", "gym"];
+const toolPages: ToolId[] = ["calendar", "pomodoro", "clock", "meeting", "calculator", "todo", "finance", "gym", "prayer"];
 
 const toolInfo: Record<ToolId, { label: string; icon: typeof CalendarDays }> = {
   chat: { label: "Chat", icon: MessageSquareText },
@@ -34,6 +35,7 @@ const toolInfo: Record<ToolId, { label: string; icon: typeof CalendarDays }> = {
   finance: { label: "Finance", icon: ArrowUpRight },
   calculator: { label: "Calculator", icon: Calculator },
   gym: { label: "Gym Buddy", icon: Dumbbell },
+  prayer: { label: "Prayer", icon: BookOpen },
 };
 
 type PreviewProps = {
@@ -117,13 +119,13 @@ export default function AppPreview({
       <div className="home-stage-arrive mx-auto max-w-[980px]">
         <div className="relative rounded-t-[22px] border-[6px] border-b-0 border-[#202020] bg-[#202020] px-[6px] pt-[18px] shadow-[0_18px_44px_rgba(20,20,20,.16)] sm:rounded-t-[28px] sm:border-[8px] sm:border-b-0 sm:px-[8px] sm:pt-[22px]">
           <span aria-hidden="true" className="absolute left-1/2 top-[7px] h-[5px] w-[29px] -translate-x-1/2 rounded-full bg-[#080808] ring-1 ring-white/15 sm:top-[8px] sm:h-[6px] sm:w-[34px]" />
-          <div className={"relative overflow-hidden rounded-t-[12px] bg-[#e8edf6] transition-[min-height] duration-500 motion-reduce:transition-none sm:rounded-t-[17px] " + (expanded ? activeTool === "calendar" ? "min-h-[500px] sm:min-h-[680px]" : "min-h-[410px] sm:min-h-[580px]" : "min-h-[330px] sm:min-h-[580px]")}>
+          <div className={"relative overflow-hidden rounded-t-[12px] bg-[#e8edf6] transition-[min-height] duration-500 motion-reduce:transition-none sm:rounded-t-[17px] " + (expanded ? activeTool === "calendar" || activeTool === "prayer" ? "min-h-[500px] sm:min-h-[680px]" : "min-h-[410px] sm:min-h-[580px]" : "min-h-[330px] sm:min-h-[580px]")}>
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <div className="absolute -right-16 top-16 h-[230px] w-[330px] rotate-[-9deg] border border-white/55 bg-[#dbe5f3]/75 sm:right-[9%] sm:top-20" />
             <div className="absolute -right-10 top-24 h-[220px] w-[300px] rotate-[8deg] border border-white/60 bg-[#eff3f9]/80 sm:right-[8%] sm:top-24" />
             <div className="absolute bottom-12 left-[9%] h-24 w-28 rotate-[-8deg] border border-white/45 bg-[#dce5f1]/55" />
           </div>
-          <div className={"relative mx-auto max-w-[1040px] px-3 pb-14 pt-0 transition-[min-height] duration-500 motion-reduce:transition-none sm:px-8 sm:pb-16 " + (expanded ? activeTool === "calendar" ? "min-h-[460px] sm:min-h-[600px]" : "min-h-[410px] sm:min-h-[500px]" : "min-h-[190px] sm:min-h-[220px]")}>
+          <div className={"relative mx-auto max-w-[1040px] px-3 pb-14 pt-0 transition-[min-height] duration-500 motion-reduce:transition-none sm:px-8 sm:pb-16 " + (expanded ? activeTool === "calendar" || activeTool === "prayer" ? "min-h-[460px] sm:min-h-[600px]" : "min-h-[410px] sm:min-h-[500px]" : "min-h-[190px] sm:min-h-[220px]")}>
             <div className="pointer-events-none absolute left-5 top-20 hidden text-[10px] text-[#718096]/75 sm:block">
               <span className="block">{longDate}</span><span className="mt-1 block text-sm font-medium text-[#55647a]">{clockLabel}</span>
             </div>
@@ -138,7 +140,7 @@ export default function AppPreview({
                 boxShadow: themeId === "white" ? "0 0 0 1px rgba(0,0,0,.12)" : undefined,
                 top: islandStyle === "classic" ? 0 : 16,
                 width: expanded ? activeTool === "gym" ? "min(720px, calc(100% - 22px))" : activeTool === "finance" ? "min(680px, calc(100% - 22px))" : "min(560px, calc(100% - 22px))" : "min(190px, calc(100% - 22px))",
-                height: expanded ? activeTool === "calendar" ? "min(560px, calc(100vw + 180px))" : activeTool === "gym" ? "min(500px, calc(100vw - 48px))" : activeTool === "finance" ? "min(460px, calc(100vw - 48px))" : "min(360px, calc(100vw - 48px))" : activeTool === "chat" ? 48 : 36,
+                height: expanded ? activeTool === "calendar" || activeTool === "prayer" ? "min(560px, calc(100vw + 180px))" : activeTool === "gym" ? "min(500px, calc(100vw - 48px))" : activeTool === "finance" ? "min(460px, calc(100vw - 48px))" : "min(360px, calc(100vw - 48px))" : activeTool === "chat" ? 48 : 36,
                 scale: "0.82",
                 transformOrigin: "top center",
                 borderRadius: islandStyle === "classic" ? expanded ? "0 0 28px 28px" : "0 0 24px 24px" : expanded ? 30 : 9999,
@@ -159,6 +161,8 @@ export default function AppPreview({
                       <span className="flex items-center gap-2 text-[11px] text-[color:var(--fg)]"><CalendarDays aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" /><span className="font-mono text-[12px] font-medium tabular-nums">{now?.toLocaleDateString("en-PH", { month: "short", day: "numeric" }) ?? "Today"}</span><span className="text-[9px] opacity-60">Calendar</span></span>
                     ) : activeTool === "todo" ? (
                       <span className="flex items-center gap-2 text-[11px] text-[color:var(--fg)]"><ListChecks aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" /><span className="font-mono text-[13px] font-medium tabular-nums">2</span><span className="text-[9px] opacity-60">remaining</span></span>
+                    ) : activeTool === "prayer" ? (
+                      <span className="flex items-center gap-2 text-[11px] text-[color:var(--fg)]"><BookOpen aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" /><span className="text-[10px]">Prayer</span><span className="text-[9px] opacity-55">Verse of the day</span></span>
                     ) : (
                       <><IslandFace /><time className="font-mono text-[10px] font-medium tabular-nums text-white/70">{clockLabel}</time><span className="flex items-center gap-1 text-[10px] text-white/65"><BatteryMedium aria-hidden="true" className="size-3.5" />84%</span>{mediaPlaying && <Waveform playing color={previewWaveColor} />}</>
                     )}
@@ -243,6 +247,8 @@ function ToolSurface({
   const previewMonthOffset = new Date(previewMonth.getFullYear(), previewMonth.getMonth(), 1).getDay();
   const previewMonthLength = new Date(previewMonth.getFullYear(), previewMonth.getMonth() + 1, 0).getDate();
   const previewCalendarCellCount = Math.ceil((previewMonthOffset + previewMonthLength) / 7) * 7;
+
+  if (activeTool === "prayer") return <PrayerIslandTool />;
 
   if (activeTool === "chat") return (
     <div className="flex h-full min-h-0 flex-col gap-2.5">
