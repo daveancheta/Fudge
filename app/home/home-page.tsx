@@ -7,9 +7,9 @@ import AppPreview, { modes, type ModeId, type ToolId } from "./app-preview";
 const modeCopy: Record<ModeId, { title: string; description: string; action: ToolId; note: string }> = {
   plan: {
     title: "Keep the next thing in view.",
-    description: "Check your calendar, meeting details, tasks, alarms, and stopwatch without losing your place.",
+    description: "Check your calendar, tasks, alarms, and stopwatch without losing your place.",
     action: "calendar",
-    note: "Calendar, To-do, Meeting, Clock",
+    note: "Calendar, To-do, Clock",
   },
   focus: {
     title: "Stay with the work in front of you.",
@@ -251,7 +251,7 @@ function ModeSurface({ mode }: { mode: ModeId }) {
       <div className="relative w-full max-w-[430px] rounded-[17px] bg-[#151922] p-4 text-white shadow-[0_16px_32px_rgba(27,45,74,.2)] sm:p-5">
         <div className="flex items-center justify-between"><span className="text-[10px] font-semibold">Calendar</span><span className="text-[9px] text-white/45">TODAY</span></div>
         <div className="mt-4 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.04] p-3.5"><span className="mt-0.5 h-9 w-[3px] rounded-full bg-[#315deb]" /><span><span className="block text-[11px] font-semibold">Product review</span><span className="mt-1 block text-[9px] text-white/50">10:30 AM, Design room</span></span><span className="ml-auto rounded-full bg-[#c8f36a] px-2 py-1 text-[8px] font-semibold text-[#17202e]">Next</span></div>
-        <div className="mt-3 flex gap-2 text-[9px] text-white/60"><span className="rounded-md bg-white/[.07] px-2 py-1.5">2 tasks</span><span className="rounded-md bg-white/[.07] px-2 py-1.5">1 meeting</span><span className="rounded-md bg-white/[.07] px-2 py-1.5">7:00 alarm</span></div>
+        <div className="mt-3 flex gap-2 text-[9px] text-white/60"><span className="rounded-md bg-white/[.07] px-2 py-1.5">2 tasks</span><span className="rounded-md bg-white/[.07] px-2 py-1.5">7:00 alarm</span></div>
       </div>
     </div>
   );

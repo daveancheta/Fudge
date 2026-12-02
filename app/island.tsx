@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
-import { ArrowUp, BatteryMedium, BellRing, BookOpen, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2, type LucideIcon } from "lucide-react";
+import { ArrowUp, BatteryMedium, BellRing, BookOpen, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Volume1, Volume2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ClockIslandTools } from "@/components/clock-island-tools";
@@ -14,7 +14,6 @@ import { IslandCollapsed as GymBuddyCollapsed } from "@/components/gym-buddy/Isl
 import { IslandExpanded as GymBuddyExpanded } from "@/components/gym-buddy/IslandExpanded";
 import { TodoCollapsed, TodoIslandTool } from "@/components/todo-island-tool";
 import { PrayerIslandTool } from "@/components/prayer-island-tool";
-import { MeetingCaptionTool } from "@/components/meeting-caption-tool";
 import { useWorkoutStore, type WorkoutState } from "@/lib/workout/store";
 import { useIslandTheme } from "@/components/island-theme-provider";
 import islandThemeStyles from "./island-theme.module.css";
@@ -49,7 +48,7 @@ const TRANSITION_MS = 500;
 const CONTENT_FADE_MS = 160;
 const ACCESSORY_MS = 300;
 let lastWindowSize = { w: 0, h: 0 };
-type IslandToolId = "chat" | "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym" | "prayer";
+type IslandToolId = "chat" | "calendar" | "pomodoro" | "clock" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym" | "prayer";
 function getExpandedSizes(tool: IslandToolId) {
   if (tool === "calendar") return { island: CALENDAR_EXPANDED, window: CALENDAR_EXPANDED_WINDOW };
   if (tool === "prayer") return { island: PRAYER_EXPANDED, window: PRAYER_EXPANDED_WINDOW };
@@ -64,7 +63,6 @@ const ISLAND_TOOLS: { id: IslandToolId; label: string; icon: LucideIcon }[] = [
   { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "pomodoro", label: "Pomodoro", icon: Timer },
   { id: "clock", label: "Clock", icon: Clock3 },
-  { id: "meeting", label: "Meeting", icon: Video },
   { id: "battery", label: "Battery", icon: BatteryMedium },
   { id: "volume", label: "Volume", icon: Volume2 },
   { id: "brightness", label: "Brightness", icon: Sun },
@@ -609,8 +607,7 @@ function ActiveFeatureCollapsed({ tool, workout, currentTime, volume, brightness
   } else if (tool === "brightness") {
     value = `${brightness}%`;
     status = "Brightness";
-  } else if (tool === "meeting") status = "No upcoming meeting";
-  else if (tool === "calculator") status = "Ready";
+  } else if (tool === "calculator") status = "Ready";
   else if (tool === "gym") status = "Workout ready";
   return <div aria-label={`${details.label}${value !== details.label ? ` ${value}` : ""}${status ? `, ${status}` : ""}`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3">
     <Icon aria-hidden="true" className="size-3.5 shrink-0 text-[color:var(--ac)]" />
@@ -625,7 +622,6 @@ function IslandToolPreview({ id, currentTime, volume, brightness, batteryPercent
   if (id === "prayer") return <PrayerIslandTool />;
   if (id === "pomodoro") return <PomodoroIslandTool sessionsUntilLongBreak={pomodoroSessionsUntilLongBreak} timer={pomodoroTimer} />;
   if (id === "clock") return null;
-  if (id === "meeting") return <MeetingCaptionTool />;
   if (id === "battery") return <div className="w-full px-3"><div className="flex items-end justify-between"><p className="font-mono text-[28px] font-light tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</p><p className="text-[10px] text-white/40">{batteryPercentage === null ? "Battery unavailable" : "Device battery"}</p></div><div className="mt-2 h-1 bg-white/10"><div className="h-full bg-white/65 transition-[width] duration-500" style={{ width: `${batteryPercentage ?? 0}%` }} /></div></div>;
   if (id === "volume" || id === "brightness") {
     const value = id === "volume" ? volume : brightness;

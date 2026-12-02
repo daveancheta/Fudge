@@ -17,7 +17,6 @@ import {
   Plus,
   Search,
   Timer,
-  Video,
   Volume2,
   type LucideIcon,
 } from "lucide-react";
@@ -30,11 +29,11 @@ import { useBatteryPercentage } from "@/lib/use-battery-percentage";
 import { playButton, playSlider, playSwitch } from "@/lib/uiSound";
 import { FINANCE_COUNTRIES, getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, type CollapsedContent, type ExpandedIslandFeature, type FinanceCountry, type MusicContent } from "@/lib/fudge-settings";
 
-type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "meeting" | "calculator" | "todo" | "finance" | "gym" | "prayer";
+type SectionId = "appearance" | "calendar" | "pomodoro" | "clock" | "calculator" | "todo" | "finance" | "gym" | "prayer";
 type SectionItem = { id: SectionId; label: string; icon: LucideIcon; description: string };
 const expandedFeatureOptions: { id: ExpandedIslandFeature; label: string }[] = [
   { id: "calendar", label: "Calendar" }, { id: "pomodoro", label: "Pomodoro" },
-  { id: "clock", label: "Clock" }, { id: "meeting", label: "Meeting" },
+  { id: "clock", label: "Clock" },
   { id: "battery", label: "Battery" }, { id: "volume", label: "Volume" },
   { id: "brightness", label: "Brightness" }, { id: "calculator", label: "Calculator" },
   { id: "todo", label: "To-do list" }, { id: "finance", label: "Finance" },
@@ -50,7 +49,6 @@ const sections: { label: string; items: SectionItem[] }[] = [
     { id: "calendar", label: "Calendar", icon: CalendarDays, description: "A quick look at your day" },
     { id: "pomodoro", label: "Pomodoro", icon: Timer, description: "Focus sessions and breaks" },
     { id: "clock", label: "Clock", icon: Clock3, description: "Alarm sound effects for Clock and Pomodoro" },
-    { id: "meeting", label: "Meeting", icon: Video, description: "Meeting status and notes" },
   ] },
   { label: "Desktop tools", items: [
     { id: "calculator", label: "Calculator", icon: Calculator, description: "Simple calculations on hand" },
@@ -429,7 +427,6 @@ function DraftPreview({ id, theme }: { id: SectionId; theme: IslandTheme }) {
   if (id === "calendar") return <div className="w-full max-w-[265px] border-y border-white/10 py-4"><div className="mb-4 flex items-end justify-between"><span className="text-[22px] font-light tracking-tight">Today</span><span className="text-[10px] text-white/35">MAY / 14</span></div><div className="grid grid-cols-7 gap-y-3 text-center text-[10px] text-white/35">{"MTWTFSS".split("").map((day, i) => <span key={`d${i}`}>{day}</span>)}{Array.from({ length: 21 }, (_, i) => <span key={i} className={i === 13 ? "mx-auto grid size-6 place-items-center rounded-full bg-[#c8c8c8] text-[#151515]" : ""}>{i + 1}</span>)}</div><div className="mt-4 border-t border-white/[0.08] pt-3 text-[10px] text-white/48">10:30 <span className="ml-3 text-white/75">A little breathing room</span></div></div>;
   if (id === "pomodoro") return <div className="flex flex-col items-center"><div className="grid size-44 place-items-center rounded-full border border-[#c8c8c8]/30"><div className="grid size-36 place-items-center rounded-full border border-white/[0.08]"><div className="text-center"><p className="font-mono text-[34px] font-light tabular-nums tracking-tight">25:00</p><p className="mt-1 text-[9px] tracking-[0.14em] text-white/38">FOCUS SESSION</p></div></div></div><div className="mt-4 h-1 w-44 overflow-hidden bg-white/[0.08]"><div className="h-full w-[38%] bg-[#c8c8c8]/70" /></div></div>;
   if (id === "clock") return <div className="text-center"><p className="font-mono text-[46px] font-light tabular-nums tracking-[-0.07em]">09:41<span className="text-[#c8c8c8]">:</span>08</p><p className="mt-2 text-[10px] tracking-[0.16em] text-white/38">THURSDAY Â· YOUR LOCAL TIME</p><div className="mx-auto mt-6 h-px w-44 bg-white/10" /><p className="mt-4 text-[11px] text-white/50">A quieter way to keep time</p></div>;
-  if (id === "meeting") return <div className="w-full max-w-[270px]"><p className="mb-4 text-[10px] tracking-[0.13em] text-white/38">UP NEXT</p><div className="border-l-2 border-[#c8c8c8] pl-4"><p className="font-mono text-[11px] text-[#c8c8c8]">10:30 â€” 11:00</p><p className="mt-2 text-[18px] font-medium">Weekly check-in</p><p className="mt-1 text-[11px] text-white/42">Room 02 Â· 3 people</p></div><p className="mt-6 border-t border-white/[0.08] pt-3 text-[10px] text-white/35">A little time to get ready</p></div>;
   if (id === "calculator") return <div className="w-full max-w-[230px]"><p className="mb-3 border-b border-white/10 pb-3 text-right font-mono text-[28px] font-light">1,248<span className="text-white/30">.00</span></p><div className="grid grid-cols-4 gap-2">{["AC", "Â±", "%", "Ã·", "7", "8", "9", "Ã—", "4", "5", "6", "âˆ’", "1", "2", "3", "+", "âŒ«", "0", ".", "="].map((key, i) => <span key={key} className={`grid h-8 place-items-center text-[11px] ${[3, 7, 11, 15, 19].includes(i) ? "bg-[#c8c8c8]/15 text-[#f0f0f0]" : "bg-white/[0.045] text-white/65"}`}>{key}</span>)}</div></div>;
   if (id === "todo") return <div className="w-full max-w-[255px]"><p className="mb-5 text-[18px] font-light">A clear little list</p><div className="space-y-4">{[["Review the week", true], ["Send that note", false], ["Take a proper break", false], ["Pick up groceries", false]].map(([label, done]) => <div key={String(label)} className="flex items-center gap-3"><span className={`grid size-4 place-items-center border ${done ? "border-[#c8c8c8] bg-[#c8c8c8] text-[#171916]" : "border-white/25"}`}>{done ? "âœ“" : ""}</span><span className={`text-[12px] ${done ? "text-white/35 line-through" : "text-white/75"}`}>{label}</span></div>)}</div></div>;
   if (id === "gym") return <div className="w-full max-w-[265px]"><div className="flex items-end justify-between"><div><p className="text-[10px] tracking-[0.12em] text-white/38">TODAY'S TRAINING</p><p className="mt-2 text-[24px] font-light">Upper body</p></div><span className="mb-1 font-mono text-[12px] text-[#c8c8c8]">45 min</span></div><div className="mt-6 space-y-3">{[["Bench press", "3 x 8"], ["Pull-ups", "3 x 10"], ["Shoulder press", "3 x 12"]].map(([exercise, sets]) => <div key={exercise} className="flex items-center justify-between border-b border-white/[0.08] pb-3"><span className="text-[12px] text-white/70">{exercise}</span><span className="font-mono text-[10px] text-white/38">{sets}</span></div>)}</div></div>;

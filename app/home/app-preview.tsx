@@ -4,33 +4,31 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   AlarmClock, ArrowDownLeft, ArrowUp, ArrowUpRight, AudioLines, BatteryMedium, BookOpen, CalendarDays,
   Calculator, Check, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play,
-  Globe2, Plus, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Video, Volume1, Volume2, Watch,
+  Globe2, Plus, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Volume1, Volume2, Watch,
 } from "lucide-react";
 import { playCollapse, playExpand } from "@/lib/uiSound";
 import { WorkoutBodyMap } from "@/components/gym-buddy/WorkoutBodyMap";
 import { PrayerIslandTool } from "@/components/prayer-island-tool";
-import { MeetingCaptionTool } from "@/components/meeting-caption-tool";
 import { useIslandTheme } from "@/components/island-theme-provider";
 import { getIslandTheme, ISLAND_THEMES } from "@/lib/themes";
 import { getThemeMatchedTrackWaveColor } from "@/lib/music-wave-color";
 import islandThemeStyles from "../island-theme.module.css";
 
-export type ToolId = "chat" | "calendar" | "todo" | "meeting" | "clock" | "pomodoro" | "finance" | "calculator" | "gym" | "prayer";
+export type ToolId = "chat" | "calendar" | "todo" | "clock" | "pomodoro" | "finance" | "calculator" | "gym" | "prayer";
 export type ModeId = "plan" | "focus" | "spend" | "train";
 
 export const modes: { id: ModeId; label: string; tools: ToolId[] }[] = [
-  { id: "plan", label: "Plan", tools: ["calendar", "todo", "meeting", "clock", "prayer"] },
+  { id: "plan", label: "Plan", tools: ["calendar", "todo", "clock", "prayer"] },
   { id: "focus", label: "Focus", tools: ["pomodoro"] },
   { id: "spend", label: "Spend", tools: ["finance", "calculator"] },
   { id: "train", label: "Train", tools: ["gym"] },
 ];
-const toolPages: ToolId[] = ["calendar", "pomodoro", "clock", "meeting", "calculator", "todo", "finance", "gym", "prayer"];
+const toolPages: ToolId[] = ["calendar", "pomodoro", "clock", "calculator", "todo", "finance", "gym", "prayer"];
 
 const toolInfo: Record<ToolId, { label: string; icon: typeof CalendarDays }> = {
   chat: { label: "Chat", icon: MessageSquareText },
   calendar: { label: "Calendar", icon: CalendarDays },
   todo: { label: "To-do", icon: ListChecks },
-  meeting: { label: "Meeting", icon: Video },
   clock: { label: "Clock", icon: Clock3 },
   pomodoro: { label: "Pomodoro", icon: Timer },
   finance: { label: "Finance", icon: ArrowUpRight },
@@ -310,10 +308,6 @@ function ToolSurface({
         </div>)}
       </div>
     </div>
-  );
-
-  if (activeTool === "meeting") return (
-    <MeetingCaptionTool />
   );
 
   if (activeTool === "clock") return <ClockToolStatic now={currentTime} />;

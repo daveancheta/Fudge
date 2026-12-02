@@ -1,6 +1,6 @@
 export type CollapsedContent = "face" | "time" | "battery";
 export type MusicContent = "face" | "time" | "battery" | "track" | "artwork" | "visualizer";
-export type ExpandedIslandFeature = "calendar" | "pomodoro" | "clock" | "meeting" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym" | "prayer";
+export type ExpandedIslandFeature = "calendar" | "pomodoro" | "clock" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym" | "prayer";
 export const REQUIRED_MUSIC_CONTENT: MusicContent[] = ["visualizer", "track", "artwork"];
 export const POMODORO_ALARM_SOUNDS = {
   digital: { label: "Digital alarm", src: "/alarms/universfield-digital-alarm-clock-151920.mp3" },
@@ -50,7 +50,7 @@ export type FudgeSettings = {
 export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
   featureSettingsVersion: 1,
   islandStyle: "classic",
-  expandedIslandFeatures: ["calendar", "pomodoro", "clock", "meeting", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer"],
+  expandedIslandFeatures: ["calendar", "pomodoro", "clock", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer"],
   collapsedContent: ["face", "time"],
   musicContent: [...REQUIRED_MUSIC_CONTENT],
   waveColor: "#ff637d",
@@ -68,7 +68,7 @@ export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
 };
 
 export function normalizeExpandedIslandFeatures(value: unknown): ExpandedIslandFeature[] {
-  const allowed: ExpandedIslandFeature[] = ["calendar", "pomodoro", "clock", "meeting", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer"];
+  const allowed: ExpandedIslandFeature[] = ["calendar", "pomodoro", "clock", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer"];
   if (!Array.isArray(value)) return [...DEFAULT_FUDGE_SETTINGS.expandedIslandFeatures];
   return [...new Set(value.filter((item): item is ExpandedIslandFeature => allowed.includes(item as ExpandedIslandFeature)))];
 }
