@@ -612,6 +612,16 @@ fn manifest_candidates(bytes: &[u8], base: &Url) -> Vec<Candidate> {
     icons
         .iter()
         .filter_map(|icon| {
+            let purpose = icon
+                .get("purpose")
+                .and_then(|value| value.as_str())
+                .unwrap_or("any");
+            if purpose
+                .split_whitespace()
+                .any(|value| value.eq_ignore_ascii_case("monochrome"))
+            {
+                return None;
+            }
             let src = icon.get("src")?.as_str()?;
             let url = base.join(src).ok()?;
             if validate_http_url(url.as_str()).is_err() {
@@ -634,6 +644,19 @@ fn manifest_candidates(bytes: &[u8], base: &Url) -> Vec<Candidate> {
             })
         })
         .collect()
+}
+
+fn is_monochrome_icon_url(source_url: Option<&str>) -> bool {
+    source_url
+        .and_then(|source| Url::parse(source).ok())
+        .and_then(|url| {
+            url.path_segments().map(|segments| {
+                segments
+                    .into_iter()
+                    .any(|part| part.eq_ignore_ascii_case("monochrome"))
+            })
+        })
+        .unwrap_or(false)
 }
 
 fn candidate_format(candidate: &Candidate, content_type: &str) -> String {
@@ -903,9 +926,10 @@ pub fn cached_or_resolve_website(
     let cached = get_cached(cache_root, &key, size);
     let metadata = cached_metadata(cache_root, &key);
     let now = now_epoch();
-    let stale = metadata
-        .as_ref()
-        .is_none_or(|entry| should_refresh_site(entry.fetched_at, now));
+    let stale = metadata.as_ref().is_none_or(|entry| {
+        should_refresh_site(entry.fetched_at, now)
+            || is_monochrome_icon_url(entry.source_url.as_deref())
+    });
     if !refresh && !stale {
         return cached.ok_or("Cached icon files are missing".into());
     }
@@ -1024,6 +1048,21 @@ mod tests {
             score_candidate(&IconSource::HtmlIcon, 128, "png")
                 > score_candidate(&IconSource::HtmlIcon, 128, "ico")
         );
+    }
+
+    #[test]
+    fn manifest_ignores_monochrome_icons_for_site_favicons() {
+        let base = Url::parse("https://www.youtube.com/").unwrap();
+        let manifest = br#"{"icons":[{"src":"/monochrome/logo_512x512.png","sizes":"512x512","type":"image/png","purpose":"monochrome"},{"src":"/s2/favicons?size=192","sizes":"192x192","type":"image/png","purpose":"any maskable"}]}"#;
+        let candidates = manifest_candidates(manifest, &base);
+        assert_eq!(candidates.len(), 1);
+        assert!(candidates[0].url.path().contains("/s2/favicons"));
+        assert!(is_monochrome_icon_url(Some(
+            "https://www.gstatic.com/youtube/img/web/monochrome/logo_512x512.png"
+        )));
+        assert!(!is_monochrome_icon_url(Some(
+            "https://www.youtube.com/s/desktop/abcdef/favicon_144x144.png"
+        )));
     }
 
     #[test]

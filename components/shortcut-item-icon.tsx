@@ -59,7 +59,7 @@ export function ShortcutItemIcon({ kind, target, name, allowThirdParty, refreshT
   }, [attempt, resolve]);
 
   const showFallback = !icon || imageFailed;
-  return <span aria-label={`${name} icon${loading ? " loading" : ""}`} className="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-[9px] border" style={{ backgroundColor: "color-mix(in srgb, var(--fg) 8%, var(--bg))", borderColor: "color-mix(in srgb, var(--fg) 12%, transparent)" }}>
+  return <span aria-label={`${name} icon${loading ? " loading" : ""}`} className="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-[9px]" style={{ backgroundColor: "color-mix(in srgb, var(--fg) 8%, var(--bg))" }}>
     {showFallback && <span aria-hidden="true" className="grid size-full place-items-center text-[13px] font-semibold" style={{ color: "var(--fg)", backgroundColor: "color-mix(in srgb, var(--ac) 18%, var(--bg))" }}>{loading ? <span className="size-3 rounded-sm icon-skeleton" style={{ backgroundColor: "color-mix(in srgb, var(--fg) 18%, var(--bg))" }} /> : (name.trim()[0] || "?").toLocaleUpperCase()}</span>}
     {icon && !imageFailed && <img src={icon.dataUrl} alt="" draggable={false} onLoad={() => { setHasLoadedIcon(true); setLoading(false); }} onError={() => { setImageFailed(true); setLoading(false); setAttempt((current) => Math.min(current + 1, 10)); }} className="absolute inset-0 size-full object-contain p-0.5 opacity-0 transition-opacity duration-200 data-[loaded=true]:opacity-100" data-loaded={hasLoadedIcon ? "true" : undefined} />}
   </span>;
