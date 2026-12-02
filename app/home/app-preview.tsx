@@ -163,7 +163,7 @@ export default function AppPreview({
               ) : (
                 <div className="flex h-full flex-col">
                   <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-white/[.08] px-5 py-3">
-                    <div className="flex items-center gap-2.5"><img src="/icon.svg" alt="" className="size-7 rounded-[8px]" /><span className="text-[12px] font-medium tracking-[-.02em] text-white/90">Fudge</span></div>
+                    <div className="flex items-center gap-2.5"><img src="/fudge-app-icon.png" alt="" width="36" height="36" className="size-9 rounded-[10px]" /><span className="text-[12px] font-medium tracking-[-.02em] text-white/90">Fudge</span></div>
                     <button type="button" aria-label="Collapse Dynamic Island" onClick={collapsePreviewIsland} className="grid size-6 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--fg)]"><span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: islandTheme.fg }} /></button>
                   </header>
                   <nav aria-label="Expanded sections" className="flex h-10 shrink-0 items-center justify-between border-b border-white/[.08] px-5">
