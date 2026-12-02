@@ -10,6 +10,7 @@ import { playCollapse, playExpand } from "@/lib/uiSound";
 import { WorkoutBodyMap } from "@/components/gym-buddy/WorkoutBodyMap";
 import { useIslandTheme } from "@/components/island-theme-provider";
 import { getIslandTheme, ISLAND_THEMES } from "@/lib/themes";
+import { getThemeMatchedTrackWaveColor } from "@/lib/music-wave-color";
 import islandThemeStyles from "../island-theme.module.css";
 
 export type ToolId = "chat" | "calendar" | "todo" | "meeting" | "clock" | "pomodoro" | "finance" | "calculator" | "gym";
@@ -54,6 +55,7 @@ export default function AppPreview({
   const [mediaPlaying, setMediaPlaying] = useState(false);
   const { themeId, setTheme } = useIslandTheme();
   const islandTheme = getIslandTheme(themeId);
+  const previewWaveColor = getThemeMatchedTrackWaveColor(islandTheme.accent, islandTheme.bg, "What If I Call|Alex Crichton|home-preview");
   const audioRef = useRef<HTMLAudioElement>(null);
   const balance = 12450.8;
 
@@ -146,7 +148,7 @@ export default function AppPreview({
                 activeTool === "chat" ? (
                   <div role="group" aria-label="What If I Call media controls" className="flex h-full w-full items-center gap-2 px-3">
                     <button type="button" aria-label="Open Fudge Island media controls" aria-expanded="false" onClick={expandPreviewIsland} className="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white">
-                      <Waveform playing={mediaPlaying} color={islandTheme.accent} /><span className="min-w-0 flex-1"><span className="block truncate text-[10px] font-semibold text-white/90">What If I Call (Merry...)</span><span className="block truncate text-[9px] text-white/50">Alex Crichton</span></span><img src="/what-if-i-call-cover.jpg" alt="" className="size-8 shrink-0 rounded-full object-cover" />
+                      <Waveform playing={mediaPlaying} color={previewWaveColor} /><span className="min-w-0 flex-1"><span className="block truncate text-[10px] font-semibold text-white/90">What If I Call (Merry...)</span><span className="block truncate text-[9px] text-white/50">Alex Crichton</span></span><img src="/what-if-i-call-cover.jpg" alt="" className="size-8 shrink-0 rounded-full object-cover" />
                     </button>
               </div>
                 ) : (
@@ -154,7 +156,7 @@ export default function AppPreview({
                     {activeTool === "finance" ? (
                       <span className="font-mono text-[13px] font-medium tabular-nums">{money(balance)}</span>
                     ) : (
-                      <><IslandFace /><time className="font-mono text-[10px] font-medium tabular-nums text-white/70">{clockLabel}</time><span className="flex items-center gap-1 text-[10px] text-white/65"><BatteryMedium aria-hidden="true" className="size-3.5" />84%</span>{mediaPlaying && <Waveform playing />}</>
+                      <><IslandFace /><time className="font-mono text-[10px] font-medium tabular-nums text-white/70">{clockLabel}</time><span className="flex items-center gap-1 text-[10px] text-white/65"><BatteryMedium aria-hidden="true" className="size-3.5" />84%</span>{mediaPlaying && <Waveform playing color={previewWaveColor} />}</>
                     )}
                   </button>
                 )
@@ -169,7 +171,7 @@ export default function AppPreview({
                     {activeTool !== "chat" && <span className="flex items-center gap-2 text-[11px] text-white/70"><span className="text-white/45"><ToolGlyph tool={activeTool} /></span>{toolInfo[activeTool].label}</span>}
                   </nav>
                   <div key={activeTool} role="tabpanel" aria-label={toolInfo[activeTool].label + " preview"} className={"tool-state-enter min-h-0 flex-1 overflow-auto " + (activeTool === "finance" || activeTool === "gym" ? "px-4 py-2" : "px-5 py-3")}>
-                    <ToolSurface activeTool={activeTool} now={clockNow} mediaPlaying={mediaPlaying} onToggleMedia={toggleMediaPlayback} onSeekMedia={seekMedia} />
+                    <ToolSurface activeTool={activeTool} now={clockNow} mediaPlaying={mediaPlaying} waveColor={previewWaveColor} onToggleMedia={toggleMediaPlayback} onSeekMedia={seekMedia} />
                   </div>
                   <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center gap-[7px] border-t border-white/[.08]">
                     {toolPages.map((tool) => <button key={tool} type="button" aria-label={toolInfo[tool].label} aria-current={activeTool === tool ? "page" : undefined} title={toolInfo[tool].label} onClick={() => setActiveTool(tool)} className="group grid h-8 w-5 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--fg)]"><span aria-hidden="true" className={"h-[7px] rounded-full transition-[width,background-color] duration-200 " + (activeTool === tool ? "w-[18px]" : "w-1.5")} style={{ backgroundColor: activeTool === tool ? islandTheme.fg : `color-mix(in srgb, ${islandTheme.fg} 52%, transparent)` }} /></button>)}
@@ -221,11 +223,12 @@ export default function AppPreview({
 }
 
 function ToolSurface({
-  activeTool, now, mediaPlaying, onToggleMedia, onSeekMedia,
+  activeTool, now, mediaPlaying, waveColor, onToggleMedia, onSeekMedia,
 }: {
   activeTool: ToolId;
   now: Date | null;
   mediaPlaying: boolean;
+  waveColor: string;
   onToggleMedia: () => Promise<void>;
   onSeekMedia: (seconds: number) => void;
 }) {
@@ -243,7 +246,7 @@ function ToolSurface({
           <button type="button" aria-label={mediaPlaying ? "Pause playback" : "Play preview"} onClick={onToggleMedia} className="grid size-7 place-items-center rounded-md text-white/75 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-1 focus-visible:ring-white">{mediaPlaying ? <Pause className="size-3" /> : <Play className="size-3" />}</button>
           <button type="button" aria-label="Skip ahead 10 seconds" onClick={() => onSeekMedia(10)} className="grid size-7 place-items-center rounded-md text-white/65 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-1 focus-visible:ring-white"><SkipForward className="size-3" /></button>
         </div>
-        <Waveform playing={mediaPlaying} color="#bd5bff" />
+        <Waveform playing={mediaPlaying} color={waveColor} />
       </div>
       <ol aria-live="polite" className="scrollable-div flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto py-1 text-xs">
         <li className="flex max-w-[92%] self-start"><div className="rounded-2xl rounded-bl-md border border-white/[.08] bg-[#151515] px-3.5 py-2.5 text-[11px] leading-[1.6] text-white/80">Opening Fudge settings.</div></li>
@@ -359,7 +362,7 @@ function FinanceToolStatic() {
 }
 
 function Waveform({ playing, color = "#ffffff" }: { playing: boolean; color?: string }) {
-  return <span aria-label={playing ? "Audio is playing" : "Audio is paused"} className="ml-2 flex h-6 items-center gap-[2px]">
+  return <span aria-label={playing ? "Audio is playing" : "Audio is paused"} className="ml-2 flex h-6 items-end gap-[2px]">
     {[8, 16, 11, 20, 13, 17].map((height, i) => <span key={i} className={"w-[3px] rounded-full " + (playing ? "media-wave" : "")} style={{ height, backgroundColor: color, animationDelay: (i * 90) + "ms" }} />)}
   </span>;
 }

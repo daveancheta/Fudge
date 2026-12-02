@@ -371,7 +371,7 @@ body {
 }
 
 .media-wave {
-  transform-origin: center;
+  transform-origin: center bottom;
   animation: media-wave 780ms ease-in-out infinite alternate;
 }
 

@@ -204,11 +204,11 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
       <div className="mb-3"><h2 className="text-[13px] font-medium">Music wave</h2><p className="mt-1 text-[11px] text-white/38">Visualizer while music is playing</p></div>
       <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
         <label className="flex min-h-[65px] items-center justify-between gap-4 py-3">
-          <span><span className="block text-[12px]">Random color</span><span className="mt-1 block text-[10px] text-white/38">A hue picked for each track</span></span>
+          <span><span className="block text-[12px]">Random color</span><span className="mt-1 block text-[10px] text-white/38">A theme-matched hue picked for each track</span></span>
           <input type="checkbox" checked={settings.randomWaveColor} onChange={(event) => { playSwitch(event.currentTarget.checked, settings.uiSoundVolume); saveSettings({ ...settings, randomWaveColor: event.currentTarget.checked }); }} data-sound="skip" className="size-4 accent-white" />
         </label>
         <label className={`flex min-h-[65px] items-center justify-between gap-4 py-3 ${settings.randomWaveColor ? "opacity-35" : ""}`}>
-          <span><span className="block text-[12px]">Wave color</span><span className="mt-1 block text-[10px] text-white/38">Your chosen color</span></span>
+          <span><span className="block text-[12px]">Wave color</span><span className="mt-1 block text-[10px] text-white/38">Your color when random color is off</span></span>
           <input aria-label="Wave color" type="color" value={settings.waveColor} disabled={settings.randomWaveColor} onChange={(event) => saveSettings({ ...settings, waveColor: event.target.value })} className="size-8 cursor-pointer rounded-md border border-white/10 bg-transparent p-1 disabled:cursor-default" />
         </label>
         <label className="flex min-h-[65px] items-center justify-between gap-4 py-3">
