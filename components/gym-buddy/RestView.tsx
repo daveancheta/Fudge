@@ -27,7 +27,7 @@ export function RestView({ secondsRemaining, duration, nextExercise, paused, onA
       <p className="text-[9px] font-medium uppercase tracking-[0.16em] text-white/40">Recovery</p>
       <h2 className="mt-1 text-[20px] font-medium tracking-[-0.03em] text-white/90">Rest between sets</h2>
       <div className="mt-2 flex min-w-0 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-2 py-1.5">
-        <div className="grid size-[48px] shrink-0 place-items-center overflow-hidden rounded-lg bg-[#141619]"><ExerciseFrames exercise={nextExercise} animate={false} size="small" /></div>
+        <div className="gym-exercise-stage grid size-[48px] shrink-0 place-items-center overflow-hidden rounded-lg bg-[#141619]"><ExerciseFrames exercise={nextExercise} animate={false} size="small" /></div>
         <span className="min-w-0"><span className="block truncate text-[10px] font-medium text-white/80">Next: {nextExercise.name}</span><span className="mt-0.5 block truncate text-[8px] text-white/40">{nextExercise.primaryMuscle} · {nextExercise.equipment}</span></span>
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">

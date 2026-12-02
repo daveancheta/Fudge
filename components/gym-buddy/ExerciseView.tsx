@@ -51,7 +51,7 @@ export function ExerciseView({ exercise, nextExercise, goal, setNumber, exercise
       <span aria-live="polite" className="rounded-full border border-white/[0.12] bg-white/[0.035] px-3 py-1.5 text-[10px] text-white/75">Set {setNumber} of {prescription.sets}</span>
     </header>
     <div className="flex min-w-0 items-center gap-3">
-      <div className="grid size-[148px] shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/[0.09] bg-white/[0.035] p-1 sm:size-[164px]"><ExerciseFrames exercise={exercise} nextExercise={nextExercise} /></div>
+      <div className="gym-exercise-stage grid size-[148px] shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/[0.09] bg-white/[0.035] p-1 sm:size-[164px]"><ExerciseFrames exercise={exercise} nextExercise={nextExercise} /></div>
       <div className="min-w-0 flex-1">
         <h2 className="text-[22px] font-medium leading-tight tracking-[-0.04em] text-white/95">{exercise.name}</h2>
         <p className="mt-1 text-[9px] text-white/45">{exercise.primaryMuscle}{exercise.secondaryMuscles.length ? ` · ${exercise.secondaryMuscles.join(" · ")}` : ""}</p>
