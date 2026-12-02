@@ -34,6 +34,8 @@ const PLAYING_HEIGHT = 40;
 const CLASSIC_WINDOW = { w: 206, h: 36 };
 const EXPANDED = { w: 560, h: 360 };
 const EXPANDED_WINDOW = { w: 648, h: 360 };
+const CLOCK_EXPANDED = { w: 560, h: 400 };
+const CLOCK_EXPANDED_WINDOW = { w: 648, h: 400 };
 const APPS_EXPANDED = { w: 560, h: 520 };
 const APPS_EXPANDED_WINDOW = { w: 648, h: 520 };
 const CALENDAR_EXPANDED = { w: 560, h: 560 };
@@ -56,6 +58,7 @@ const ACCESSORY_MS = 300;
 let lastWindowSize = { w: 0, h: 0 };
 type IslandToolId = "chat" | "calendar" | "pomodoro" | "clock" | "apps" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym" | "prayer";
 function getExpandedSizes(tool: IslandToolId) {
+  if (tool === "clock") return { island: CLOCK_EXPANDED, window: CLOCK_EXPANDED_WINDOW };
   if (tool === "apps") return { island: APPS_EXPANDED, window: APPS_EXPANDED_WINDOW };
   if (tool === "calendar") return { island: CALENDAR_EXPANDED, window: CALENDAR_EXPANDED_WINDOW };
   if (tool === "prayer") return { island: PRAYER_EXPANDED, window: PRAYER_EXPANDED_WINDOW };
