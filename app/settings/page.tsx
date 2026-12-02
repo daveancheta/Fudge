@@ -165,11 +165,11 @@ export default function SettingsPage() {
           {orderedNavigationItems.map(({ id, label, icon: Icon }) => {
             const featureId = isExpandedIslandFeature(id) ? id : null;
             const reorderable = featureId !== null && settings.expandedIslandFeatures.includes(featureId);
-            return <div key={id} data-sidebar-feature-id={reorderable ? featureId : undefined} className={`group relative rounded-md ${draggedFeatureId === featureId ? "opacity-50" : ""}`}>
+            return <div key={id} data-sidebar-feature-id={reorderable ? featureId : undefined} className={`group relative rounded-md ${featureId !== null && draggedFeatureId === featureId ? "opacity-50" : ""}`}>
               <button type="button" aria-current={activeSection === id ? "page" : undefined} onClick={() => setActiveSection(id)}
                 style={dropTargetFeatureId === featureId ? { backgroundColor: "rgba(255,255,255,0.12)" } : undefined}
-                className={`group relative flex w-full items-center gap-3 rounded-md py-[9px] pl-3 pr-9 text-left text-[12px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 ${activeSection === id ? "bg-white/[0.08] text-white" : "text-white/48 hover:bg-white/[0.035] hover:text-white/80"}`}>
-                {activeSection === id && <span className="absolute bottom-2 left-0 top-2 w-px bg-white/80" />}<Icon className={`size-[15px] shrink-0 ${activeSection === id ? "text-white" : "text-white/36"}`} strokeWidth={1.7} /><span className="truncate">{label}</span>
+                className={`group relative flex w-full items-center gap-3 rounded-md py-[9px] pl-3 pr-9 text-left text-[12px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 ${activeSection === id ? "bg-white/[0.08] text-white" : "text-white/75 hover:bg-white/[0.035] hover:text-white"}`}>
+                {activeSection === id && <span className="absolute bottom-2 left-0 top-2 w-px bg-white/80" />}<Icon className={`size-[15px] shrink-0 ${activeSection === id ? "text-white" : "text-white/60"}`} strokeWidth={1.7} /><span className="truncate">{label}</span>
               </button>
               {reorderable && featureId && <button type="button" data-sound="skip" aria-label={`Reorder ${label} in Island`} title="Drag to reorder; use arrow keys to move" onPointerDown={(event) => {
                 if (event.button !== 0) return;
