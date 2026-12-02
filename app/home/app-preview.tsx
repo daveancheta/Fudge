@@ -155,6 +155,8 @@ export default function AppPreview({
                   <button type="button" aria-expanded="false" aria-label={"Open Fudge Island. Current tool: " + toolInfo[activeTool].label} onClick={expandPreviewIsland} className="flex h-full w-full cursor-pointer items-center justify-center gap-3 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white sm:px-6">
                     {activeTool === "finance" ? (
                       <span className="font-mono text-[13px] font-medium tabular-nums">{money(balance)}</span>
+                    ) : activeTool === "todo" ? (
+                      <span className="flex items-center gap-2 text-[11px] text-[color:var(--fg)]"><ListChecks aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" /><span className="font-mono text-[13px] font-medium tabular-nums">2</span><span className="text-[9px] opacity-60">remaining</span></span>
                     ) : (
                       <><IslandFace /><time className="font-mono text-[10px] font-medium tabular-nums text-white/70">{clockLabel}</time><span className="flex items-center gap-1 text-[10px] text-white/65"><BatteryMedium aria-hidden="true" className="size-3.5" />84%</span>{mediaPlaying && <Waveform playing color={previewWaveColor} />}</>
                     )}
@@ -271,9 +273,18 @@ function ToolSurface({
   );
 
   if (activeTool === "todo") return (
-    <div className="flex h-full w-full items-center justify-between gap-4 px-3">
-      <div><p className="mb-2 text-[13px]">A short list</p><p className="text-[10px] text-white/65">□ Review the week <span className="mx-2 text-white/20">·</span> □ Take a break</p></div>
-      <span className="text-[10px] text-white/35">Draft</span>
+    <div className="mx-auto flex h-full w-full max-w-[410px] flex-col px-2 py-1">
+      <header className="flex shrink-0 items-end justify-between pb-3">
+        <div><p className="text-[9px] font-medium tracking-[0.12em] text-[color:var(--ac)]">TASKS</p><h2 className="mt-1 text-[19px] font-light tracking-[-0.035em] text-[color:var(--fg)]">Your task list</h2></div>
+        <span className="mb-0.5 rounded-full border border-white/10 px-2.5 py-1 text-[9px] text-[color:var(--fg)] opacity-65">2 remaining</span>
+      </header>
+      <div className="mb-3 flex h-9 shrink-0 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.035] px-3 text-[10px] text-[color:var(--fg)]/40"><Plus aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" />Add a task</div>
+      <div className="space-y-1.5">
+        {[{ text: "Send the weekly note", done: true }, { text: "Pick up groceries", done: false }, { text: "Take a proper break", done: false }].map((task) => <div key={task.text} className="flex min-h-10 items-center gap-3 rounded-lg border border-white/[0.06] bg-white/[0.025] px-3">
+          <span className={`grid size-[17px] shrink-0 place-items-center rounded-full border ${task.done ? "border-[color:var(--ac)] bg-[color:var(--ac)] text-[color:var(--bg)]" : "border-[color:var(--fg)]/30"}`}>{task.done && <Check aria-hidden="true" className="size-3" strokeWidth={2.5} />}</span>
+          <span className={`text-[10px] ${task.done ? "text-[color:var(--fg)]/40 line-through" : "text-[color:var(--fg)]/80"}`}>{task.text}</span>
+        </div>)}
+      </div>
     </div>
   );
 
