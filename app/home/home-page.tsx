@@ -179,7 +179,7 @@ export default function HomePage() {
       <section className="px-5 py-14 sm:px-8 sm:py-20">
         <div className="mx-auto max-w-[1180px]">
           <div className="mb-8 flex flex-col gap-3 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
-            <div><p className="text-[12px] font-medium text-[#52617a]">Coming soon to Microsoft Store</p><h2 className="font-display mt-2 text-[clamp(2rem,4vw,3rem)] tracking-[-.04em]">Put Fudge at the top of your screen.</h2></div>
+            <div><p className="text-[12px] font-medium text-[#52617a]">Coming soon for Windows</p><h2 className="font-display mt-2 text-[clamp(2rem,4vw,3rem)] tracking-[-.04em]">Put Fudge at the top of your screen.</h2></div>
             <p className="max-w-sm text-[12px] leading-5 text-[#667184]">One quick glance for the things you use every day.</p>
           </div>
           <StoreBlock />
@@ -325,9 +325,9 @@ function StoreBlock({ id }: { id?: string }) {
       <div className="flex flex-col gap-4">
         <div><p className="text-[13px] font-semibold text-[#17202e]">Fudge for Windows</p><p className="mt-1 text-[11px] text-[#748095]">A quicker way to get Fudge on your PC.</p></div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <MicrosoftStoreBadge />
+          <WindowsDownloadBadge />
           <div className="flex flex-col">
-            <span className="font-display text-[23px] font-semibold leading-none tracking-[-.03em] text-[#17202e]">$1.99</span>
+            <span className="font-display text-[23px] font-semibold leading-none tracking-[-.03em] text-[#17202e]">₱99</span>
             <span className="mt-1.5 text-[10px] text-[#616d7f]">One-time purchase. No subscription.</span>
           </div>
         </div>
@@ -337,13 +337,11 @@ function StoreBlock({ id }: { id?: string }) {
   );
 }
 
-function MicrosoftStoreBadge() {
+function WindowsDownloadBadge() {
   return (
-    <button type="button" disabled aria-label="Microsoft Store listing coming soon" className="inline-flex h-[52px] shrink-0 items-center gap-3 rounded-[7px] border border-[#373737] bg-[#050505] px-3.5 text-left text-white shadow-[0_2px_5px_rgba(0,0,0,.14)] disabled:cursor-not-allowed">
-      <span aria-hidden="true" className="grid size-[22px] grid-cols-2 gap-[2px]">
-        <span className="bg-[#f35325]" /><span className="bg-[#81bc06]" /><span className="bg-[#05a6f0]" /><span className="bg-[#ffba08]" />
-      </span>
-      <span className="flex flex-col leading-none"><span className="text-[8px] tracking-[.04em] text-white/80">GET IT FROM</span><span className="mt-1 text-[14px] font-medium tracking-[-.03em]">Microsoft Store</span></span>
+    <button type="button" disabled aria-label="Windows download coming soon" className="inline-flex h-[52px] shrink-0 items-center gap-3 rounded-[7px] border border-[#373737] bg-[#050505] px-3.5 text-left text-white shadow-[0_2px_5px_rgba(0,0,0,.14)] disabled:cursor-not-allowed">
+      <WindowsMark className="size-5" />
+      <span className="flex flex-col leading-none"><span className="text-[8px] tracking-[.04em] text-white/80">GET IT FOR</span><span className="mt-1 text-[14px] font-medium tracking-[-.03em]">Windows</span></span>
     </button>
   );
 }
@@ -354,6 +352,6 @@ function FudgeMark() {
   </span>;
 }
 
-function WindowsMark() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 text-[#315deb]" fill="currentColor"><path d="M2 4.9 10 3.8v7.3H2V4.9Zm9.2-1.3L22 2v9.1H11.2V3.6ZM2 12.3h8v7.4L2 18.6v-6.3Zm9.2 0H22v9.1l-10.8-1.5v-7.6Z" /></svg>;
+function WindowsMark({ className = "size-3.5" }: { className?: string }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" className={`${className} text-[#315deb]`} fill="currentColor"><path d="M2 4.9 10 3.8v7.3H2V4.9Zm9.2-1.3L22 2v9.1H11.2V3.6ZM2 12.3h8v7.4L2 18.6v-6.3Zm9.2 0H22v9.1l-10.8-1.5v-7.6Z" /></svg>;
 }
