@@ -3,7 +3,7 @@ import 'dotenv/config'
 import { NextResponse } from 'next/server'
 
 export async function POST() {
-    const id = randomUUID()
+    const id = randomUUID().split("-")[1]
     const res = await fetch('https://quickpayph.com/api/v1/checkouts', {
         method: 'POST',
         headers: {
@@ -15,7 +15,7 @@ export async function POST() {
             amount: 14900, // 149.00 pesos, in centavos
             reference: `order-${id}`,
             description: 'Fudge Checkout',
-            success_url: 'https://fudge-app.vercel.app/hom',
+            success_url: 'https://fudge-app.vercel.app/activation',
             cancel_url: 'https://fudge-app.vercel.app/home',
             metadata: { order_id: id },
         }),
@@ -29,6 +29,7 @@ export async function POST() {
     console.log(checkout.url) // open this URL to pay
 
     return NextResponse.json({
+        id,
         checkout
     })
 }
