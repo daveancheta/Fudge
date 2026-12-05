@@ -3,20 +3,21 @@ import 'dotenv/config'
 import { NextResponse } from 'next/server'
 
 export async function POST() {
+    const id = randomUUID()
     const res = await fetch('https://quickpayph.com/api/v1/checkouts', {
         method: 'POST',
         headers: {
             Authorization: `Bearer ${process.env.QUICKPAY_API_KEY}`,
             'Content-Type': 'application/json',
-            'Idempotency-Key': `order-${randomUUID()}`,
+            'Idempotency-Key': `order-${id}`,
         },
         body: JSON.stringify({
             amount: 14900, // 149.00 pesos, in centavos
-            reference: `order-${randomUUID()}`,
+            reference: `order-${id}`,
             description: 'Fudge Checkout',
             success_url: 'https://fudge-app.vercel.app/hom',
             cancel_url: 'https://fudge-app.vercel.app/home',
-            metadata: { order_id: randomUUID() },
+            metadata: { order_id: id },
         }),
     })
     const checkout = await res.json()
