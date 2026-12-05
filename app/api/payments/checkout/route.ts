@@ -3,7 +3,7 @@ import 'dotenv/config'
 import { NextResponse } from 'next/server'
 
 export async function POST() {
-    const id = randomUUID().split("-")[1]
+    const id = randomUUID().split("-")[1].toLowerCase()
     const res = await fetch('https://quickpayph.com/api/v1/checkouts', {
         method: 'POST',
         headers: {
