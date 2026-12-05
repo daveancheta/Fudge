@@ -1,7 +1,7 @@
 import { activationTable } from "@/db/schema";
 import { db } from "@/index";
 import { randomUUID } from "crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         await db.update(activationTable).set({
             activationCode: activationCode,
             status: 'paid'
-        }).where(eq(activationTable.orderId, id))
+        }).where(and(eq(activationTable.orderId, id), ne(activationTable.status, "paid")))
     }
 
     const [updatedActivation] = await db.select().from(activationTable)
