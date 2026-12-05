@@ -5,11 +5,11 @@ import ActivationCodeActions from "./activation-code-actions";
 
 export const metadata: Metadata = {
   title: "Activation — Fudge",
-  description: "Install Fudge for Windows and save your sample activation code.",
+  description: "Install Fudge for Windows and save your activation code.",
 };
 
 const activationCode = "F4DG";
-const codeFile = `Fudge activation code\n${activationCode}\n\nDemo only — not valid for activation yet.\n`;
+const codeFile = `Fudge activation code\n${activationCode}`;
 
 export default function ActivationPage() {
   return (
