@@ -1,0 +1,59 @@
+.page {
+  font-family: "Bahnschrift", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+
+.statusPill {
+  transform-origin: center;
+  animation: status-pill-expand 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.codeSurface {
+  border: 1px solid rgba(52, 211, 153, 0.38);
+  background: rgba(52, 211, 153, 0.09);
+}
+
+.codeDivider {
+  border-top: 1px dashed rgba(23, 32, 46, 0.22);
+}
+
+.codeSkeleton {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 32px;
+}
+
+.codeSkeleton span {
+  display: block;
+  width: 0.72em;
+  height: 1.45em;
+  border-radius: 0.25rem;
+  background: linear-gradient(90deg, rgba(23, 32, 46, 0.08) 20%, rgba(52, 211, 153, 0.24) 50%, rgba(23, 32, 46, 0.08) 80%);
+  background-size: 220% 100%;
+  animation: code-shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes status-pill-expand {
+  from {
+    opacity: 0;
+    transform: scaleX(0.86);
+  }
+
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes code-shimmer {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statusPill,
+  .codeSkeleton span {
+    animation: none;
+  }
+}
