@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppWindow, ArrowRight, AudioLines, BatteryMedium, BookOpen, Bug, Calculator, CalendarDays, ChartNoAxesCombined, Check, Clock3, Dumbbell, ImagePlus, Lightbulb, ListChecks, MessageSquareText, Palette, Send, Sun, Timer, Volume2, X, type LucideIcon } from "lucide-react";
 import AppPreview, { modes, type ModeId, type ToolId } from "./app-preview";
+import { redirect } from "next/navigation";
+import { DownloadStore } from "@/store/download-store";
 
 const modeCopy: Record<ModeId, { title: string; description: string; action: ToolId; note: string }> = {
   plan: {
@@ -347,8 +349,9 @@ function StoreBlock({ id }: { id?: string }) {
 }
 
 function WindowsDownloadBadge() {
+  const { checkout } = DownloadStore();
   return (
-    <button type="button" aria-disabled="true" tabIndex={-1} aria-label="Windows purchase button preview" className="group inline-flex h-[64px] shrink-0 cursor-pointer items-center gap-3 rounded-[14px] border border-[#27364f] bg-[#17202e] px-5 text-left text-white shadow-[0_7px_18px_rgba(23,32,46,.18)] outline-none transition duration-200 ease-out hover:-translate-y-0.5 hover:border-[#3d5275] hover:bg-[#202d42] hover:shadow-[0_11px_24px_rgba(23,32,46,.24)] active:translate-y-0">
+    <button type="button" onClick={() => checkout()} aria-disabled="true" tabIndex={-1} aria-label="Windows purchase button preview" className="group inline-flex h-[64px] shrink-0 cursor-pointer items-center gap-3 rounded-[14px] border border-[#27364f] bg-[#17202e] px-5 text-left text-white shadow-[0_7px_18px_rgba(23,32,46,.18)] outline-none transition duration-200 ease-out hover:-translate-y-0.5 hover:border-[#3d5275] hover:bg-[#202d42] hover:shadow-[0_11px_24px_rgba(23,32,46,.24)] active:translate-y-0">
       <WindowsMark className="size-5" />
       <span className="flex flex-col leading-none">
         <span className="text-[8px] tracking-[.08em] text-white/65">GET IT FOR</span>
