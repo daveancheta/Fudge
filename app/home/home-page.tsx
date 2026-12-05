@@ -179,7 +179,7 @@ export default function HomePage() {
       <section className="px-5 py-14 sm:px-8 sm:py-20">
         <div className="mx-auto max-w-[1180px]">
           <div className="mb-8 flex flex-col gap-3 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
-            <div><p className="text-[12px] font-medium text-[#52617a]">Coming soon for Windows</p><h2 className="font-display mt-2 text-[clamp(2rem,4vw,3rem)] tracking-[-.04em]">Put Fudge at the top of your screen.</h2></div>
+            <div><p className="text-[12px] font-medium text-[#52617a]">Available now for Windows</p><h2 className="font-display mt-2 text-[clamp(2rem,4vw,3rem)] tracking-[-.04em]">Put Fudge at the top of your screen.</h2></div>
             <p className="max-w-sm text-[12px] leading-5 text-[#667184]">One quick glance for the things you use every day.</p>
           </div>
           <StoreBlock />
@@ -321,27 +321,41 @@ function ModeSurface({ mode }: { mode: ModeId }) {
 
 function StoreBlock({ id }: { id?: string }) {
   return (
-    <div id={id} className="scroll-mt-8 rounded-[18px] border border-[#dce2ec] bg-white p-4 shadow-[0_4px_16px_rgba(23,40,68,.045)] sm:p-5 lg:min-w-[445px]">
-      <div className="flex flex-col gap-4">
-        <div><p className="text-[13px] font-semibold text-[#17202e]">Fudge for Windows</p><p className="mt-1 text-[11px] text-[#748095]">A quicker way to get Fudge on your PC.</p></div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <WindowsDownloadBadge />
-          <div className="flex flex-col">
-            <span className="font-display text-[23px] font-semibold leading-none tracking-[-.03em] text-[#17202e]">₱99</span>
-            <span className="mt-1.5 text-[10px] text-[#616d7f]">One-time purchase. No subscription.</span>
+    <div id={id} className="relative isolate scroll-mt-8 overflow-hidden rounded-[26px] border border-[#dce3f0] bg-[linear-gradient(145deg,#fff_0%,#f8faff_55%,#eff3fb_100%)] p-5 shadow-[0_14px_34px_rgba(23,40,68,.08)] sm:p-7 lg:min-w-[445px]">
+      <div className="relative">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span className="grid size-[54px] shrink-0 place-items-center rounded-[18px] border border-[#e2e8f2] bg-white shadow-[0_5px_15px_rgba(23,40,68,.07)]">
+              <WindowsMark className="size-[22px]" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[.13em] text-[#61718d]">Fudge for Windows</p>
+              <p className="mt-1.5 text-[13px] font-semibold tracking-[-.01em] text-[#17202e]">Your day, in better flow.</p>
+            </div>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="font-display text-[28px] font-semibold leading-none tracking-[-.055em] text-[#101722]">₱149</p>
+            <p className="mt-2 text-[10px] text-[#758196]">one-time</p>
           </div>
         </div>
+        <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <WindowsDownloadBadge />
+          <p className="text-[11px] leading-[1.9] text-[#52617a]">No subscription.<br />Secure checkout by QuickPay.</p>
+        </div>
       </div>
-      <p className="mt-3 text-[10px] text-[#7b8798]">Store listing coming soon.</p>
     </div>
   );
 }
 
 function WindowsDownloadBadge() {
   return (
-    <button type="button" disabled aria-label="Windows download coming soon" className="inline-flex h-[52px] shrink-0 items-center gap-3 rounded-[7px] border border-[#373737] bg-[#050505] px-3.5 text-left text-white shadow-[0_2px_5px_rgba(0,0,0,.14)] disabled:cursor-not-allowed">
+    <button type="button" aria-disabled="true" tabIndex={-1} aria-label="Windows purchase button preview" className="group inline-flex h-[64px] shrink-0 cursor-pointer items-center gap-3 rounded-[14px] border border-[#27364f] bg-[#17202e] px-5 text-left text-white shadow-[0_7px_18px_rgba(23,32,46,.18)] outline-none transition duration-200 ease-out hover:-translate-y-0.5 hover:border-[#3d5275] hover:bg-[#202d42] hover:shadow-[0_11px_24px_rgba(23,32,46,.24)] active:translate-y-0">
       <WindowsMark className="size-5" />
-      <span className="flex flex-col leading-none"><span className="text-[8px] tracking-[.04em] text-white/80">GET IT FOR</span><span className="mt-1 text-[14px] font-medium tracking-[-.03em]">Windows</span></span>
+      <span className="flex flex-col leading-none">
+        <span className="text-[8px] tracking-[.08em] text-white/65">GET IT FOR</span>
+        <span className="mt-1 text-[15px] font-semibold tracking-[-.03em]">Windows</span>
+      </span>
+      <ArrowRight aria-hidden="true" className="ml-1 size-[17px] text-[#8faaff] transition-transform duration-200 group-hover:translate-x-1" />
     </button>
   );
 }
