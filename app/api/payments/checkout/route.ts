@@ -30,7 +30,7 @@ export async function POST() {
         throw new Error(`${checkout.error}: ${checkout.message}`)
     }
 
-    await db.insert(usersTable).values({ id: randomUUID(), activationCode: id })
+    await db.insert(usersTable).values({ id: randomUUID(), activationCode: id, paymentUrl: checkout.url })
 
     console.log(checkout.url) // open this URL to pay
 
