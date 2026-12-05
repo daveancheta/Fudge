@@ -1,6 +1,6 @@
-import { integer, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
 export const usersTable = pgTable("Activation", {
-    id: integer().primaryKey().generatedAlwaysAsIdentity(),
-    activationCode: integer().notNull(),
+    id: text().primaryKey(),
+    activationCode: varchar().notNull(),
     createdAt: timestamp().defaultNow()
 });

@@ -1,6 +1,10 @@
+import { usersTable } from '@/db/schema';
 import { randomUUID } from 'crypto'
 import 'dotenv/config'
+import { drizzle } from 'drizzle-orm/neon-http';
 import { NextResponse } from 'next/server'
+
+const db = drizzle(process.env.DATABASE_URL!);
 
 export async function POST() {
     const id = randomUUID().split("-")[1].toLowerCase()
@@ -25,6 +29,8 @@ export async function POST() {
     if (!res.ok) {
         throw new Error(`${checkout.error}: ${checkout.message}`)
     }
+
+    await db.insert(usersTable).values({ id: randomUUID(), activationCode: id })
 
     console.log(checkout.url) // open this URL to pay
 
