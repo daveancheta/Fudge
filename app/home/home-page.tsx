@@ -335,12 +335,11 @@ function StoreBlock({ id }: { id?: string }) {
           </div>
           <div className="shrink-0 text-right">
             <p className="font-display text-[28px] font-semibold leading-none tracking-[-.055em] text-[#101722]">₱149</p>
-            <p className="mt-2 text-[10px] text-[#758196]">one-time</p>
           </div>
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
           <WindowsDownloadBadge />
-          <p className="text-[11px] leading-[1.9] text-[#52617a]">No subscription.<br />Secure checkout by QuickPay.</p>
+          <p className="text-[11px] leading-[1.9] text-[#52617a]">No subscription.<br />One-time purchase.</p>
         </div>
       </div>
     </div>
