@@ -74,7 +74,7 @@ export default function ActivationPage() {
 
           <section aria-labelledby="activation-code-title" className="flex h-full flex-col rounded-[18px] border border-[#dce2ec] bg-[#f3f6fa] p-5 sm:p-6">
             <h2 id="activation-code-title" className="text-[15px] font-semibold text-[#25334a]">
-              Sample activation code
+              Activation code
             </h2>
 
             <p className="mt-5 rounded-[11px] border border-[#dce2ec] bg-white px-4 py-4 text-center font-mono text-[32px] font-semibold tabular-nums tracking-[.18em] text-[#17202e]">
