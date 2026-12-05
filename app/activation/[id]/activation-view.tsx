@@ -138,7 +138,7 @@ export default function ActivationPage({ id }: { id: string }) {
                                         ? "Download started"
                                         : downloadState === "error"
                                             ? "Try download again"
-                                            : "Download MSI"}
+                                            : "Download Fudge for Windows"}
                                 {!isInstallerBusy && downloadState === "idle" && (
                                     <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
                                 )}
