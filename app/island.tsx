@@ -5,7 +5,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
-import { AppWindow, ArrowUp, BatteryMedium, BellRing, BookOpen, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Volume1, Volume2, type LucideIcon } from "lucide-react";
+import { AppWindow, ArrowUp, BatteryMedium, BellRing, BookOpen, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, Dumbbell, KeyRound, ListChecks, MessageSquareText, Pause, Play, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Volume1, Volume2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ClockIslandTools } from "@/components/clock-island-tools";
@@ -531,6 +531,17 @@ export default function Island() {
     reply("I work offline. I can list installed apps, open or close an app, open settings, and control the music shown above.");
   };
 
+  const openActivationWindow = () => {
+    if (isTauri()) {
+      void invoke("open_activation_window").catch((error) => {
+        console.error("Could not open the activation window:", error);
+      });
+      return;
+    }
+
+    window.open("/activate", "_blank", "popup,width=460,height=620");
+  };
+
   const sendMessage = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = message.trim();
@@ -577,6 +588,10 @@ export default function Island() {
             <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-3">
               <div className="flex items-center gap-2.5"><img src="/fudge-app-icon.png" alt="" width="36" height="36" className="size-9 rounded-[10px]" /><span className="text-[12px] font-medium tracking-[-0.02em] text-white/90">Fudge</span>
               </div>
+              <button type="button" onClick={openActivationWindow} className="flex items-center gap-1.5 rounded-lg border border-white/[0.12] px-2.5 py-1.5 text-[10px] text-white/70 transition hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 active:scale-[0.98]">
+                <KeyRound aria-hidden="true" className="size-3.5" />
+                Activate
+              </button>
             </header>
             <nav aria-label="Expanded sections" className="flex h-10 shrink-0 items-center justify-between border-b border-white/[0.08] px-5">
               <button data-sound="skip" type="button" aria-pressed={activeTool === "chat"} onClick={() => navigateToTool("chat")} className={`rounded-md px-2.5 py-1.5 text-[11px] transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-[color:var(--fg)]/70 ${activeTool === "chat" ? themeId === "white" ? "bg-[color:var(--fg)] text-[color:var(--bg)]" : "bg-white text-black" : "text-white/55 hover:bg-white/[0.06] hover:text-white"}`}>Chat</button>

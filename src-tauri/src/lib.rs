@@ -1063,6 +1063,34 @@ async fn open_settings(app: tauri::AppHandle) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
+#[tauri::command]
+async fn open_activation_window(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("activation") {
+        window.show().map_err(|error| error.to_string())?;
+        window.set_focus().map_err(|error| error.to_string())?;
+        return Ok(());
+    }
+
+    let url = if cfg!(debug_assertions) {
+        tauri::WebviewUrl::External(
+            "http://localhost:3000/activate"
+                .parse::<tauri::Url>()
+                .map_err(|error| error.to_string())?,
+        )
+    } else {
+        tauri::WebviewUrl::App("activate.html".into())
+    };
+
+    tauri::WebviewWindowBuilder::new(&app, "activation", url)
+        .title("Activate Fudge")
+        .inner_size(460.0, 620.0)
+        .min_inner_size(400.0, 500.0)
+        .center()
+        .build()
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1105,7 +1133,8 @@ pub fn run() {
             start_meeting_audio_capture,
             stop_meeting_audio_capture,
             set_island_bounds,
-            open_settings
+            open_settings,
+            open_activation_window
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
