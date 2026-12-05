@@ -35,7 +35,7 @@ export default function ActivationPage() {
             Set up your space.
           </h1>
           <p className="mt-3 text-[15px] leading-6 text-[#5e697a]">
-            Install Fudge and keep your sample activation code close by.
+            Install Fudge and keep your activation code close by.
           </p>
         </div>
 
@@ -86,10 +86,6 @@ export default function ActivationPage() {
             </div>
           </section>
         </div>
-
-        <p className="mt-5 text-[13px] leading-5 text-[#596477]">
-          Demo only: this code does not activate the app. Real activation codes will be provided when the feature is ready.
-        </p>
       </section>
     </main>
   );
