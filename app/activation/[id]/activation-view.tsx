@@ -1,17 +1,83 @@
 "use client"
 import Image from "next/image";
-import { ArrowDownToLine, ArrowRight } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, Check, LoaderCircle, RefreshCw } from "lucide-react";
 import ActivationCodeActions from "../activation-code-actions";
 import { DownloadStore } from "@/store/download-store";
 import { useEffect, useState } from "react";
 
 export default function ActivationPage({ id }: { id: string }) {
-    const codeFile = `Fudge activation code\n${id.toUpperCase()}`;
-    const { confirmPayment, activation } = DownloadStore()
+    const confirmPayment = DownloadStore((state) => state.confirmPayment);
+    const activation = DownloadStore((state) => state.activation);
+    const [verification, setVerification] = useState<{
+        orderId: string;
+        status: "loading" | "error" | "complete";
+        message?: string;
+    } | null>(null);
+    const [retryCount, setRetryCount] = useState(0);
+    const [downloadState, setDownloadState] = useState<"idle" | "loading" | "complete" | "error">("idle");
+    const [downloadError, setDownloadError] = useState<string | null>(null);
 
     useEffect(() => {
-        confirmPayment(id)
-    }, [id])
+        let isCurrent = true;
+
+        void confirmPayment(id)
+            .then(() => {
+                if (isCurrent) setVerification({ orderId: id, status: "complete" });
+            })
+            .catch((reason: unknown) => {
+                if (isCurrent) {
+                    setVerification({
+                        orderId: id,
+                        status: "error",
+                        message: reason instanceof Error ? reason.message : "Could not verify this payment."
+                    });
+                }
+            });
+
+        return () => {
+            isCurrent = false;
+        };
+    }, [confirmPayment, id, retryCount]);
+
+    const isLoading = verification?.orderId !== id || verification.status === "loading";
+    const error = verification?.orderId === id && verification.status === "error"
+        ? verification.message ?? "Could not verify this payment."
+        : null;
+    const activationCode = activation?.updatedActivation.activationCode;
+    const verifiedCode = activation?.checkout.status === "paid"
+        && activation.updatedActivation.status === "paid"
+        ? activationCode
+        : null;
+    const hasVerifiedCode = typeof verifiedCode === "string" && verifiedCode.length > 0;
+    const codeFile = hasVerifiedCode ? `Fudge activation code\n${verifiedCode.toUpperCase()}` : "";
+    const isInstallerBusy = isLoading || downloadState === "loading";
+    const retryPaymentCheck = () => {
+        setVerification({ orderId: id, status: "loading" });
+        setRetryCount((count) => count + 1);
+    };
+    const downloadInstaller = async () => {
+        setDownloadState("loading");
+        setDownloadError(null);
+
+        try {
+            const response = await fetch("/downloads/Fudge_0.1.0_x64_en-US.msi");
+            if (!response.ok) throw new Error(`Installer download failed (${response.status}).`);
+
+            const installer = await response.blob();
+            const downloadUrl = URL.createObjectURL(installer);
+            const link = document.createElement("a");
+            link.href = downloadUrl;
+            link.download = "Fudge_0.1.0_x64_en-US.msi";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+            setDownloadState("complete");
+        } catch (reason) {
+            setDownloadState("error");
+            setDownloadError(reason instanceof Error ? reason.message : "Could not download the installer.");
+        }
+    };
 
     return (
         <main className="min-h-dvh overflow-y-auto bg-[#f8f9fc] text-[#151821]">
@@ -62,15 +128,40 @@ export default function ActivationPage({ id }: { id: string }) {
                             Open the downloaded file to install Fudge.
                         </p>
 
-                        <a
-                            href="/downloads/Fudge_0.1.0_x64-setup.exe"
-                            download
-                            className="group mt-auto inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-[11px] bg-[#17202e] px-4 text-[14px] font-semibold text-white shadow-[0_2px_5px_rgba(0,0,0,.14)] outline-none transition duration-200 hover:-translate-y-0.5 hover:bg-[#315deb] hover:shadow-[0_6px_14px_rgba(23,40,68,.18)] focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2 active:translate-y-0"
-                        >
-                            <ArrowDownToLine aria-hidden="true" className="size-4" />
-                            Download installer
-                            <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
-                        </a>
+                        <div className="mt-auto">
+                            <button
+                                type="button"
+                                onClick={() => void downloadInstaller()}
+                                disabled={isInstallerBusy}
+                                aria-busy={isInstallerBusy}
+                                className="group inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-[11px] bg-[#17202e] px-4 text-[14px] font-semibold text-white shadow-[0_2px_5px_rgba(0,0,0,.14)] outline-none transition duration-200 hover:-translate-y-0.5 hover:bg-[#315deb] hover:shadow-[0_6px_14px_rgba(23,40,68,.18)] focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2 active:translate-y-0 disabled:cursor-wait disabled:opacity-80"
+                            >
+                                {isInstallerBusy ? (
+                                    <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                                ) : downloadState === "complete" ? (
+                                    <Check aria-hidden="true" className="size-4" />
+                                ) : (
+                                    <ArrowDownToLine aria-hidden="true" className="size-4" />
+                                )}
+                                {isLoading
+                                    ? "Loading activation page…"
+                                    : downloadState === "loading"
+                                        ? "Downloading MSI…"
+                                    : downloadState === "complete"
+                                        ? "Download started"
+                                        : downloadState === "error"
+                                            ? "Try download again"
+                                            : "Download MSI installer"}
+                                {downloadState === "idle" && !isLoading && (
+                                    <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
+                                )}
+                            </button>
+                            {downloadError ? (
+                                <p role="alert" className="mt-2 text-[13px] leading-5 text-[#8b3030]">{downloadError}</p>
+                            ) : downloadState === "complete" ? (
+                                <p role="status" className="mt-2 text-[13px] leading-5 text-[#4b5a70]">Check your downloads for the MSI installer.</p>
+                            ) : null}
+                        </div>
                     </section>
 
                     <section aria-labelledby="activation-code-title" className="flex h-full flex-col rounded-[18px] border border-[#dce2ec] bg-[#f3f6fa] p-5 sm:p-6">
@@ -78,12 +169,52 @@ export default function ActivationPage({ id }: { id: string }) {
                             Activation code
                         </h2>
 
-                        <p className="mt-5 rounded-[11px] border border-[#dce2ec] bg-white px-4 py-4 text-center font-mono text-[32px] font-semibold tabular-nums tracking-[.18em] text-[#17202e]">
-                            {activation?.updatedActivation.activationCode.toUpperCase()}
-                        </p>
+                        <div className="mt-5 flex min-h-[112px] flex-col justify-center">
+                            {isLoading ? (
+                                <div role="status" className="flex items-center justify-center gap-2 text-[14px] font-medium text-[#4b5a70]">
+                                    <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                                    Checking your payment…
+                                </div>
+                            ) : error ? (
+                                <div role="alert" className="text-center">
+                                    <p className="text-[14px] leading-5 text-[#8b3030]">{error}</p>
+                                    <button
+                                        type="button"
+                                        onClick={retryPaymentCheck}
+                                        className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-[#cfd8e8] bg-white px-3 text-[13px] font-semibold text-[#25334a] outline-none transition-colors hover:bg-[#f8f9fc] focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2 active:bg-[#eef2fb]"
+                                    >
+                                        <RefreshCw aria-hidden="true" className="size-4" />
+                                        Try again
+                                    </button>
+                                </div>
+                            ) : hasVerifiedCode ? (
+                                <p className="rounded-[11px] border border-[#dce2ec] bg-white px-4 py-4 text-center font-mono text-[32px] font-semibold tabular-nums tracking-[.18em] text-[#17202e]">
+                                    {verifiedCode.toUpperCase()}
+                                </p>
+                            ) : (
+                                <div role="status" className="text-center">
+                                    <p className="text-[14px] leading-5 text-[#4b5a70]">
+                                        Payment is not confirmed yet. Check again after completing payment.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={retryPaymentCheck}
+                                        className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-[#cfd8e8] bg-white px-3 text-[13px] font-semibold text-[#25334a] outline-none transition-colors hover:bg-[#f8f9fc] focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2 active:bg-[#eef2fb]"
+                                    >
+                                        <RefreshCw aria-hidden="true" className="size-4" />
+                                        Check again
+                                    </button>
+                                </div>
+                            )}
+                        </div>
 
                         <div className="mt-auto pt-5">
-                            <ActivationCodeActions code={activation?.updatedActivation.activationCode.toUpperCase() as string} codeFile={codeFile} />
+                            {hasVerifiedCode && !isLoading && !error && (
+                                <ActivationCodeActions
+                                    code={verifiedCode.toUpperCase()}
+                                    codeFile={codeFile}
+                                />
+                            )}
                         </div>
                     </section>
                 </div>
