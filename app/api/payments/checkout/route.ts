@@ -15,7 +15,7 @@ export async function POST() {
             amount: 14900, // 149.00 pesos, in centavos
             reference: `order-${id}`,
             description: 'Fudge Checkout',
-            success_url: 'https://fudge-app.vercel.app/activation',
+            success_url: `https://fudge-app.vercel.app/actvation/${id}`,
             cancel_url: 'https://fudge-app.vercel.app/home',
             metadata: { order_id: id },
         }),

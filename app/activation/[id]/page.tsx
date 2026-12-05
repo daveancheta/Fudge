@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { ArrowDownToLine, ArrowRight } from "lucide-react";
-import ActivationCodeActions from "./activation-code-actions";
+import ActivationCodeActions from "../activation-code-actions";
 
 export const metadata: Metadata = {
   title: "Activation — Fudge",
   description: "Install Fudge for Windows and save your activation code.",
 };
 
-const activationCode = "F4DG";
-const codeFile = `Fudge activation code\n${activationCode}`;
+export default async function ActivationPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const codeFile = `Fudge activation code\n${id.toUpperCase()}`;
 
-export default function ActivationPage() {
   return (
     <main className="min-h-dvh overflow-y-auto bg-[#f8f9fc] text-[#151821]">
       <header className="mx-auto flex w-full max-w-[1180px] items-center justify-between border-b border-[#e1e6ef] px-5 py-4 sm:px-8 sm:py-5">
@@ -78,11 +78,11 @@ export default function ActivationPage() {
             </h2>
 
             <p className="mt-5 rounded-[11px] border border-[#dce2ec] bg-white px-4 py-4 text-center font-mono text-[32px] font-semibold tabular-nums tracking-[.18em] text-[#17202e]">
-              {activationCode}
+              {id.toUpperCase()}
             </p>
 
             <div className="mt-auto pt-5">
-              <ActivationCodeActions code={activationCode} codeFile={codeFile} />
+              <ActivationCodeActions code={id} codeFile={codeFile} />
             </div>
           </section>
         </div>
