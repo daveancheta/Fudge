@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "991d5817-8ed5-401b-9707-4090079acb58",
+  "prevIds": [
+    "cf002d99-9fe1-4bcd-a64f-e50fd96917ce"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "DownloadEvent",
+        "ipHash"
+      ],
+      "writes": [
+        "s|col|public.DownloadEvent.ipHash",
+        "n|col|public.DownloadEvent.ipHash",
+        "e|col|public.DownloadEvent.ipHash"
+      ],
+      "reads": [
+        "n|tbl|public.DownloadEvent",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "DownloadEvent",
+        "name": "ipHash",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

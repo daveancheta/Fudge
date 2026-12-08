@@ -18,6 +18,7 @@ export const downloadEventsTable = pgTable("DownloadEvent", {
     country: varchar({ length: 2 }),
     countryRegion: varchar({ length: 32 }),
     city: text(),
+    ipHash: varchar({ length: 64 }),
     referrerOrigin: text(),
     referrerPath: text(),
     acceptLanguage: varchar({ length: 255 }),

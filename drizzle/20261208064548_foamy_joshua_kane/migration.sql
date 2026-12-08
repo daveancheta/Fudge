@@ -1,0 +1,1 @@
+ALTER TABLE "DownloadEvent" ADD COLUMN "ipHash" varchar(64);
