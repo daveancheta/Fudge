@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppWindow, ArrowRight, AudioLines, BatteryMedium, BookOpen, Bug, Calculator, CalendarDays, ChartNoAxesCombined, Check, Clock3, Dumbbell, ImagePlus, Lightbulb, ListChecks, MessageSquareText, Palette, Send, Sun, Timer, Volume2, X, type LucideIcon } from "lucide-react";
 import AppPreview, { modes, type ModeId, type ToolId } from "./app-preview";
 import { redirect } from "next/navigation";
-import { DownloadStore } from "@/store/download-store";
 
 const modeCopy: Record<ModeId, { title: string; description: string; action: ToolId; note: string }> = {
   plan: {
@@ -332,33 +331,32 @@ function StoreBlock({ id }: { id?: string }) {
             </span>
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-[.13em] text-[#61718d]">Fudge for Windows</p>
-              <p className="mt-1.5 text-[13px] font-semibold tracking-[-.01em] text-[#17202e]">Your day, in better flow.</p>
+              <p className="mt-1.5 text-[13px] font-semibold tracking-[-.01em] text-[#17202e]">Free download</p>
             </div>
           </div>
           <div className="shrink-0 text-right">
-            <p className="font-display text-[28px] font-semibold leading-none tracking-[-.055em] text-[#101722]">₱149</p>
+            <p className="font-display text-[20px] font-semibold leading-none tracking-[-.04em] text-[#101722]">FREE</p>
           </div>
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <WindowsDownloadBadge />
-          <p className="text-[11px] leading-[1.9] text-[#52617a]">No subscription.<br />One-time purchase.</p>
+          <WindowsDownloadLink href="/downloads/Fudge_0.1.0_x64-setup.exe" label="EXE installer" />
+          <WindowsDownloadLink href="/downloads/Fudge_0.1.0_x64_en-US.msi" label="MSI installer" />
         </div>
       </div>
     </div>
   );
 }
 
-function WindowsDownloadBadge() {
-  const { checkout } = DownloadStore();
+function WindowsDownloadLink({ href, label }: { href: string; label: string }) {
   return (
-    <button type="button" onClick={() => checkout()} aria-disabled="true" tabIndex={-1} aria-label="Windows purchase button preview" className="group inline-flex h-[64px] shrink-0 cursor-pointer items-center gap-3 rounded-[14px] border border-[#27364f] bg-[#17202e] px-5 text-left text-white shadow-[0_7px_18px_rgba(23,32,46,.18)] outline-none transition duration-200 ease-out hover:-translate-y-0.5 hover:border-[#3d5275] hover:bg-[#202d42] hover:shadow-[0_11px_24px_rgba(23,32,46,.24)] active:translate-y-0">
+    <a href={href} download className="group inline-flex h-[64px] shrink-0 items-center gap-3 rounded-[14px] border border-[#27364f] bg-[#17202e] px-5 text-left text-white shadow-[0_7px_18px_rgba(23,32,46,.18)] outline-none transition duration-200 ease-out hover:-translate-y-0.5 hover:border-[#3d5275] hover:bg-[#202d42] hover:shadow-[0_11px_24px_rgba(23,32,46,.24)] active:translate-y-0">
       <WindowsMark className="size-5" />
       <span className="flex flex-col leading-none">
-        <span className="text-[8px] tracking-[.08em] text-white/65">GET IT FOR</span>
-        <span className="mt-1 text-[15px] font-semibold tracking-[-.03em]">Windows</span>
+        <span className="text-[8px] tracking-[.08em] text-white/65">FREE DOWNLOAD</span>
+        <span className="mt-1 text-[15px] font-semibold tracking-[-.03em]">{label}</span>
       </span>
       <ArrowRight aria-hidden="true" className="ml-1 size-[17px] text-[#8faaff] transition-transform duration-200 group-hover:translate-x-1" />
-    </button>
+    </a>
   );
 }
 
