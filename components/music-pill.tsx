@@ -1,6 +1,6 @@
 "use client";
 
-import { BatteryMedium } from "lucide-react";
+import { BatteryIndicator } from "@/components/battery-indicator";
 
 type MusicPillProps = {
   title: string;
@@ -43,7 +43,7 @@ export function MusicPill({ title, artist, albumArt, isPlaying, waveColor, extra
         <span className="flex h-[6px] items-center gap-px">{[2, 4, 6, 4, 2].map((height, index) => <span key={index} className="w-[1.5px] rounded-full bg-[color:var(--fg)]" style={{ height }} />)}</span>
       </span>}
       {extraContent === "time" && <time className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-[color:var(--fg)]">{timeLabel}</time>}
-      {extraContent === "battery" && <span className="flex shrink-0 items-center gap-1 text-[color:color-mix(in_srgb,var(--fg)_78%,transparent)]"><BatteryMedium aria-hidden="true" className="size-3.5" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null || batteryPercentage === undefined ? "--" : `${batteryPercentage}%`}</span></span>}
+      {extraContent === "battery" && <span className="flex shrink-0 items-center gap-1.5 text-[color:color-mix(in_srgb,var(--fg)_78%,transparent)]"><BatteryIndicator percentage={batteryPercentage ?? null} /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null || batteryPercentage === undefined ? "--" : `${batteryPercentage}%`}</span></span>}
     </div>
   );
 }

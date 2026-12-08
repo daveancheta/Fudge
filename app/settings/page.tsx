@@ -39,6 +39,7 @@ import islandThemeStyles from "../island-theme.module.css";
 import { getIslandTheme, ISLAND_THEMES, type IslandTheme, type IslandThemeId } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 import { useBatteryPercentage } from "@/lib/use-battery-percentage";
+import { BatteryIndicator } from "@/components/battery-indicator";
 import { playButton, playSlider, playSwitch } from "@/lib/uiSound";
 import { DEFAULT_PRAYERS, FINANCE_COUNTRIES, getCollapsedContentWidth, MAX_COLLAPSED_CONTENT_COUNT, MAX_PRAYER_TEXT_LENGTH, MAX_PRAYER_TITLE_LENGTH, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS, REQUIRED_MUSIC_CONTENT, resetFudgeSettingsSection, type CollapsedContent, type ExpandedIslandFeature, type FinanceCountry, type FudgeSettings, type MusicContent, type PrayerPeriod, type SettingsSectionId } from "@/lib/fudge-settings";
 import { findHotkeyConflict, hotkeyFromEvent } from "@/lib/hotkeys";
@@ -704,7 +705,7 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/wallpaper.jpg')" }} />
         <div className="absolute inset-0 bg-black/20" />
       <span data-theme={themeId} data-style={settings.islandStyle} style={{ width: contentWidth, height: settings.islandStyle === "classic" ? 36 : 34, marginTop: settings.islandStyle === "floating" ? 28 : 0, "--bg": selectedTheme.bg, "--fg": selectedTheme.fg, "--ac": selectedTheme.accent, "--f": "24px" } as CSSProperties} className={`${islandThemeStyles.themePreviewIsland} relative z-10`}>
-          <div className={`flex items-center justify-center ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>{collapsedContents.map((content) => content === "face" ? <PreviewFace key={content} theme={selectedTheme} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-[color:var(--fg)]">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-[color:var(--fg)]"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}</div>
+          <div className={`flex items-center justify-center ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>{collapsedContents.map((content) => content === "face" ? <PreviewFace key={content} theme={selectedTheme} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-[color:var(--fg)]">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-[color:var(--fg)]"><BatteryIndicator percentage={batteryPercentage} /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}</div>
         </span>
       </div>
       <IslandThemePicker themeId={themeId} setTheme={setTheme} />
