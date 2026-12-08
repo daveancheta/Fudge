@@ -31,6 +31,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { emit } from "@tauri-apps/api/event";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import packageJson from "@/package.json";
 import { useFudgeSettings } from "@/lib/use-fudge-settings";
@@ -100,6 +101,7 @@ const fixedNavigationIds: SectionId[] = ["general", "island", "appearance", "mus
 const settingSearchIndex: { label: string; keywords: string; section: SectionId; targetId: string }[] = [
   { label: "Launch at startup", keywords: "launch startup autostart open windows", section: "general", targetId: "setting-launch-at-startup" },
   { label: "Always on top", keywords: "topmost window", section: "island", targetId: "setting-always-on-top" },
+  { label: "Auto-hide Island", keywords: "hide island hover top edge reveal collapse", section: "island", targetId: "setting-hide-when-collapsed" },
   { label: "Island pages", keywords: "carousel reorder visibility show hide pages", section: "island", targetId: "setting-island-pages" },
   { label: "Island theme", keywords: "color theme palette preview", section: "appearance", targetId: "setting-island-theme" },
   { label: "Island style", keywords: "classic floating position edge", section: "appearance", targetId: "setting-island-style" },
@@ -436,6 +438,11 @@ function IslandSettings({ settings, saveSettings }: { settings: FudgeSettings; s
   };
   return <section className="max-w-[720px]">
     <SettingsSwitch id="setting-always-on-top" label="Always on top" description="Keep the Island above other windows." checked={settings.alwaysOnTop} onChange={(enabled) => void setAlwaysOnTop(enabled)} disabled={!isTauri()} disabledReason="Available in the Windows desktop app." />
+    <SettingsSwitch id="setting-hide-when-collapsed" label="Auto-hide Island" description="Keep the Island hidden while idle. Move your pointer to the top edge to reveal it; expand it to keep it visible while you use it." checked={settings.hideWhenCollapsed} onChange={(enabled) => {
+      if (saveSettings({ ...settings, hideWhenCollapsed: enabled }) && isTauri()) {
+        void emit("fudge-auto-hide-updated", { enabled }).catch((reason) => console.error("Could not update Island auto-hide:", reason));
+      }
+    }} disabled={!isTauri()} disabledReason="Available in the Windows desktop app." />
     {error && <p role="alert" className="mt-2 text-[10px] text-amber-100/85">{error}</p>}
     <div id="setting-island-pages" tabIndex={-1} className="mt-7 border-y border-white/[0.08] py-5">
       <div className="flex flex-wrap items-center justify-between gap-4">

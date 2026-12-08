@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
+import { currentMonitor, cursorPosition, getCurrentWindow } from "@tauri-apps/api/window";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { AppWindow, ArrowUp, AudioLines, BatteryMedium, BellRing, BookOpen, Calculator, CalendarDays, ChartNoAxesCombined, Clock3, Dumbbell, KeyRound, ListChecks, MessageSquareText, Pause, Play, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Volume1, Volume2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -157,6 +157,7 @@ export default function Island() {
   const [expanded, setExpanded] = useState(false);
   const [renderExpanded, setRenderExpanded] = useState(false);
   const [compactVisible, setCompactVisible] = useState(true);
+  const [autoHidePhase, setAutoHidePhase] = useState<"idle" | "hiding" | "revealing">("idle");
   const [accessoriesMounted, setAccessoriesMounted] = useState(false);
   const [accessoriesVisible, setAccessoriesVisible] = useState(false);
   const [message, setMessage] = useState("");
@@ -213,6 +214,14 @@ export default function Island() {
   const expandingRef = useRef(false);
   const collapsingRef = useRef(false);
   const compactWindowSizeRef = useRef({ w: 0, h: 0 });
+  const autoHiddenRef = useRef(false);
+  const revealInProgressRef = useRef(false);
+  const autoHideEnabledRef = useRef(false);
+  const expandedRef = useRef(expanded);
+  expandedRef.current = expanded;
+  const previousAutoHideSettingRef = useRef<boolean | null>(null);
+  const windowInitializedRef = useRef(false);
+  const revealMonitorRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
   const transitionTimersRef = useRef<number[]>([]);
   const clearTransitionTimers = () => {
     transitionTimersRef.current.forEach((timer) => window.clearTimeout(timer));
@@ -283,6 +292,109 @@ export default function Island() {
     void invoke("set_island_always_on_top", { enabled: settings.alwaysOnTop })
       .catch((error) => console.error("Could not apply the always-on-top setting:", error));
   }, [isLoaded, settings.alwaysOnTop]);
+  useEffect(() => {
+    if (!isLoaded || !isTauri() || !settings.hideWhenCollapsed) return;
+    let active = true;
+    const pollPointer = async () => {
+      if (!active || !autoHiddenRef.current || revealInProgressRef.current) return;
+      const bounds = revealMonitorRef.current;
+      if (!bounds) return;
+      try {
+        const cursor = await cursorPosition();
+        if (!active || cursor.x < bounds.x || cursor.x > bounds.x + bounds.width || cursor.y > bounds.y + 4) return;
+        revealInProgressRef.current = true;
+        const win = getCurrentWindow();
+        const size = compactWindowSizeRef.current;
+        await placeWindow(size.w, size.h, settings.islandStyle);
+        await win.show();
+        autoHiddenRef.current = false;
+        setAutoHidePhase("revealing");
+        window.setTimeout(() => setAutoHidePhase("idle"), 420);
+      } catch (error) {
+        console.error("Could not reveal the collapsed Island:", error);
+      } finally {
+        revealInProgressRef.current = false;
+      }
+    };
+    const timer = window.setInterval(() => void pollPointer(), 120);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [isLoaded, settings.hideWhenCollapsed, settings.islandStyle]);
+  useEffect(() => {
+    if (!isLoaded || !isTauri()) return;
+    const previousValue = previousAutoHideSettingRef.current;
+    previousAutoHideSettingRef.current = settings.hideWhenCollapsed;
+    if (previousValue === null) return;
+    if (!settings.hideWhenCollapsed && autoHiddenRef.current) {
+      void getCurrentWindow().show().then(() => { autoHiddenRef.current = false; setAutoHidePhase("idle"); })
+        .catch((error) => console.error("Could not show the Island after disabling auto-hide:", error));
+      return;
+    }
+    if (settings.hideWhenCollapsed && !expanded && !collapsingRef.current && !autoHiddenRef.current) {
+      void (async () => {
+        try {
+          const monitor = await currentMonitor();
+          if (monitor) revealMonitorRef.current = { x: monitor.position.x, y: monitor.position.y, width: monitor.size.width, height: monitor.size.height };
+          setAutoHidePhase("hiding");
+          const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 280;
+          await new Promise<void>((resolve) => window.setTimeout(resolve, delay));
+          if (expanded || !previousAutoHideSettingRef.current) {
+            setAutoHidePhase("idle");
+            return;
+          }
+          autoHiddenRef.current = true;
+          await getCurrentWindow().hide();
+          setAutoHidePhase("idle");
+        } catch (error) {
+          autoHiddenRef.current = false;
+          setAutoHidePhase("idle");
+          console.error("Could not hide the idle Island:", error);
+        }
+      })();
+    }
+  }, [isLoaded, settings.hideWhenCollapsed, expanded]);
+  useEffect(() => {
+    if (isLoaded) autoHideEnabledRef.current = settings.hideWhenCollapsed;
+  }, [isLoaded, settings.hideWhenCollapsed]);
+  useEffect(() => {
+    if (!isTauri()) return;
+    let active = true;
+    let unlisten: (() => void) | null = null;
+    void listen<{ enabled: boolean }>("fudge-auto-hide-updated", ({ payload }) => {
+      autoHideEnabledRef.current = payload.enabled;
+      if (!payload.enabled) {
+        if (autoHiddenRef.current) {
+          void getCurrentWindow().show().then(() => {
+            autoHiddenRef.current = false;
+            setAutoHidePhase("revealing");
+            window.setTimeout(() => setAutoHidePhase("idle"), 420);
+          }).catch((error) => console.error("Could not show the Island after disabling auto-hide:", error));
+        }
+        return;
+      }
+      if (expandedRef.current || autoHiddenRef.current) return;
+      void (async () => {
+        try {
+          const monitor = await currentMonitor();
+          if (monitor) revealMonitorRef.current = { x: monitor.position.x, y: monitor.position.y, width: monitor.size.width, height: monitor.size.height };
+          setAutoHidePhase("hiding");
+          const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 280;
+          await new Promise<void>((resolve) => window.setTimeout(resolve, delay));
+          if (!autoHideEnabledRef.current || expandedRef.current) { setAutoHidePhase("idle"); return; }
+          autoHiddenRef.current = true;
+          await getCurrentWindow().hide();
+          setAutoHidePhase("idle");
+        } catch (error) {
+          autoHiddenRef.current = false;
+          setAutoHidePhase("idle");
+          console.error("Could not apply Island auto-hide:", error);
+        }
+      })();
+    }).then((stopListening) => {
+      if (active) unlisten = stopListening;
+      else stopListening();
+    }).catch((error) => console.error("Could not listen for Island auto-hide changes:", error));
+    return () => { active = false; unlisten?.(); };
+  }, []);
   useEffect(() => () => {
     if (upcomingAlarmTimerRef.current) clearTimeout(upcomingAlarmTimerRef.current);
   }, []);
@@ -295,16 +407,27 @@ export default function Island() {
   }, [addMessage]);
 
   useEffect(() => {
-    if (!isTauri()) return;
+    if (!isLoaded || !isTauri() || windowInitializedRef.current) return;
+    windowInitializedRef.current = true;
     const win = getCurrentWindow();
-    let disposed = false;
     void (async () => {
-      try { await placeWindow(compactWindowSize.w, compactWindowSize.h, settings.islandStyle); }
-      finally { if (!disposed) await win.show(); }
+      try {
+        await placeWindow(compactWindowSize.w, compactWindowSize.h, settings.islandStyle);
+        const monitor = await currentMonitor();
+        if (monitor) revealMonitorRef.current = { x: monitor.position.x, y: monitor.position.y, width: monitor.size.width, height: monitor.size.height };
+        if (settings.hideWhenCollapsed) {
+          autoHiddenRef.current = true;
+          await win.hide();
+        } else {
+          await win.show();
+        }
+      } catch (error) {
+        windowInitializedRef.current = false;
+        console.error("Could not initialize the Island window:", error);
+      }
     })();
     void invoke<InstalledApp[]>("list_installed_apps").then(setInstalledApps).catch(() => setInstalledApps([]));
-    return () => { disposed = true; };
-  }, []);
+  }, [isLoaded]);
 
   useEffect(() => {
     if (previousIslandStyle.current === settings.islandStyle) return;
@@ -449,6 +572,29 @@ export default function Island() {
           await nextFrames();
           setCompactVisible(true); // fade compact content in after the native resize
           collapsingRef.current = false;
+          if (settings.hideWhenCollapsed && isTauri()) {
+            try {
+              const monitor = await currentMonitor();
+              if (monitor) {
+                revealMonitorRef.current = {
+                  x: monitor.position.x,
+                  y: monitor.position.y,
+                  width: monitor.size.width,
+                  height: monitor.size.height,
+                };
+              }
+              setAutoHidePhase("hiding");
+              const hideDelay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 280;
+              await new Promise<void>((resolve) => window.setTimeout(resolve, hideDelay));
+              if (!autoHideEnabledRef.current) { setAutoHidePhase("idle"); return; }
+              autoHiddenRef.current = true;
+              await getCurrentWindow().hide();
+              setAutoHidePhase("idle");
+            } catch (error) {
+              autoHiddenRef.current = false;
+              console.error("Could not hide the collapsed Island:", error);
+            }
+          }
         })();
       }, TRANSITION_MS + 40);
     }, hadAccessories ? ACCESSORY_MS : 0);
@@ -604,7 +750,7 @@ export default function Island() {
       else playButton(settings.uiSoundVolume);
     }} className="flex h-screen w-screen justify-center bg-transparent">
       <section aria-label={expanded ? "Dynamic Island" : "Expand Dynamic Island"} role={expanded ? "region" : "button"} tabIndex={expanded ? undefined : 0} onClick={!expanded ? () => void expand() : undefined} onKeyDown={!expanded ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void expand(); } } : undefined}
-        data-theme={themeId} data-style={settings.islandStyle} data-tool={activeTool} className={`${islandThemeStyles.island} relative top-0 flex shrink-0 flex-col select-none overflow-visible border-0 ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""}`}
+        data-theme={themeId} data-style={settings.islandStyle} data-tool={activeTool} className={`${islandThemeStyles.island} relative top-0 flex shrink-0 flex-col select-none overflow-visible border-0 ${expanded ? "" : "cursor-pointer"} ${styleTransitioning ? "island-style-transition" : ""} ${autoHidePhase === "hiding" ? "island-auto-hide" : autoHidePhase === "revealing" ? "island-auto-reveal" : ""}`}
         style={{
           "--bg": islandTheme.bg, "--fg": islandTheme.fg, "--ac": islandTheme.accent, "--f": "24px",
           marginTop: floating ? FLOATING_TOP_GAP : 0,
@@ -687,9 +833,6 @@ function ActiveFeatureCollapsed({ tool, workout, currentTime, volume, brightness
   } else if (tool === "clock") {
     value = formatClockTime(currentTime);
     status = "Clock";
-  } else if (tool === "battery") {
-    value = batteryPercentage === null ? "--" : `${batteryPercentage}%`;
-    status = "Battery";
   } else if (tool === "volume") {
     value = `${volume}%`;
     status = "Volume";

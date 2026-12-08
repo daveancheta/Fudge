@@ -51,6 +51,7 @@ export type FudgeSettings = {
   islandStyle: "classic" | "floating";
   launchAtStartup: boolean;
   alwaysOnTop: boolean;
+  hideWhenCollapsed: boolean;
   reduceMotion: boolean;
   financeQuickAddShortcut: string;
   expandedIslandFeatures: ExpandedIslandFeature[];
@@ -81,6 +82,7 @@ export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
   islandStyle: "classic",
   launchAtStartup: true,
   alwaysOnTop: true,
+  hideWhenCollapsed: false,
   reduceMotion: false,
   financeQuickAddShortcut: "Alt+Shift+E",
   expandedIslandFeatures: ["calendar", "pomodoro", "clock", "apps", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer", "music"],
@@ -217,6 +219,7 @@ export function normalizeFudgeSettings(value: unknown, legacyIslandTheme?: unkno
     islandStyle: stored.islandStyle === "floating" ? "floating" : "classic",
     launchAtStartup: typeof stored.launchAtStartup === "boolean" ? stored.launchAtStartup : DEFAULT_FUDGE_SETTINGS.launchAtStartup,
     alwaysOnTop: typeof stored.alwaysOnTop === "boolean" ? stored.alwaysOnTop : DEFAULT_FUDGE_SETTINGS.alwaysOnTop,
+    hideWhenCollapsed: typeof stored.hideWhenCollapsed === "boolean" ? stored.hideWhenCollapsed : DEFAULT_FUDGE_SETTINGS.hideWhenCollapsed,
     reduceMotion: typeof stored.reduceMotion === "boolean" ? stored.reduceMotion : DEFAULT_FUDGE_SETTINGS.reduceMotion,
     financeQuickAddShortcut: hotkey && !findHotkeyConflict(hotkey) ? hotkey : DEFAULT_FUDGE_SETTINGS.financeQuickAddShortcut,
     expandedIslandFeatures,
@@ -264,7 +267,7 @@ export function resetFudgeSettingsSection(settings: FudgeSettings, section: Sett
   }
   const keys: Record<Exclude<SettingsSectionId, "all">, (keyof FudgeSettings)[]> = {
     general: ["launchAtStartup"],
-    island: ["alwaysOnTop", "expandedIslandFeatures"],
+    island: ["alwaysOnTop", "hideWhenCollapsed", "expandedIslandFeatures"],
     appearance: ["islandTheme", "islandStyle", "collapsedContent"],
     "music-settings": ["musicContent", "waveColor", "randomWaveColor", "animateWave"],
     audio: ["pomodoroAlarmSound", "pomodoroAlarmVolume", "pomodoroStartSoundVolume", "clockAlarmSound", "clockAlarmVolume", "uiSoundVolume"],
