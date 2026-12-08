@@ -161,6 +161,7 @@ export default function Island() {
   const [message, setMessage] = useState("");
   const [installedApps, setInstalledApps] = useState<InstalledApp[]>([]);
   const [mediaPlayback, setMediaPlayback] = useState<MediaPlayback | null>(null);
+  const pendingPlayPauseRef = useRef<{ sourceId: string; isPlaying: boolean; expiresAt: number } | null>(null);
   const [volume, setVolume] = useState(50);
   const [brightness, setBrightness] = useState(50);
   const [brightnessAvailable, setBrightnessAvailable] = useState(false);
@@ -317,7 +318,16 @@ export default function Island() {
       try {
         const next = await invoke<MediaPlayback | null>("get_media_playback");
         const supportedPlayback = next && isSupportedMusicApp(next) ? next : null;
-        if (active) setMediaPlayback((current) => JSON.stringify(current) === JSON.stringify(supportedPlayback) ? current : supportedPlayback);
+        if (!active) return;
+        const pending = pendingPlayPauseRef.current;
+        if (pending && Date.now() < pending.expiresAt && supportedPlayback?.sourceId === pending.sourceId && supportedPlayback.isPlaying !== pending.isPlaying) {
+          setMediaPlayback((current) => current?.sourceId === pending.sourceId ? { ...supportedPlayback, isPlaying: pending.isPlaying } : supportedPlayback);
+          return;
+        }
+        if (pending && (Date.now() >= pending.expiresAt || supportedPlayback?.isPlaying === pending.isPlaying || supportedPlayback?.sourceId !== pending.sourceId)) {
+          pendingPlayPauseRef.current = null;
+        }
+        setMediaPlayback((current) => JSON.stringify(current) === JSON.stringify(supportedPlayback) ? current : supportedPlayback);
       } catch { if (active) setMediaPlayback(null); }
     };
     void refresh();
@@ -464,10 +474,22 @@ export default function Island() {
   }, [activeTool, expanded, navigateToTool, settings.financeQuickAddShortcut]);
   const controlMedia = async (action: "previous" | "playPause" | "next") => {
     if (!mediaPlayback) return;
+    const previous = mediaPlayback;
+    const targetIsPlaying = action === "playPause" ? !previous.isPlaying : null;
+    if (targetIsPlaying !== null) {
+      pendingPlayPauseRef.current = { sourceId: previous.sourceId, isPlaying: targetIsPlaying, expiresAt: Date.now() + 5000 };
+      setMediaPlayback({ ...previous, isPlaying: targetIsPlaying });
+    }
     try {
       await invoke("control_media_session", { sourceId: mediaPlayback.sourceId, action });
-      setMediaPlayback(await invoke<MediaPlayback | null>("get_media_playback"));
-    } catch (error) { console.error("Could not control media playback:", error); }
+      if (targetIsPlaying === null) setMediaPlayback(await invoke<MediaPlayback | null>("get_media_playback"));
+    } catch (error) {
+      if (targetIsPlaying !== null) {
+        pendingPlayPauseRef.current = null;
+        setMediaPlayback((current) => current?.sourceId === previous.sourceId ? previous : current);
+      }
+      console.error("Could not control media playback:", error);
+    }
   };
 
   const controlVolume = async (nextVolume: number) => {
