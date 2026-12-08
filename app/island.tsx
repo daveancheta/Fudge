@@ -691,7 +691,7 @@ function MusicIslandPage({ playback, waveColor, animateWave, onControl }: { play
         <h2 title={playback.title} className="max-w-full truncate text-[24px] font-semibold leading-tight tracking-[-.035em] text-[color:var(--fg)] sm:text-[26px]">{playback.title}</h2>
         <p className="max-w-full truncate text-[15px] text-[color:color-mix(in_srgb,var(--fg)_74%,transparent)]">{playback.artist}</p>
         <div className="mt-3 self-center min-[400px]:self-start">
-          <Equalizer isPlaying={playback.isPlaying && animateWave} bars={12} />
+          <Equalizer isPlaying={playback.isPlaying && animateWave} bars={12} color={waveColor} />
         </div>
       </div>
     </div>

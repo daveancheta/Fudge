@@ -13,12 +13,7 @@
   border-radius: 9999px;
   transform: scaleY(var(--eq-static));
   transform-origin: center bottom;
-  background: linear-gradient(
-    to top,
-    var(--ac),
-    color-mix(in srgb, var(--ac) 48%, var(--fg))
-  );
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ac) 24%, transparent));
+  background: var(--eq-color, var(--ac));
   opacity: 0.76;
   transition: transform 300ms ease, opacity 300ms ease;
 }
