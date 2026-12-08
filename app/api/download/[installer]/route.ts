@@ -9,11 +9,11 @@ export const dynamic = "force-dynamic";
 
 const installers = {
   exe: {
-    fileName: "Fudge_0.1.0_x64-setup.exe",
+    fileName: "fudge_0.1.0_x64-setup.exe",
     version: "0.1.0",
   },
   msi: {
-    fileName: "Fudge_0.1.0_x64_en-US.msi",
+    fileName: "fudge_0.1.0_x64_en-US.msi",
     version: "0.1.0",
   },
 } as const;
