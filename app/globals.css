@@ -549,7 +549,8 @@ html[data-reduce-motion="true"] *::after {
   .island-style-transition,
   .island-expanded-content,
   .island-compact-content,
-  .island-tool-page { animation: none; }
+  .island-tool-page,
+  .music-bar { animation: none; }
 }
 
 @keyframes music-bars {

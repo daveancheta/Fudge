@@ -280,6 +280,7 @@ export function resetFudgeSettingsSection(settings: FudgeSettings, section: Sett
     finance: ["financeCountry", "financeAmountsHidden"],
     gym: [],
     prayer: ["dailyPrayers"],
+    music: [],
     privacy: [],
     shortcuts: ["financeQuickAddShortcut"],
   };

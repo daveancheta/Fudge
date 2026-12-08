@@ -28,12 +28,15 @@ import { useBatteryPercentage } from "@/lib/use-battery-percentage";
 import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicContent, POMODORO_ALARM_SOUNDS } from "@/lib/fudge-settings";
 import { hotkeyMatchesEvent } from "@/lib/hotkeys";
 import { playBrightness, playButton, playCollapse, playExpand, playNavigate, playRestComplete, playSwitch, playVolume } from "@/lib/uiSound";
+import { MusicPill } from "@/components/music-pill";
 
 const COLLAPSED = { h: 34 };
 const PLAYING_HEIGHT = 40;
 const CLASSIC_WINDOW = { w: 206, h: 36 };
 const EXPANDED = { w: 560, h: 360 };
 const EXPANDED_WINDOW = { w: 648, h: 360 };
+const MUSIC_EXPANDED = { w: 560, h: 420 };
+const MUSIC_EXPANDED_WINDOW = { w: 648, h: 420 };
 const CLOCK_EXPANDED = { w: 560, h: 400 };
 const CLOCK_EXPANDED_WINDOW = { w: 648, h: 400 };
 const APPS_EXPANDED = { w: 560, h: 520 };
@@ -58,6 +61,7 @@ const ACCESSORY_MS = 300;
 let lastWindowSize = { w: 0, h: 0 };
 type IslandToolId = "chat" | "calendar" | "pomodoro" | "clock" | "apps" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym" | "prayer" | "music";
 function getExpandedSizes(tool: IslandToolId) {
+  if (tool === "music") return { island: MUSIC_EXPANDED, window: MUSIC_EXPANDED_WINDOW };
   if (tool === "clock") return { island: CLOCK_EXPANDED, window: CLOCK_EXPANDED_WINDOW };
   if (tool === "apps") return { island: APPS_EXPANDED, window: APPS_EXPANDED_WINDOW };
   if (tool === "calendar") return { island: CALENDAR_EXPANDED, window: CALENDAR_EXPANDED_WINDOW };
@@ -243,7 +247,7 @@ export default function Island() {
       : showActiveFeatureInCollapsed
         ? { w: activeTool === "finance" ? 260 : Math.max(classicCompactDisplayWidth, floating ? 150 : CLASSIC_WINDOW.w), h: PLAYING_HEIGHT }
         : supportedMediaPlayback
-          ? { w: classicMusicDisplayWidth, h: PLAYING_HEIGHT }
+          ? { w: Math.max(classicMusicDisplayWidth, 240), h: 48 }
           : { w: classicCompactDisplayWidth, h: floating ? COLLAPSED.h : CLASSIC_WINDOW.h };
   const compactWindowSize = { w: compactIsland.w + (floating ? 0 : 56), h: compactIsland.h };
   useEffect(() => {
@@ -586,13 +590,14 @@ export default function Island() {
         } as CSSProperties}>
         {renderExpanded ? <div className="absolute inset-0 flex justify-center overflow-hidden" style={{ borderRadius: "inherit" }}>
           <div data-closing={!expanded} className="island-expanded-content relative flex shrink-0 flex-col" style={{ width: expandedSize.w, height: expandedSize.h }}>
-            <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-3">
+            <header className={`flex shrink-0 items-center justify-between px-6 py-3 ${activeTool === "music" ? "" : "border-b border-white/[0.08]"}`}>
               <div className="flex items-center gap-2.5"><img src="/fudge-app-icon.png" alt="" width="36" height="36" className="size-9 rounded-[10px]" /><span className="text-[12px] font-medium tracking-[-0.02em] text-white/90">Fudge</span>
               </div>
+              <button data-sound="skip" type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={collapse} onContextMenu={(event) => event.preventDefault()} className="grid size-8 place-items-center rounded-full text-[color:color-mix(in_srgb,var(--fg)_65%,transparent)] outline-none hover:bg-[color:color-mix(in_srgb,var(--fg)_8%,transparent)] hover:text-[color:var(--fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--fg)]"><span aria-hidden="true" className="size-2 rounded-full bg-[color:var(--fg)]" /></button>
             </header>
-            <nav aria-label="Expanded sections" className="flex h-10 shrink-0 items-center justify-between border-b border-white/[0.08] px-5">
+            <nav aria-label="Expanded sections" className={`flex h-10 shrink-0 items-center justify-between px-5 ${activeTool === "music" ? "border-y border-[color:color-mix(in_srgb,var(--fg)_12%,transparent)]" : "border-b border-white/[0.08]"}`}>
               <button data-sound="skip" type="button" aria-pressed={activeTool === "chat"} onClick={() => navigateToTool("chat")} className={`rounded-md px-2.5 py-1.5 text-[11px] transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-[color:var(--fg)]/70 ${activeTool === "chat" ? themeId === "white" ? "bg-[color:var(--fg)] text-[color:var(--bg)]" : "bg-white text-black" : "text-white/55 hover:bg-white/[0.06] hover:text-white"}`}>Chat</button>
-              {activeToolDetails && ActiveToolIcon && <span className="flex items-center gap-2 text-[11px] text-white/70"><ActiveToolIcon aria-hidden="true" className="size-3.5 text-white/45" />{activeToolDetails.label}</span>}
+              {activeToolDetails && ActiveToolIcon && <span className="flex items-center gap-2 text-[11px] leading-none text-white/70">{activeTool === "music" ? <><span className="flex items-end gap-[2px]" aria-hidden="true">{[4, 8, 6, 10, 5].map((height, index) => <span key={index} className={`${supportedMediaPlayback?.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[2px] rounded-full`} style={{ height, backgroundColor: musicWaveColor, animationDelay: `${index * 70}ms` }} />)}</span><span>Music</span></> : <><ActiveToolIcon aria-hidden="true" className="size-3.5 text-white/45" />{activeToolDetails.label}</>}</span>}
             </nav>
             {activeTool === "chat" ? <>
               <ol ref={chatListRef} aria-live="polite" className="scrollable-div flex min-h-0 flex-1 list-none flex-col gap-3 overflow-y-auto px-5 py-4 text-xs">
@@ -604,7 +609,7 @@ export default function Island() {
                 <Input aria-label="Local command" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Enter a local command" className="h-8 min-w-0 flex-1 cursor-text select-text border-0 bg-transparent px-0 text-[11px] text-white placeholder:text-white/30 shadow-none focus-visible:ring-0" />
                 <Button type="submit" disabled={!message.trim()} size="icon-sm" aria-label="Run command" className={`size-8 rounded-lg shadow-none disabled:bg-white/[0.07] disabled:text-white/25 ${themeId === "white" ? "bg-[color:var(--fg)] text-[color:var(--bg)] hover:opacity-85" : "bg-white text-black hover:bg-white/85"}`}><ArrowUp className="size-4" /></Button>
               </div><p className="mt-2 text-center text-[9px] text-white/25">“open [app name]” · “list apps”</p></form>
-            </> : <div key={activeTool} aria-live="polite" className={`island-tool-page flex min-h-0 flex-1 ${activeTool === "finance" ? "touch-pan-y overflow-hidden px-4 py-2" : activeTool === "gym" ? "scrollable-div touch-pan-y overflow-y-auto px-4 py-2" : activeTool === "todo" || activeTool === "calendar" ? "touch-pan-y overflow-hidden px-4 py-3" : activeTool === "prayer" ? "touch-pan-y overflow-hidden px-4 py-3" : activeTool === "calculator" ? "h-full items-stretch justify-stretch overflow-hidden px-4 py-2" : "items-center justify-center px-8 py-5"}`} onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
+            </> : <div key={activeTool} aria-live="polite" className={`island-tool-page flex min-h-0 flex-1 ${activeTool === "finance" ? "touch-pan-y overflow-hidden px-4 py-2" : activeTool === "gym" ? "scrollable-div touch-pan-y overflow-y-auto px-4 py-2" : activeTool === "todo" || activeTool === "calendar" ? "touch-pan-y overflow-hidden px-4 py-3" : activeTool === "prayer" ? "touch-pan-y overflow-hidden px-4 py-3" : activeTool === "calculator" ? "h-full items-stretch justify-stretch overflow-hidden px-4 py-2" : activeTool === "music" ? "items-center justify-center px-4 py-3 sm:px-8" : "items-center justify-center px-8 py-5"}`} onTouchStart={(event) => { toolTouchStartXRef.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => {
               const startX = toolTouchStartXRef.current;
               const endX = event.changedTouches[0]?.clientX;
               toolTouchStartXRef.current = null;
@@ -614,14 +619,11 @@ export default function Island() {
             }}>
               {activeTool === "gym" ? <GymBuddyExpanded workout={workout} dispatch={dispatchWorkout} onCollapse={collapse} onDone={() => dispatchWorkout({ type: "done" })} /> : activeTool === "music" ? <MusicIslandPage playback={supportedMediaPlayback} waveColor={musicWaveColor} animateWave={settings.animateWave} onControl={controlMedia} /> : <IslandToolPreview id={activeTool} currentTime={currentTime} volume={volume} brightness={brightness} batteryPercentage={batteryPercentage} pomodoroSessionsUntilLongBreak={settings.pomodoroSessionsUntilLongBreak} pomodoroTimer={pomodoroTimer} installedApps={installedApps} allowThirdPartyFaviconFallback={settings.allowThirdPartyFaviconFallback} />}
             </div>}
-            <nav aria-label="Choose a tool page" className="flex h-9 shrink-0 items-center justify-center border-t border-white/[0.08]">
+            <nav aria-label="Choose a tool page" className={`flex h-12 shrink-0 items-center justify-center border-t ${activeTool === "music" ? "border-[color:color-mix(in_srgb,var(--fg)_12%,transparent)] py-3" : "border-white/[0.08]"}`}>
               {toolPages.map(({ id, label }) => <button data-sound="skip" key={id} type="button" aria-label={label} aria-current={activeTool === id ? "page" : undefined} title={label} onClick={() => navigateToTool(id)} className="group grid h-8 w-5 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--ac)]"><span aria-hidden="true" data-current={activeTool === id} className={`${islandThemeStyles.toolNavDot} h-[7px] rounded-full ${activeTool === id ? "w-[18px]" : "w-1.5"}`} /></button>)}
             </nav>
-            {expanded && <button data-sound="skip" type="button" aria-label="Collapse Dynamic Island" title="Collapse" onClick={collapse} onContextMenu={(event) => event.preventDefault()} className="absolute right-4 top-2 z-20 flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[color:var(--fg)]/60"><span aria-hidden="true" className="size-2 rounded-full bg-[color:var(--fg)]" /></button>}
           </div>
-        </div> : !compactVisible ? null : clockAlarmSounding ? <div role="alert" className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><button type="button" aria-label="Stop alarm" onClick={(event) => { event.stopPropagation(); stopClockAlarmRef.current?.(); }} onKeyDown={(event) => event.stopPropagation()} className="ml-1 rounded-md bg-white px-2.5 py-1 text-[9px] font-medium text-black transition-colors hover:bg-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60">Stop</button></div> : upcomingAlarm ? <div role="status" aria-label={`Alarm at ${upcomingAlarm.time}, in ${upcomingAlarm.minutes} minutes`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><span className="font-mono text-[11px] tabular-nums text-[color:var(--fg)]">{upcomingAlarm.time}</span><span className="text-[9px] text-white/40">in {upcomingAlarm.minutes} min</span></div> : showActiveFeatureInCollapsed ? <ActiveFeatureCollapsed tool={activeTool as Exclude<IslandToolId, "chat">} workout={workout} currentTime={currentTime} volume={volume} brightness={brightness} batteryPercentage={batteryPercentage} hideAmounts={settings.financeAmountsHidden} pomodoroTimer={pomodoroTimer} /> : supportedMediaPlayback ? <p aria-label={`Now playing ${supportedMediaPlayback.title} by ${supportedMediaPlayback.artist} in ${supportedMediaPlayback.appName}`} className="island-compact-content flex h-full cursor-pointer items-center justify-center gap-2 px-3">
-          {musicContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-[color:var(--fg)]">{formatClockTime(currentTime)}</time> : content === "battery" ? <span key={content} className="flex shrink-0 items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span> : content === "track" ? <span key={content} className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate text-[10px] font-medium text-white/85">{supportedMediaPlayback.title}</span><span className="truncate text-[9px] text-white/45">{supportedMediaPlayback.artist}</span></span> : content === "artwork" ? <span key={content} className="relative size-8 shrink-0 rounded-full bg-white/10 bg-cover bg-center" style={supportedMediaPlayback.artwork ? { backgroundImage: `url(${supportedMediaPlayback.artwork})` } : undefined} /> : <span key={content} aria-hidden="true" className="flex h-5 shrink-0 items-end gap-[2px]">{["h-2", "h-4", "h-2.5", "h-5", "h-3", "h-4"].map((height, index) => <span key={index} className={`${supportedMediaPlayback.isPlaying && settings.animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full ${height}`} style={{ backgroundColor: musicWaveColor, animationDelay: `${index * 90}ms` }} />)}</span>)}
-        </p> : <div className={`island-compact-content flex h-full w-full items-center justify-center px-2.5 ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>
+        </div> : !compactVisible ? null : clockAlarmSounding ? <div role="alert" className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><button type="button" aria-label="Stop alarm" onClick={(event) => { event.stopPropagation(); stopClockAlarmRef.current?.(); }} onKeyDown={(event) => event.stopPropagation()} className="ml-1 rounded-md bg-white px-2.5 py-1 text-[9px] font-medium text-black transition-colors hover:bg-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60">Stop</button></div> : upcomingAlarm ? <div role="status" aria-label={`Alarm at ${upcomingAlarm.time}, in ${upcomingAlarm.minutes} minutes`} className="island-compact-content flex h-full w-full items-center justify-center gap-2 px-3"><BellRing aria-hidden="true" className="alarm-ring size-3.5 text-white/70" /><span className="text-[10px] font-medium text-white/85">Alarm</span><span className="font-mono text-[11px] tabular-nums text-[color:var(--fg)]">{upcomingAlarm.time}</span><span className="text-[9px] text-white/40">in {upcomingAlarm.minutes} min</span></div> : showActiveFeatureInCollapsed ? <ActiveFeatureCollapsed tool={activeTool as Exclude<IslandToolId, "chat">} workout={workout} currentTime={currentTime} volume={volume} brightness={brightness} batteryPercentage={batteryPercentage} hideAmounts={settings.financeAmountsHidden} pomodoroTimer={pomodoroTimer} /> : supportedMediaPlayback ? <MusicPill title={supportedMediaPlayback.title} artist={supportedMediaPlayback.artist} albumArt={supportedMediaPlayback.artwork} isPlaying={supportedMediaPlayback.isPlaying && settings.animateWave} waveColor={musicWaveColor} /> : <div className={`island-compact-content flex h-full w-full items-center justify-center px-2.5 ${collapsedContents.length > 1 ? "gap-[50px]" : ""}`}>
           {collapsedContents.map((content) => content === "face" ? <IslandFace key={content} /> : content === "time" ? <time key={content} className="w-[66px] shrink-0 text-center font-mono text-[10px] font-medium tabular-nums text-[color:var(--fg)]">{formatClockTime(currentTime)}</time> : <span key={content} className="flex items-center gap-1.5 text-white/80"><BatteryMedium aria-hidden="true" className="size-[13px]" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null ? "--" : `${batteryPercentage}%`}</span></span>)}
         </div>}
         <div className="pointer-events-none absolute inset-0 z-20 flex justify-center overflow-hidden" style={{ borderRadius: "inherit" }}><div data-closing={!expanded} className={`island-expanded-content relative shrink-0 ${renderExpanded && activeTool === "clock" ? "block" : "hidden"}`} style={{ width: expandedSize.w, height: expandedSize.h }}><div className="pointer-events-auto absolute inset-x-0" style={{ top: 100, bottom: 36 }}><ClockIslandTools now={currentTime} alarmSound={settings.clockAlarmSound} alarmVolume={settings.clockAlarmVolume} uiSoundVolume={settings.uiSoundVolume} alarmSounding={clockAlarmSounding} onAlarmSounding={setClockAlarmSounding} onUpcomingAlarm={handleUpcomingAlarm} stopAlarmRef={stopClockAlarmRef} /></div></div></div>
@@ -677,21 +679,25 @@ function ActiveFeatureCollapsed({ tool, workout, currentTime, volume, brightness
 }
 
 function MusicIslandPage({ playback, waveColor, animateWave, onControl }: { playback: MediaPlayback | null; waveColor: string; animateWave: boolean; onControl: (action: "previous" | "playPause" | "next") => void }) {
-  if (!playback) return <div className="flex w-full flex-col items-center justify-center text-center"><AudioLines aria-hidden="true" className="size-8 text-white/35" /><p className="mt-3 text-[13px] font-medium text-white/80">Nothing playing</p><p className="mt-1 text-[10px] text-white/40">Start music in a supported Windows app to see it here.</p></div>;
-  return <div className="flex w-full max-w-[400px] items-center gap-5">
-    <div className="relative size-28 shrink-0 overflow-hidden rounded-2xl bg-white/[0.07] shadow-[0_12px_32px_rgba(0,0,0,.25)]" style={playback.artwork ? { backgroundImage: `url(${playback.artwork})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
-      {!playback.artwork && <AudioLines aria-hidden="true" className="absolute inset-0 m-auto size-9 text-white/30" />}
-    </div>
-    <div className="min-w-0 flex-1">
-      <p className="text-[9px] font-medium tracking-[.15em] text-white/40">NOW PLAYING · {playback.appName.toUpperCase()}</p>
-      <h2 className="mt-2 truncate text-[18px] font-medium tracking-[-.03em] text-white/95">{playback.title}</h2>
-      <p className="mt-1 truncate text-[12px] text-white/55">{playback.artist}</p>
-      <div className="mt-4 flex h-5 items-end gap-[3px]" aria-hidden="true">{[7, 15, 10, 19, 12, 17, 8, 14, 6, 18, 11, 15].map((height, index) => <span key={index} className={`${playback.isPlaying && animateWave ? "music-bar" : "music-bar-still"} w-[3px] rounded-full`} style={{ height, backgroundColor: waveColor, animationDelay: `${index * 75}ms` }} />)}</div>
-      <div className="mt-3 flex items-center gap-2">
-        <MediaControlButton label="Previous track" disabled={!playback.canSkipPrevious} onClick={() => onControl("previous")}><SkipBack className="size-3.5" /></MediaControlButton>
-        <MediaControlButton label={playback.isPlaying ? "Pause playback" : "Resume playback"} disabled={playback.isPlaying ? !playback.canPause : !playback.canPlay} onClick={() => onControl("playPause")}>{playback.isPlaying ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}</MediaControlButton>
-        <MediaControlButton label="Next track" disabled={!playback.canSkipNext} onClick={() => onControl("next")}><SkipForward className="size-3.5" /></MediaControlButton>
+  if (!playback) return <div className="flex w-full flex-col items-center justify-center text-center"><AudioLines aria-hidden="true" className="size-8 text-[color:color-mix(in_srgb,var(--fg)_40%,transparent)]" /><p className="mt-3 text-[13px] font-medium text-[color:var(--fg)]">Nothing playing</p><p className="mt-1 text-[10px] text-[color:color-mix(in_srgb,var(--fg)_55%,transparent)]">Start music in a supported Windows app to see it here.</p></div>;
+  return <div className="flex w-full max-w-[560px] flex-col items-center gap-6 py-2">
+    <div className="flex w-full flex-col items-center gap-5 min-[400px]:flex-row min-[400px]:gap-6">
+      <div className="relative size-[140px] shrink-0 overflow-hidden rounded-[20px] border border-[color:color-mix(in_srgb,var(--fg)_14%,transparent)] bg-[color:color-mix(in_srgb,var(--fg)_5%,var(--bg))]" style={playback.artwork ? { backgroundImage: `url(${playback.artwork})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
+        {!playback.artwork && <AudioLines aria-hidden="true" className="absolute inset-0 m-auto size-9 text-[color:color-mix(in_srgb,var(--fg)_40%,transparent)]" />}
       </div>
+      <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center min-[400px]:items-start min-[400px]:text-left">
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="truncate text-[11px] font-medium uppercase tracking-[.15em] text-[color:color-mix(in_srgb,var(--fg)_60%,transparent)]">Now playing · {playback.appName}</p>
+          <span aria-hidden="true" className="flex h-4 shrink-0 items-end gap-[2px]">{[4, 8, 6, 10, 5].map((height, index) => <span key={index} className={`${playback.isPlaying && animateWave ? "music-bar" : "music-bar-still"} w-[2px] rounded-full`} style={{ height, backgroundColor: waveColor, animationDelay: `${index * 70}ms` }} />)}</span>
+        </div>
+        <h2 title={playback.title} className="max-w-full truncate text-[24px] font-semibold leading-tight tracking-[-.035em] text-[color:var(--fg)] sm:text-[26px]">{playback.title}</h2>
+        <p className="max-w-full truncate text-[15px] text-[color:color-mix(in_srgb,var(--fg)_74%,transparent)]">{playback.artist}</p>
+      </div>
+    </div>
+    <div className="flex items-center justify-center gap-4 pt-3 pb-5">
+      <MediaControlButton label="Previous track" disabled={!playback.canSkipPrevious} onClick={() => onControl("previous")}><SkipBack className="size-4" /></MediaControlButton>
+      <MediaControlButton primary label={playback.isPlaying ? "Pause playback" : "Resume playback"} disabled={playback.isPlaying ? !playback.canPause : !playback.canPlay} onClick={() => onControl("playPause")}>{playback.isPlaying ? <Pause className="size-5 fill-current" /> : <Play className="size-5 fill-current" />}</MediaControlButton>
+      <MediaControlButton label="Next track" disabled={!playback.canSkipNext} onClick={() => onControl("next")}><SkipForward className="size-4" /></MediaControlButton>
     </div>
   </div>;
 }
@@ -863,8 +869,8 @@ function PomodoroIslandTool({ sessionsUntilLongBreak, timer }: { sessionsUntilLo
   </div>;
 }
 
-function MediaControlButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <Button type="button" variant="ghost" size="icon-xs" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="size-6 rounded-md text-white/65 hover:bg-white/10 hover:text-white disabled:text-white/20">{children}</Button>;
+function MediaControlButton({ label, disabled, onClick, children, primary = false }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode; primary?: boolean }) {
+  return <Button type="button" variant="ghost" size="icon-xs" aria-label={label} title={label} disabled={disabled} onClick={onClick} className={primary ? "size-[52px] rounded-full bg-[color:var(--fg)] text-[color:var(--bg)] transition-transform hover:scale-[1.03] hover:opacity-85 active:scale-95 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--fg)]" : "size-10 rounded-full text-[color:color-mix(in_srgb,var(--fg)_68%,transparent)] transition-transform hover:scale-105 hover:bg-[color:color-mix(in_srgb,var(--fg)_8%,transparent)] hover:text-[color:var(--fg)] active:scale-95 disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--fg)]"}>{children}</Button>;
 }
 function isSupportedMusicApp(playback: MediaPlayback) {
   const app = playback.appName.toLowerCase().replace(/[^a-z0-9]/g, "");
