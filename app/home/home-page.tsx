@@ -247,7 +247,7 @@ function FeedbackSection() {
           <span className="ml-auto text-[9px] text-[#8993a3]">JPG, PNG or WebP · up to 5 MB</span>
         </div>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p aria-live="polite" className="min-h-4 text-[10px] text-[#687487]">{status || "Your note will be sent to the Fudge Telegram bot."}</p>
+          <p aria-live="polite" className="min-h-4 text-[10px] text-[#687487]">{status || "Your note will be sent to the Fudge Team."}</p>
           <button type="submit" disabled={!note.trim() || sending} className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#17202e] px-3.5 text-[11px] font-semibold text-white outline-none transition-colors hover:bg-[#315deb] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2"><Send aria-hidden="true" className="size-3.5" /> {sending ? "Sending…" : `Send ${kind === "idea" ? "suggestion" : "bug report"}`}</button>
         </div>
       </form>
