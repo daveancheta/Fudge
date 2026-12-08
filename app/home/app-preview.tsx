@@ -54,6 +54,7 @@ export default function AppPreview({
 }: PreviewProps) {
   const [clockNow, setClockNow] = useState<Date | null>(null);
   const [mediaPlaying, setMediaPlaying] = useState(false);
+  const showExpandedPreview = expanded && false;
   const { themeId, setTheme } = useIslandTheme();
   const islandTheme = getIslandTheme(themeId);
   const previewWaveColor = getThemeMatchedTrackWaveColor(islandTheme.accent, islandTheme.bg, "What If I Call|Alex Crichton|home-preview");
@@ -129,45 +130,23 @@ export default function AppPreview({
               <span className="block">{longDate}</span><span className="mt-1 block text-sm font-medium text-[#55647a]">{clockLabel}</span>
             </div>
             <div
-              aria-label={expanded ? "Expanded Fudge Dynamic Island" : "Collapsed Fudge Dynamic Island"}
-              data-island-style={islandStyle}
+              aria-label="Collapsed Fudge Dynamic Island preview"
+              data-style={islandStyle}
               data-theme={themeId}
               data-tool={activeTool}
-              className={"island-demo-shape " + islandThemeStyles.island + " absolute left-1/2 z-10 flex -translate-x-1/2 flex-col shadow-none " + (islandStyle === "classic" ? "preview-classic-flare rounded-t-none rounded-b-[26px]" : "overflow-hidden rounded-[30px]")}
+              className={`${islandThemeStyles.themePreviewIsland} absolute left-1/2 z-10 -translate-x-1/2 shadow-none`}
               style={{
                 "--bg": islandTheme.bg, "--fg": islandTheme.fg, "--ac": islandTheme.accent,
+                position: "absolute",
                 backgroundColor: islandTheme.bg, color: islandTheme.fg,
                 boxShadow: themeId === "white" ? "0 0 0 1px rgba(0,0,0,.12)" : undefined,
-                top: islandStyle === "classic" ? 0 : 16,
-                width: expanded ? activeTool === "gym" ? "min(720px, calc(100% - 22px))" : activeTool === "finance" ? "min(680px, calc(100% - 22px))" : "min(560px, calc(100% - 22px))" : "min(190px, calc(100% - 22px))",
-                height: expanded ? activeTool === "prayer" ? "min(640px, calc(100vw + 260px))" : activeTool === "calendar" ? "min(560px, calc(100vw + 180px))" : activeTool === "gym" ? "min(500px, calc(100vw - 48px))" : activeTool === "finance" ? "min(460px, calc(100vw - 48px))" : "min(360px, calc(100vw - 48px))" : activeTool === "chat" ? 48 : 36,
-                scale: "0.82",
-                transformOrigin: "top center",
-                borderRadius: islandStyle === "classic" ? expanded ? "0 0 28px 28px" : "0 0 24px 24px" : expanded ? 30 : 9999,
+                top: islandStyle === "classic" ? 0 : 28,
+                width: islandStyle === "classic" ? 206 : 52,
+                height: islandStyle === "classic" ? 36 : 34,
               } as CSSProperties}
             >
-              {!expanded ? (
-                activeTool === "chat" ? (
-                  <div role="group" aria-label="What If I Call media controls" className="flex h-full w-full items-center gap-2 px-3">
-                    <button type="button" aria-label="Open Fudge Island media controls" aria-expanded="false" onClick={expandPreviewIsland} className="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white">
-                      <Waveform playing={mediaPlaying} color={previewWaveColor} /><span className="min-w-0 flex-1"><span className="block truncate text-[10px] font-semibold text-white/90">What If I Call (Merry...)</span><span className="block truncate text-[9px] text-white/50">Alex Crichton</span></span><img src="/what-if-i-call-cover.jpg" alt="" className="size-8 shrink-0 rounded-full object-cover" />
-                    </button>
-              </div>
-                ) : (
-                  <button type="button" aria-expanded="false" aria-label={"Open Fudge Island. Current tool: " + toolInfo[activeTool].label} onClick={expandPreviewIsland} className="flex h-full w-full cursor-pointer items-center justify-center gap-3 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white sm:px-6">
-                    {activeTool === "finance" ? (
-                      <span className="font-mono text-[13px] font-medium tabular-nums">{money(balance)}</span>
-                    ) : activeTool === "calendar" ? (
-                      <span className="flex items-center gap-2 text-[11px] text-[color:var(--fg)]"><CalendarDays aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" /><span className="font-mono text-[12px] font-medium tabular-nums">{clockNow?.toLocaleDateString("en-PH", { month: "short", day: "numeric" }) ?? "Today"}</span><span className="text-[9px] opacity-60">Calendar</span></span>
-                    ) : activeTool === "todo" ? (
-                      <span className="flex items-center gap-2 text-[11px] text-[color:var(--fg)]"><ListChecks aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" /><span className="font-mono text-[13px] font-medium tabular-nums">2</span><span className="text-[9px] opacity-60">remaining</span></span>
-                    ) : activeTool === "prayer" ? (
-                      <span className="flex items-center gap-2 text-[11px] text-[color:var(--fg)]"><BookOpen aria-hidden="true" className="size-3.5 text-[color:var(--ac)]" /><span className="text-[10px]">Prayer</span><span className="text-[9px] opacity-55">Verse of the day</span></span>
-                    ) : (
-                      <><IslandFace /><time className="font-mono text-[10px] font-medium tabular-nums text-white/70">{clockLabel}</time><span className="flex items-center gap-1 text-[10px] text-white/65"><BatteryMedium aria-hidden="true" className="size-3.5" />84%</span>{mediaPlaying && <Waveform playing color={previewWaveColor} />}</>
-                    )}
-                  </button>
-                )
+              {!showExpandedPreview ? (
+                <div className="relative z-20 flex h-full w-full items-center justify-center" aria-hidden="true"><IslandFace foreground={islandTheme.fg} accent={islandTheme.accent} /></div>
               ) : (
                 <div className="flex h-full flex-col">
                   <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-white/[.08] px-5 py-3">
@@ -189,8 +168,8 @@ export default function AppPreview({
             </div>
           </div>
 
-          {expanded && activeTool === "chat" && <div aria-hidden="true" className="pointer-events-none absolute left-0 z-20 hidden h-40 w-9 -translate-y-1/2 flex-col items-center justify-between rounded-full border py-3 shadow-lg md:flex" style={{ left: "calc(50% - min(230px, 41vw) - 44px)", top: `calc(${islandStyle === "classic" ? 0 : 16}px + min(148px, calc(41vw - 20px)))`, backgroundColor: `color-mix(in srgb, ${islandTheme.bg} 92%, ${islandTheme.fg})`, color: islandTheme.fg, borderColor: `color-mix(in srgb, ${islandTheme.fg} 18%, transparent)` }}><Sun className="size-4" style={{ color: islandTheme.accent }} /><span className="relative h-24 w-1.5 rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${islandTheme.fg} 28%, transparent)` }}><span className="absolute bottom-[35%] left-1/2 size-4 -translate-x-1/2 rounded-full border shadow" style={{ backgroundColor: islandTheme.accent, borderColor: islandTheme.bg }} /></span><SunDim className="size-3.5" style={{ opacity: .62 }} /></div>}
-          {expanded && activeTool === "chat" && <div aria-hidden="true" className="pointer-events-none absolute right-0 z-20 hidden h-40 w-9 -translate-y-1/2 flex-col items-center justify-between rounded-full border py-3 shadow-lg md:flex" style={{ right: "calc(50% - min(230px, 41vw) - 44px)", top: `calc(${islandStyle === "classic" ? 0 : 16}px + min(148px, calc(41vw - 20px)))`, backgroundColor: `color-mix(in srgb, ${islandTheme.bg} 92%, ${islandTheme.fg})`, color: islandTheme.fg, borderColor: `color-mix(in srgb, ${islandTheme.fg} 18%, transparent)` }}><Volume2 className="size-4" style={{ color: islandTheme.accent }} /><span className="relative h-24 w-1.5 rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${islandTheme.fg} 28%, transparent)` }}><span className="absolute bottom-[62%] left-1/2 size-4 -translate-x-1/2 rounded-full border shadow" style={{ backgroundColor: islandTheme.accent, borderColor: islandTheme.bg }} /></span><Volume1 className="size-3.5" style={{ opacity: .62 }} /></div>}
+          {showExpandedPreview && activeTool === "chat" && <div aria-hidden="true" className="pointer-events-none absolute left-0 z-20 hidden h-40 w-9 -translate-y-1/2 flex-col items-center justify-between rounded-full border py-3 shadow-lg md:flex" style={{ left: "calc(50% - min(230px, 41vw) - 44px)", top: `calc(${islandStyle === "classic" ? 0 : 16}px + min(148px, calc(41vw - 20px)))`, backgroundColor: `color-mix(in srgb, ${islandTheme.bg} 92%, ${islandTheme.fg})`, color: islandTheme.fg, borderColor: `color-mix(in srgb, ${islandTheme.fg} 18%, transparent)` }}><Sun className="size-4" style={{ color: islandTheme.accent }} /><span className="relative h-24 w-1.5 rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${islandTheme.fg} 28%, transparent)` }}><span className="absolute bottom-[35%] left-1/2 size-4 -translate-x-1/2 rounded-full border shadow" style={{ backgroundColor: islandTheme.accent, borderColor: islandTheme.bg }} /></span><SunDim className="size-3.5" style={{ opacity: .62 }} /></div>}
+          {showExpandedPreview && activeTool === "chat" && <div aria-hidden="true" className="pointer-events-none absolute right-0 z-20 hidden h-40 w-9 -translate-y-1/2 flex-col items-center justify-between rounded-full border py-3 shadow-lg md:flex" style={{ right: "calc(50% - min(230px, 41vw) - 44px)", top: `calc(${islandStyle === "classic" ? 0 : 16}px + min(148px, calc(41vw - 20px)))`, backgroundColor: `color-mix(in srgb, ${islandTheme.bg} 92%, ${islandTheme.fg})`, color: islandTheme.fg, borderColor: `color-mix(in srgb, ${islandTheme.fg} 18%, transparent)` }}><Volume2 className="size-4" style={{ color: islandTheme.accent }} /><span className="relative h-24 w-1.5 rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${islandTheme.fg} 28%, transparent)` }}><span className="absolute bottom-[62%] left-1/2 size-4 -translate-x-1/2 rounded-full border shadow" style={{ backgroundColor: islandTheme.accent, borderColor: islandTheme.bg }} /></span><Volume1 className="size-3.5" style={{ opacity: .62 }} /></div>}
           <div className="absolute inset-x-0 bottom-0 z-20 flex h-11 items-center justify-between border-t border-white/65 bg-[#f5f7fb]/90 px-3 text-[#455166] shadow-[0_-5px_22px_rgba(40,57,82,.08)] backdrop-blur-xl sm:h-12 sm:px-5">
             <div className="flex items-center gap-2.5 sm:gap-4">
               <span aria-label="Windows" className="grid size-7 place-items-center text-[#315deb]"><WindowsLogo /></span>
@@ -393,10 +372,10 @@ function Waveform({ playing, color = "#ffffff" }: { playing: boolean; color?: st
   </span>;
 }
 
-function IslandFace() {
-  return <span aria-label="Fudge compact indicator" className="flex shrink-0 flex-col items-center justify-center gap-[3px]">
-    <span aria-hidden="true" className="flex items-center gap-[9px]"><span className="size-[3px] rounded-full bg-white/90" /><span className="size-[3px] rounded-full bg-white/90" /></span>
-    <span aria-hidden="true" className="flex h-[9px] items-center gap-[2px]">{[3,5,8,6,4].map((height, index) => <span key={index} className="music-bar-still w-[2px] rounded-full bg-white/85" style={{ height }} />)}</span>
+function IslandFace({ foreground, accent }: { foreground: string; accent: string }) {
+  return <span aria-label="Fudge compact indicator" className="flex size-8 shrink-0 flex-col items-center justify-center gap-[3px]">
+    <span aria-hidden="true" className="flex items-center gap-[9px]"><span className="size-[3px] rounded-full" style={{ backgroundColor: accent }} /><span className="size-[3px] rounded-full" style={{ backgroundColor: accent }} /></span>
+    <span aria-hidden="true" className="flex h-[9px] items-center gap-[2px]">{[3,5,8,6,4].map((height, index) => <span key={index} className="w-[2px] rounded-full" style={{ height, backgroundColor: foreground }} />)}</span>
   </span>;
 }
 
