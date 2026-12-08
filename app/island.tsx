@@ -301,7 +301,7 @@ export default function Island() {
       if (!bounds) return;
       try {
         const cursor = await cursorPosition();
-        const activationHalfWidth = (compactWindowSizeRef.current.w / 2 + 12) * bounds.scaleFactor;
+        const activationHalfWidth = 44 * bounds.scaleFactor;
         const monitorCenterX = bounds.x + bounds.width / 2;
         if (!active || Math.abs(cursor.x - monitorCenterX) > activationHalfWidth || cursor.y < bounds.y || cursor.y > bounds.y + 4 * bounds.scaleFactor) return;
         revealInProgressRef.current = true;
