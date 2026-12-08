@@ -1,6 +1,6 @@
 export type CollapsedContent = "face" | "time" | "battery";
 export type MusicContent = "face" | "time" | "battery" | "track" | "artwork" | "visualizer";
-export type ExpandedIslandFeature = "calendar" | "pomodoro" | "clock" | "apps" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym" | "prayer";
+export type ExpandedIslandFeature = "calendar" | "pomodoro" | "clock" | "apps" | "battery" | "volume" | "brightness" | "calculator" | "todo" | "finance" | "gym" | "prayer" | "music";
 import { isIslandThemeId, type IslandThemeId } from "./themes";
 import { findHotkeyConflict, normalizeHotkey } from "./hotkeys";
 export const REQUIRED_MUSIC_CONTENT: MusicContent[] = ["visualizer", "track", "artwork"];
@@ -76,14 +76,14 @@ export type FudgeSettings = {
 };
 
 export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
-  featureSettingsVersion: 6,
+  featureSettingsVersion: 7,
   islandTheme: "classic",
   islandStyle: "classic",
   launchAtStartup: true,
   alwaysOnTop: true,
   reduceMotion: false,
   financeQuickAddShortcut: "Alt+Shift+E",
-  expandedIslandFeatures: ["calendar", "pomodoro", "clock", "apps", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer"],
+  expandedIslandFeatures: ["calendar", "pomodoro", "clock", "apps", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer", "music"],
   collapsedContent: ["face", "time"],
   musicContent: [...REQUIRED_MUSIC_CONTENT],
   waveColor: "#ff637d",
@@ -109,7 +109,7 @@ export const DEFAULT_FUDGE_SETTINGS: FudgeSettings = {
 };
 
 export function normalizeExpandedIslandFeatures(value: unknown): ExpandedIslandFeature[] {
-  const allowed: ExpandedIslandFeature[] = ["calendar", "pomodoro", "clock", "apps", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer"];
+  const allowed: ExpandedIslandFeature[] = ["calendar", "pomodoro", "clock", "apps", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer", "music"];
   if (!Array.isArray(value)) return [...DEFAULT_FUDGE_SETTINGS.expandedIslandFeatures];
   return [...new Set(value.filter((item): item is ExpandedIslandFeature => allowed.includes(item as ExpandedIslandFeature)))];
 }
@@ -205,11 +205,12 @@ export function normalizeFudgeSettings(value: unknown, legacyIslandTheme?: unkno
 
   if (oldVersion < 1 && !expandedIslandFeatures.includes("prayer")) expandedIslandFeatures.push("prayer");
   if (oldVersion < 2 && !expandedIslandFeatures.includes("apps")) expandedIslandFeatures.push("apps");
+  if (oldVersion < 7 && !expandedIslandFeatures.includes("music")) expandedIslandFeatures.push("music");
 
   const hotkey = typeof stored.financeQuickAddShortcut === "string" ? normalizeHotkey(stored.financeQuickAddShortcut) : null;
   const loaded: FudgeSettings = {
     ...DEFAULT_FUDGE_SETTINGS,
-    featureSettingsVersion: 6,
+    featureSettingsVersion: 7,
     islandTheme: isIslandThemeId(stored.islandTheme)
       ? stored.islandTheme
       : isIslandThemeId(legacyIslandTheme) ? legacyIslandTheme : DEFAULT_FUDGE_SETTINGS.islandTheme,
@@ -256,7 +257,7 @@ export function resetFudgeSettingsSection(settings: FudgeSettings, section: Sett
     },
   };
   const reset = { ...settings };
-  const featureId = ["calendar", "pomodoro", "clock", "apps", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer"]
+  const featureId = ["calendar", "pomodoro", "clock", "apps", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer", "music"]
     .find((id) => id === section) as ExpandedIslandFeature | undefined;
   if (featureId && DEFAULT_FUDGE_SETTINGS.expandedIslandFeatures.includes(featureId) && !settings.expandedIslandFeatures.includes(featureId)) {
     reset.expandedIslandFeatures = [...settings.expandedIslandFeatures, featureId];
@@ -289,7 +290,7 @@ export function resetFudgeSettingsSection(settings: FudgeSettings, section: Sett
       : Array.isArray(value) ? [...value] : value;
     Object.assign(reset, { [key]: copiedValue });
   }
-  const featureSections: ExpandedIslandFeature[] = ["calendar", "pomodoro", "clock", "apps", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer"];
+  const featureSections: ExpandedIslandFeature[] = ["calendar", "pomodoro", "clock", "apps", "battery", "volume", "brightness", "calculator", "todo", "finance", "gym", "prayer", "music"];
   if (featureSections.includes(section as ExpandedIslandFeature)) {
     const feature = section as ExpandedIslandFeature;
     const features = [...reset.expandedIslandFeatures];

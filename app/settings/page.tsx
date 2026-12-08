@@ -52,6 +52,7 @@ const expandedFeatureOptions: { id: ExpandedIslandFeature; label: string }[] = [
   { id: "todo", label: "To-do list" }, { id: "finance", label: "Finance" },
   { id: "gym", label: "Gym Buddy" },
   { id: "prayer", label: "Prayer" },
+  { id: "music", label: "Music" },
 ];
 const isExpandedIslandFeature = (value: string): value is ExpandedIslandFeature => expandedFeatureOptions.some(({ id }) => id === value);
 
