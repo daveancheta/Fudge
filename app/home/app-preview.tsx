@@ -140,9 +140,10 @@ export default function AppPreview({
                 position: "absolute",
                 backgroundColor: islandTheme.bg, color: islandTheme.fg,
                 boxShadow: themeId === "white" ? "0 0 0 1px rgba(0,0,0,.12)" : undefined,
-                top: islandStyle === "classic" ? 0 : 28,
-                width: islandStyle === "classic" ? 206 : 52,
-                height: islandStyle === "classic" ? 36 : 34,
+                top: islandStyle === "classic" ? 0 : 12,
+                marginTop: 0,
+                width: islandStyle === "classic" ? 206 : 154,
+                height: islandStyle === "classic" ? 36 : 40,
               } as CSSProperties}
             >
               {!showExpandedPreview ? (
