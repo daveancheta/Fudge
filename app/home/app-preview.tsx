@@ -136,7 +136,7 @@ export default function AppPreview({
               data-tool={activeTool}
               className={`${islandThemeStyles.themePreviewIsland} absolute left-1/2 z-10 -translate-x-1/2 shadow-none`}
               style={{
-                "--bg": islandTheme.bg, "--fg": islandTheme.fg, "--ac": islandTheme.accent,
+                "--bg": islandTheme.bg, "--fg": islandTheme.fg, "--ac": islandTheme.accent, "--f": "24px",
                 position: "absolute",
                 backgroundColor: islandTheme.bg, color: islandTheme.fg,
                 boxShadow: themeId === "white" ? "0 0 0 1px rgba(0,0,0,.12)" : undefined,

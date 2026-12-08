@@ -201,7 +201,7 @@
   position: absolute;
   z-index: 10;
   top: 0;
-  right: 100%;
+  right: calc(100% - 1px);
   width: var(--f);
   height: var(--f);
   pointer-events: none;
@@ -214,7 +214,7 @@
   position: absolute;
   z-index: 10;
   top: 0;
-  left: 100%;
+  left: calc(100% - 1px);
   width: var(--f);
   height: var(--f);
   pointer-events: none;
