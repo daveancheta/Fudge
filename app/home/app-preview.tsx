@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  AlarmClock, ArrowDownLeft, ArrowUp, ArrowUpRight, AudioLines, BatteryMedium, BookOpen, CalendarDays,
+  AlarmClock, ArrowDownLeft, ArrowUp, ArrowUpRight, AudioLines, BatteryMedium, BookOpen, CalendarDays, ChevronLeft, ChevronRight,
   Calculator, Check, Clock3, Dumbbell, ListChecks, MessageSquareText, Pause, Play,
   Globe2, Plus, RotateCcw, SkipBack, SkipForward, Sun, SunDim, Timer, Volume1, Volume2, Watch,
 } from "lucide-react";
@@ -54,6 +54,7 @@ export default function AppPreview({
 }: PreviewProps) {
   const [clockNow, setClockNow] = useState<Date | null>(null);
   const [mediaPlaying, setMediaPlaying] = useState(false);
+  const [demoSlide, setDemoSlide] = useState<0 | 1>(0);
   const showExpandedPreview = expanded && false;
   const { themeId, setTheme } = useIslandTheme();
   const islandTheme = getIslandTheme(themeId);
@@ -116,7 +117,15 @@ export default function AppPreview({
         </div>
       </div>
 
-      <div className="home-stage-arrive mx-auto max-w-[980px]">
+      <div className="home-stage-arrive mx-auto max-w-[1120px]">
+        <div className="mx-auto mb-4 flex max-w-[980px] items-center justify-between gap-3">
+          <button type="button" aria-label="Previous demo preview" onClick={() => setDemoSlide((slide) => slide === 0 ? 1 : 0)} className="grid size-10 shrink-0 place-items-center rounded-full border border-[#d9e0eb] bg-white text-[#4f5c70] shadow-sm outline-none transition hover:bg-[#f1f4f8] hover:text-[#17202e] active:scale-95 focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2"><ChevronLeft aria-hidden="true" className="size-4" /></button>
+          <span aria-live="polite" className="text-center text-[11px] font-medium text-[#667184]">{demoSlide === 0 ? "Interactive app preview" : "Fudge product demo"}<span className="ml-2 font-mono text-[10px] tabular-nums text-[#8a94a3]">{demoSlide + 1} / 2</span></span>
+          <button type="button" aria-label="Next demo preview" onClick={() => setDemoSlide((slide) => slide === 0 ? 1 : 0)} className="grid size-10 shrink-0 place-items-center rounded-full border border-[#d9e0eb] bg-white text-[#4f5c70] shadow-sm outline-none transition hover:bg-[#f1f4f8] hover:text-[#17202e] active:scale-95 focus-visible:ring-2 focus-visible:ring-[#315deb] focus-visible:ring-offset-2"><ChevronRight aria-hidden="true" className="size-4" /></button>
+        </div>
+        <div className="mx-auto max-w-[980px]">
+        {demoSlide === 0 ? (
+        <>
         <div className="relative rounded-t-[22px] border-[6px] border-b-0 border-[#202020] bg-[#202020] px-[6px] pt-[18px] shadow-[0_18px_44px_rgba(20,20,20,.16)] sm:rounded-t-[28px] sm:border-[8px] sm:border-b-0 sm:px-[8px] sm:pt-[22px]">
           <span aria-hidden="true" className="absolute left-1/2 top-[7px] h-[5px] w-[29px] -translate-x-1/2 rounded-full bg-[#080808] ring-1 ring-white/15 sm:top-[8px] sm:h-[6px] sm:w-[34px]" />
           <div className={"relative overflow-hidden rounded-t-[12px] bg-[#e8edf6] transition-[min-height] duration-500 motion-reduce:transition-none sm:rounded-t-[17px] " + (expanded ? activeTool === "calendar" ? "min-h-[500px] sm:min-h-[680px]" : activeTool === "prayer" ? "min-h-[560px] sm:min-h-[760px]" : "min-h-[410px] sm:min-h-[580px]" : "min-h-[330px] sm:min-h-[580px]")}>
@@ -191,6 +200,9 @@ export default function AppPreview({
           <span className="absolute left-1/2 top-0 h-[4px] w-[18%] -translate-x-1/2 rounded-b-md bg-gradient-to-b from-[#a5a6a7] to-[#c7c8c9] sm:h-[5px]" />
           <span className="absolute inset-x-[1.5%] bottom-[2px] h-px bg-white/55" />
         </div>
+        </>
+        ) : <VideoLaptopPreview />}
+        </div>
       </div>
       <div className="mx-auto mt-5 max-w-[980px]">
         <div className="mb-2 flex items-baseline justify-between gap-3"><h3 className="text-[12px] font-semibold text-[#263143]">Island color</h3><span className="text-[10px] text-[#788396]">Preview it live</span></div>
@@ -208,6 +220,22 @@ export default function AppPreview({
       <p className="mt-3 text-right text-[10px] text-[#7b8798]">This interactive preview uses sample data.</p>
     </section>
   );
+}
+
+function VideoLaptopPreview() {
+  return <div aria-label="Fudge laptop product demo" className="w-full">
+    <div className="relative rounded-t-[22px] border-[6px] border-b-0 border-[#202020] bg-[#202020] px-[6px] pt-[18px] shadow-[0_18px_44px_rgba(20,20,20,.16)] sm:rounded-t-[28px] sm:border-[8px] sm:border-b-0 sm:px-[8px] sm:pt-[22px]">
+      <span aria-hidden="true" className="absolute left-1/2 top-[7px] h-[5px] w-[29px] -translate-x-1/2 rounded-full bg-[#080808] ring-1 ring-white/15 sm:top-[8px] sm:h-[6px] sm:w-[34px]" />
+      <div className="overflow-hidden rounded-t-[12px] bg-[#111] sm:rounded-t-[17px]">
+        <video src="/fudge-demo.mp4" aria-label="Fudge app demo video" controls autoPlay muted loop playsInline preload="metadata" className="block aspect-video w-full object-cover" />
+      </div>
+    </div>
+    <div aria-hidden="true" className="h-[7px] bg-[#090909] sm:h-[10px]" />
+    <div aria-hidden="true" className="relative mx-auto h-[14px] w-[108%] -translate-x-[3.7%] rounded-b-[8px] border-x border-b border-[#a8a8a8] bg-gradient-to-b from-[#dedede] via-[#c6c7c8] to-[#a8a9aa] shadow-[0_10px_16px_rgba(0,0,0,.12)] sm:h-[18px] sm:rounded-b-[11px]">
+      <span className="absolute left-1/2 top-0 h-[4px] w-[18%] -translate-x-1/2 rounded-b-md bg-gradient-to-b from-[#a5a6a7] to-[#c7c8c9] sm:h-[5px]" />
+      <span className="absolute inset-x-[1.5%] bottom-[2px] h-px bg-white/55" />
+    </div>
+  </div>;
 }
 
 function ToolSurface({
