@@ -1,0 +1,56 @@
+.equalizer {
+  display: flex;
+  width: max-content;
+  height: 28px;
+  align-items: center;
+  gap: 3px;
+}
+
+.bar {
+  width: 3px;
+  height: 28px;
+  flex: none;
+  border-radius: 9999px;
+  transform: scaleY(var(--eq-static));
+  transform-origin: center bottom;
+  background: linear-gradient(
+    to top,
+    var(--ac),
+    color-mix(in srgb, var(--ac) 48%, var(--fg))
+  );
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ac) 24%, transparent));
+  opacity: 0.76;
+  transition: transform 300ms ease, opacity 300ms ease;
+}
+
+.playing .bar {
+  animation: equalizer-pulse var(--eq-duration) ease-in-out var(--eq-delay) infinite;
+  opacity: 0.9;
+}
+
+.paused .bar {
+  transform: scaleY(0.14);
+  opacity: 0.48;
+}
+
+@keyframes equalizer-pulse {
+  0%, 100% { transform: scaleY(var(--eq-low)); }
+  50% { transform: scaleY(var(--eq-high)); }
+}
+
+@media (max-width: 399px) {
+  .equalizer { height: 20px; }
+  .bar { height: 20px; }
+  .bar:nth-child(n + 13) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .playing .bar,
+  .paused .bar {
+    animation: none;
+    transform: scaleY(var(--eq-static));
+    opacity: 0.76;
+    transition: none;
+  }
+}

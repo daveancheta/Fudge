@@ -29,6 +29,7 @@ import { getCollapsedContentWidth, normalizeCollapsedContent, normalizeMusicCont
 import { hotkeyMatchesEvent } from "@/lib/hotkeys";
 import { playBrightness, playButton, playCollapse, playExpand, playNavigate, playRestComplete, playSwitch, playVolume } from "@/lib/uiSound";
 import { MusicPill } from "@/components/music-pill";
+import { Equalizer } from "@/components/equalizer";
 
 const COLLAPSED = { h: 34 };
 const PLAYING_HEIGHT = 40;
@@ -680,21 +681,21 @@ function ActiveFeatureCollapsed({ tool, workout, currentTime, volume, brightness
 
 function MusicIslandPage({ playback, waveColor, animateWave, onControl }: { playback: MediaPlayback | null; waveColor: string; animateWave: boolean; onControl: (action: "previous" | "playPause" | "next") => void }) {
   if (!playback) return <div className="flex w-full flex-col items-center justify-center text-center"><AudioLines aria-hidden="true" className="size-8 text-[color:color-mix(in_srgb,var(--fg)_40%,transparent)]" /><p className="mt-3 text-[13px] font-medium text-[color:var(--fg)]">Nothing playing</p><p className="mt-1 text-[10px] text-[color:color-mix(in_srgb,var(--fg)_55%,transparent)]">Start music in a supported Windows app to see it here.</p></div>;
-  return <div className="flex w-full max-w-[560px] flex-col items-center gap-6 py-2">
+  return <div className="mt-8 flex w-full max-w-[560px] flex-col items-center gap-6 py-2">
     <div className="flex w-full flex-col items-center gap-5 min-[400px]:flex-row min-[400px]:gap-6">
       <div className="relative size-[140px] shrink-0 overflow-hidden rounded-[20px] border border-[color:color-mix(in_srgb,var(--fg)_14%,transparent)] bg-[color:color-mix(in_srgb,var(--fg)_5%,var(--bg))]" style={playback.artwork ? { backgroundImage: `url(${playback.artwork})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
         {!playback.artwork && <AudioLines aria-hidden="true" className="absolute inset-0 m-auto size-9 text-[color:color-mix(in_srgb,var(--fg)_40%,transparent)]" />}
       </div>
       <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center min-[400px]:items-start min-[400px]:text-left">
-        <div className="flex min-w-0 items-center gap-2">
-          <p className="truncate text-[11px] font-medium uppercase tracking-[.15em] text-[color:color-mix(in_srgb,var(--fg)_60%,transparent)]">Now playing · {playback.appName}</p>
-          <span aria-hidden="true" className="flex h-4 shrink-0 items-end gap-[2px]">{[4, 8, 6, 10, 5].map((height, index) => <span key={index} className={`${playback.isPlaying && animateWave ? "music-bar" : "music-bar-still"} w-[2px] rounded-full`} style={{ height, backgroundColor: waveColor, animationDelay: `${index * 70}ms` }} />)}</span>
-        </div>
+        <p className="max-w-full truncate text-[11px] font-medium uppercase tracking-[.15em] text-[color:color-mix(in_srgb,var(--fg)_60%,transparent)]">Now playing · {playback.appName}</p>
         <h2 title={playback.title} className="max-w-full truncate text-[24px] font-semibold leading-tight tracking-[-.035em] text-[color:var(--fg)] sm:text-[26px]">{playback.title}</h2>
         <p className="max-w-full truncate text-[15px] text-[color:color-mix(in_srgb,var(--fg)_74%,transparent)]">{playback.artist}</p>
+        <div className="mt-3 self-center min-[400px]:self-start">
+          <Equalizer isPlaying={playback.isPlaying && animateWave} bars={12} />
+        </div>
       </div>
     </div>
-    <div className="flex items-center justify-center gap-4 pt-3 pb-5">
+    <div className="flex items-center justify-center gap-4 pt-5 pb-5">
       <MediaControlButton label="Previous track" disabled={!playback.canSkipPrevious} onClick={() => onControl("previous")}><SkipBack className="size-4" /></MediaControlButton>
       <MediaControlButton primary label={playback.isPlaying ? "Pause playback" : "Resume playback"} disabled={playback.isPlaying ? !playback.canPause : !playback.canPlay} onClick={() => onControl("playPause")}>{playback.isPlaying ? <Pause className="size-5 fill-current" /> : <Play className="size-5 fill-current" />}</MediaControlButton>
       <MediaControlButton label="Next track" disabled={!playback.canSkipNext} onClick={() => onControl("next")}><SkipForward className="size-4" /></MediaControlButton>
