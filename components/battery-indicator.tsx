@@ -9,6 +9,7 @@ type BatteryIndicatorProps = {
 export function BatteryIndicator({ percentage, size = "compact" }: BatteryIndicatorProps) {
   const level = Math.max(0, Math.min(100, percentage ?? 0));
   const large = size === "large";
+  const lowBattery = percentage !== null && percentage <= 30;
 
   return (
     <span
@@ -19,7 +20,7 @@ export function BatteryIndicator({ percentage, size = "compact" }: BatteryIndica
       <span className={`absolute left-1/2 top-0 -translate-x-1/2 -translate-y-full rounded-t-[2px] bg-[color:color-mix(in_srgb,var(--fg)_62%,transparent)] ${large ? "h-[3px] w-3" : "h-[2px] w-[5px]"}`} />
       <span
         aria-hidden="true"
-        className="absolute inset-x-px bottom-px rounded-[1px] bg-[color:var(--ac)] transition-[height] duration-300"
+        className={`absolute inset-x-px bottom-px rounded-[1px] transition-[height,background-color] duration-300 ${lowBattery ? "bg-[color:var(--destructive)]" : "bg-[color:var(--ac)]"}`}
         style={{ height: `${level}%` }}
       />
     </span>
