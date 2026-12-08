@@ -6,7 +6,12 @@ const internalHost = process.env.TAURI_DEV_HOST || 'localhost';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // The desktop app ships a static frontend bundle.
-  ...(isTauriBuild ? { typescript: { tsconfigPath: "tsconfig.tauri.json" } } : {}),
+  ...(isTauriBuild ? {
+    typescript: { tsconfigPath: "tsconfig.tauri.json" },
+    // Tauri exports a static frontend; server-only route handlers cannot run there.
+    // All App Router pages use .tsx, while the server API handlers use .ts.
+    pageExtensions: ["tsx"],
+  } : {}),
   // The desktop bundle needs static files.
   output: isTauriBuild ? 'export' : undefined,
   // Note: This feature is required to use the Next.js Image component in SSG mode.
