@@ -221,6 +221,23 @@
   background: radial-gradient(circle at 100% 100%, transparent calc(var(--f) - 0.5px), var(--bg) var(--f));
 }
 
+.island[data-style="classic"]::before,
+.island[data-style="classic"]::after {
+  opacity: 1;
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.island[data-style="classic"]::before { transform-origin: right center; }
+.island[data-style="classic"]::after { transform-origin: left center; }
+
+.island[data-style="classic"][data-expanded="false"]::before {
+  transform: translateX(5px) scaleX(0.82);
+}
+
+.island[data-style="classic"][data-expanded="false"]::after {
+  transform: translateX(-5px) scaleX(0.82);
+}
+
 .themePreviewIsland {
   position: relative;
   display: flex;
@@ -249,6 +266,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .island,
+  .island[data-style="classic"]::before,
+  .island[data-style="classic"]::after,
   .themePreviewIsland,
   .islandAccessory,
   .toolNavDot {
