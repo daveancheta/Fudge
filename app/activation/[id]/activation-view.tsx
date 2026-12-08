@@ -62,7 +62,7 @@ export default function ActivationPage({ id }: { id: string }) {
         setDownloadState("loading");
 
         try {
-            const response = await fetch("/downloads/Fudge_0.1.0_x64_en-US.msi");
+            const response = await fetch("/api/download/msi");
             if (!response.ok) throw new Error("Installer download failed.");
 
             const installer = await response.blob();

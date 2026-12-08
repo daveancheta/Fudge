@@ -339,8 +339,8 @@ function StoreBlock({ id }: { id?: string }) {
           </div>
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <WindowsDownloadLink href="/downloads/Fudge_0.1.0_x64-setup.exe" label="EXE installer" />
-          <WindowsDownloadLink href="/downloads/Fudge_0.1.0_x64_en-US.msi" label="MSI installer" />
+          <WindowsDownloadLink href="/api/download/exe" label="EXE installer" />
+          <WindowsDownloadLink href="/api/download/msi" label="MSI installer" />
         </div>
       </div>
     </div>
