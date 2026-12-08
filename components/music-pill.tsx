@@ -1,15 +1,20 @@
 "use client";
 
+import { BatteryMedium } from "lucide-react";
+
 type MusicPillProps = {
   title: string;
   artist: string;
   albumArt: string | null;
   isPlaying: boolean;
   waveColor: string;
+  extraContent?: "face" | "time" | "battery";
+  timeLabel?: string;
+  batteryPercentage?: number | null;
 };
 
 /** Shared compact now-playing display for the Island and chat surfaces. */
-export function MusicPill({ title, artist, albumArt, isPlaying, waveColor }: MusicPillProps) {
+export function MusicPill({ title, artist, albumArt, isPlaying, waveColor, extraContent, timeLabel, batteryPercentage }: MusicPillProps) {
   return (
     <div
       aria-label={`Now playing ${title} by ${artist}`}
@@ -33,6 +38,12 @@ export function MusicPill({ title, artist, albumArt, isPlaying, waveColor }: Mus
         className="size-10 shrink-0 rounded-[11px] border border-[color:color-mix(in_srgb,var(--fg)_14%,transparent)] bg-cover bg-center"
         style={albumArt ? { backgroundImage: `url(${albumArt})` } : undefined}
       />
+      {extraContent === "face" && <span aria-hidden="true" className="flex size-5 shrink-0 flex-col items-center justify-center gap-[2px]">
+        <span className="flex items-center gap-[6px]"><span className="size-[2px] rounded-full bg-[color:var(--ac)]" /><span className="size-[2px] rounded-full bg-[color:var(--ac)]" /></span>
+        <span className="flex h-[6px] items-center gap-px">{[2, 4, 6, 4, 2].map((height, index) => <span key={index} className="w-[1.5px] rounded-full bg-[color:var(--fg)]" style={{ height }} />)}</span>
+      </span>}
+      {extraContent === "time" && <time className="shrink-0 font-mono text-[10px] font-medium tabular-nums text-[color:var(--fg)]">{timeLabel}</time>}
+      {extraContent === "battery" && <span className="flex shrink-0 items-center gap-1 text-[color:color-mix(in_srgb,var(--fg)_78%,transparent)]"><BatteryMedium aria-hidden="true" className="size-3.5" /><span className="font-mono text-[10px] font-medium tabular-nums">{batteryPercentage === null || batteryPercentage === undefined ? "--" : `${batteryPercentage}%`}</span></span>}
     </div>
   );
 }
