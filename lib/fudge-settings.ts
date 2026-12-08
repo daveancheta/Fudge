@@ -192,7 +192,7 @@ export function getCollapsedContentWidth(value: unknown) {
   return contents.reduce((total, content) => total + widths[content], 20 + Math.max(0, contents.length - 1) * 50);
 }
 
-export type SettingsSectionId = "general" | "island" | "appearance" | "audio" | "accessibility" | ExpandedIslandFeature | "privacy" | "shortcuts" | "all";
+export type SettingsSectionId = "general" | "island" | "appearance" | "music-settings" | "audio" | "accessibility" | ExpandedIslandFeature | "privacy" | "shortcuts" | "all";
 
 export function normalizeFudgeSettings(value: unknown, legacyIslandTheme?: unknown): FudgeSettings {
   const stored = value && typeof value === "object" && !Array.isArray(value)
@@ -265,7 +265,8 @@ export function resetFudgeSettingsSection(settings: FudgeSettings, section: Sett
   const keys: Record<Exclude<SettingsSectionId, "all">, (keyof FudgeSettings)[]> = {
     general: ["launchAtStartup"],
     island: ["alwaysOnTop", "expandedIslandFeatures"],
-    appearance: ["islandTheme", "islandStyle", "collapsedContent", "musicContent", "waveColor", "randomWaveColor", "animateWave"],
+    appearance: ["islandTheme", "islandStyle", "collapsedContent"],
+    "music-settings": ["musicContent", "waveColor", "randomWaveColor", "animateWave"],
     audio: ["pomodoroAlarmSound", "pomodoroAlarmVolume", "pomodoroStartSoundVolume", "clockAlarmSound", "clockAlarmVolume", "uiSoundVolume"],
     accessibility: ["reduceMotion"],
     pomodoro: ["pomodoroSessionsUntilLongBreak", "pomodoroFocusMinutes", "pomodoroShortBreakMinutes", "pomodoroLongBreakMinutes"],

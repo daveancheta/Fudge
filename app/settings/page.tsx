@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Accessibility,
   AppWindow,
+  AudioLines,
   BatteryMedium,
   BookOpen,
   Calculator,
@@ -60,7 +61,8 @@ const sections: { label: string; items: SectionItem[] }[] = [
   { label: "Preferences", items: [
     { id: "general", label: "General", icon: Settings2, description: "Launch behavior" },
     { id: "island", label: "Island", icon: AppWindow, description: "Window behavior and pages" },
-    { id: "appearance", label: "Appearance", icon: Palette, description: "Island style and music wave" },
+    { id: "appearance", label: "Appearance", icon: Palette, description: "Island style and collapsed layout" },
+    { id: "music-settings", label: "Music settings", icon: AudioLines, description: "Now-playing display and waveform" },
     { id: "audio", label: "Audio", icon: Volume2, description: "Interface and alarm sounds" },
     { id: "accessibility", label: "Accessibility", icon: Accessibility, description: "Motion and keyboard use" },
     { id: "shortcuts", label: "Shortcuts", icon: Keyboard, description: "Keyboard shortcuts" },
@@ -72,6 +74,7 @@ const sections: { label: string; items: SectionItem[] }[] = [
     { id: "calendar", label: "Calendar", icon: CalendarDays, description: "A quick look at your day" },
     { id: "pomodoro", label: "Pomodoro", icon: Timer, description: "Focus sessions and breaks" },
     { id: "clock", label: "Clock", icon: Clock3, description: "Alarm sound effects for Clock and Pomodoro" },
+    { id: "music", label: "Music page", icon: AudioLines, description: "Music controls on the Island" },
   ] },
   { label: "Desktop tools", items: [
     { id: "apps", label: "Apps & sites", icon: AppWindow, description: "Pin installed apps and website shortcuts" },
@@ -92,7 +95,7 @@ const sections: { label: string; items: SectionItem[] }[] = [
   ] },
 ];
 const navigationItems = sections.flatMap((group) => group.items);
-const fixedNavigationIds: SectionId[] = ["general", "island", "appearance", "audio", "accessibility", "shortcuts", "privacy", "advanced", "about"];
+const fixedNavigationIds: SectionId[] = ["general", "island", "appearance", "music-settings", "audio", "accessibility", "shortcuts", "privacy", "advanced", "about"];
 const settingSearchIndex: { label: string; keywords: string; section: SectionId; targetId: string }[] = [
   { label: "Launch at startup", keywords: "launch startup autostart open windows", section: "general", targetId: "setting-launch-at-startup" },
   { label: "Always on top", keywords: "topmost window", section: "island", targetId: "setting-always-on-top" },
@@ -100,8 +103,8 @@ const settingSearchIndex: { label: string; keywords: string; section: SectionId;
   { label: "Island theme", keywords: "color theme palette preview", section: "appearance", targetId: "setting-island-theme" },
   { label: "Island style", keywords: "classic floating position edge", section: "appearance", targetId: "setting-island-style" },
   { label: "Collapsed content", keywords: "idle face time battery compact", section: "appearance", targetId: "setting-collapsed-content" },
-  { label: "Music content", keywords: "playing track artwork waveform", section: "appearance", targetId: "setting-music-content" },
-  { label: "Waveform", keywords: "music color random animate", section: "appearance", targetId: "setting-wave-controls" },
+  { label: "Music content", keywords: "playing track artwork waveform", section: "music-settings", targetId: "setting-music-content" },
+  { label: "Waveform", keywords: "music color random animate", section: "music-settings", targetId: "setting-wave-controls" },
   { label: "Reduce motion", keywords: "accessibility animation transition", section: "accessibility", targetId: "setting-reduce-motion" },
   { label: "Pomodoro durations", keywords: "focus short long break minutes", section: "pomodoro", targetId: "setting-pomodoro-durations" },
   { label: "Interface sound effects", keywords: "button island volume brightness sound", section: "audio", targetId: "setting-ui-sounds" },
@@ -319,6 +322,7 @@ export default function SettingsPage() {
           </div>}
 
           {activeSection === "appearance" ? <AppearanceSettings settings={settings} saveSettings={saveSettings} currentTime={currentTime} themeId={themeId} setTheme={setTheme} />
+            : activeSection === "music-settings" ? <MusicSettings settings={settings} saveSettings={saveSettings} />
             : activeSection === "general" ? <GeneralSettings settings={settings} saveSettings={saveSettings} />
               : activeSection === "island" ? <IslandSettings settings={settings} saveSettings={saveSettings} />
                 : activeSection === "audio" ? <AudioSettings settings={settings} saveSettings={saveSettings} />
@@ -683,7 +687,6 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
   const batteryPercentage = useBatteryPercentage();
   const selectedTheme = getIslandTheme(themeId);
   const collapsedContents = normalizeCollapsedContent(settings.collapsedContent);
-  const musicContents = normalizeMusicContent(settings.musicContent);
   const contentWidth = Math.max(settings.islandStyle === "classic" ? 206 : 0, getCollapsedContentWidth(collapsedContents));
   const toggleCollapsedContent = (content: CollapsedContent) => {
     const selected = collapsedContents.includes(content);
@@ -694,16 +697,7 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
       : [...collapsedContents, content];
     saveSettings({ ...settings, collapsedContent: normalizeCollapsedContent(collapsedContent) });
   };
-  const toggleMusicContent = (content: MusicContent) => {
-    const selected = musicContents.includes(content);
-    if (selected && REQUIRED_MUSIC_CONTENT.includes(content)) return;
-    if (!selected && musicContents.length >= 4) return;
-    const musicContent = selected
-      ? musicContents.length > 1 ? musicContents.filter((item) => item !== content) : musicContents
-      : [...musicContents, content];
-    saveSettings({ ...settings, musicContent });
-  };
-  return <div className="grid gap-9 pb-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(240px,.8fr)] lg:gap-9">
+  return <div className="grid max-w-[760px] gap-9 pb-8">
     <section>
       <div className="mb-4"><h2 className="text-[13px] font-medium">Island preview</h2><p className="mt-1 text-[11px] text-white/50">A live look at the top of your screen</p></div>
       <div aria-hidden="true" className="relative flex h-[250px] items-start justify-center overflow-hidden border border-white/[0.08] bg-[#0b0b0b]">
@@ -725,16 +719,6 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
           })}
         </div>
       </div>
-      <div id="setting-music-content" tabIndex={-1} className="mt-7 border-t border-white/[0.08] pt-5">
-        <div className="mb-3 flex items-end justify-between gap-4"><div><h3 className="text-[12px] font-medium">When music is playing</h3><p className="mt-1 text-[10px] text-white/50">Waveform, track details, and cover art stay on. Add up to one more item.</p></div><span className="shrink-0 font-mono text-[9px] tabular-nums text-white/50">{musicContents.length} / 4</span></div>
-        <div role="group" aria-label="Compact island content while music is playing" className="grid grid-cols-3 gap-2">
-          {([ ["visualizer", "Waveform", "Playback bars"], ["time", "Time", "Local clock"], ["artwork", "Cover art", "Album artwork"], ["track", "Track details", "Song and artist"], ["face", "Face", "Just the face"], ["battery", "Battery", "Device charge"] ] as const).map(([content, label, description]) => {
-            const selected = musicContents.includes(content);
-            const required = REQUIRED_MUSIC_CONTENT.includes(content);
-            return <SelectionTile key={content} label={label} description={required ? "Always shown" : description} selected={selected} disabled={required || (!selected && musicContents.length >= 4)} title={required ? "Always shown while music is playing" : undefined} onClick={() => toggleMusicContent(content)} />;
-          })}
-        </div>
-      </div>
       <div id="setting-island-style" tabIndex={-1} className="mt-5 grid grid-cols-2 border-b border-white/[0.08]">
         {(["classic", "floating"] as const).map((style, index) => <button key={style} type="button" aria-pressed={settings.islandStyle === style} onClick={() => saveSettings({ ...settings, islandStyle: style })}
           className={`group border-t border-white/[0.08] py-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 ${index === 1 ? "pl-5" : "pr-5"}`}>
@@ -744,8 +728,37 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
       </div>
     </section>
 
-    <section id="setting-wave-controls" tabIndex={-1} className="xl:pt-0">
-      <div className="mb-3"><h2 className="text-[13px] font-medium">Music wave</h2><p className="mt-1 text-[11px] text-white/50">Visualizer while music is playing</p></div>
+  </div>;
+}
+
+function MusicSettings({ settings, saveSettings }: {
+  settings: ReturnType<typeof useFudgeSettings>["settings"];
+  saveSettings: ReturnType<typeof useFudgeSettings>["saveSettings"];
+}) {
+  const musicContents = normalizeMusicContent(settings.musicContent);
+  const toggleMusicContent = (content: MusicContent) => {
+    const selected = musicContents.includes(content);
+    if (selected && REQUIRED_MUSIC_CONTENT.includes(content)) return;
+    if (!selected && musicContents.length >= 4) return;
+    const musicContent = selected
+      ? musicContents.length > 1 ? musicContents.filter((item) => item !== content) : musicContents
+      : [...musicContents, content];
+    saveSettings({ ...settings, musicContent });
+  };
+
+  return <div className="grid max-w-[760px] gap-9 pb-8">
+    <section id="setting-music-content" tabIndex={-1}>
+      <div className="mb-3 flex items-end justify-between gap-4"><div><h2 className="text-[13px] font-medium">When music is playing</h2><p className="mt-1 text-[11px] text-white/50">Choose what appears in the collapsed Island.</p></div><span className="shrink-0 font-mono text-[9px] tabular-nums text-white/50">{musicContents.length} / 4</span></div>
+      <div role="group" aria-label="Compact island content while music is playing" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {([ ["visualizer", "Waveform", "Playback bars"], ["time", "Time", "Local clock"], ["artwork", "Cover art", "Album artwork"], ["track", "Track details", "Song and artist"], ["face", "Face", "Just the face"], ["battery", "Battery", "Device charge"] ] as const).map(([content, label, description]) => {
+          const selected = musicContents.includes(content);
+          const required = REQUIRED_MUSIC_CONTENT.includes(content);
+          return <SelectionTile key={content} label={label} description={required ? "Always shown" : description} selected={selected} disabled={required || (!selected && musicContents.length >= 4)} title={required ? "Always shown while music is playing" : undefined} onClick={() => toggleMusicContent(content)} />;
+        })}
+      </div>
+    </section>
+    <section id="setting-wave-controls" tabIndex={-1}>
+      <div className="mb-3"><h2 className="text-[13px] font-medium">Music wave</h2><p className="mt-1 text-[11px] text-white/50">Color and motion for the now-playing visualizer.</p></div>
       <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
         <label className="flex min-h-[65px] items-center justify-between gap-4 py-3">
           <span><span className="block text-[12px]">Random color</span><span className="mt-1 block text-[10px] text-white/50">A theme-matched hue picked for each track</span></span>
@@ -760,7 +773,7 @@ function AppearanceSettings({ settings, saveSettings, currentTime, themeId, setT
           <input type="checkbox" checked={settings.animateWave} onChange={(event) => saveSettings({ ...settings, animateWave: event.target.checked })} className="size-4 accent-white" />
         </label>
       </div>
-      <p className="mt-5 text-[10px] leading-5 text-white/50">Appearance choices stay on this device.</p>
+      <p className="mt-5 text-[10px] leading-5 text-white/50">Music preferences stay on this device.</p>
     </section>
   </div>;
 }
