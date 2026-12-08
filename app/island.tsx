@@ -221,7 +221,7 @@ export default function Island() {
   expandedRef.current = expanded;
   const previousAutoHideSettingRef = useRef<boolean | null>(null);
   const windowInitializedRef = useRef(false);
-  const revealMonitorRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
+  const revealMonitorRef = useRef<{ x: number; y: number; width: number; height: number; scaleFactor: number } | null>(null);
   const transitionTimersRef = useRef<number[]>([]);
   const clearTransitionTimers = () => {
     transitionTimersRef.current.forEach((timer) => window.clearTimeout(timer));
@@ -301,7 +301,9 @@ export default function Island() {
       if (!bounds) return;
       try {
         const cursor = await cursorPosition();
-        if (!active || cursor.x < bounds.x || cursor.x > bounds.x + bounds.width || cursor.y > bounds.y + 4) return;
+        const activationHalfWidth = (compactWindowSizeRef.current.w / 2 + 12) * bounds.scaleFactor;
+        const monitorCenterX = bounds.x + bounds.width / 2;
+        if (!active || Math.abs(cursor.x - monitorCenterX) > activationHalfWidth || cursor.y < bounds.y || cursor.y > bounds.y + 4 * bounds.scaleFactor) return;
         revealInProgressRef.current = true;
         const win = getCurrentWindow();
         const size = compactWindowSizeRef.current;
@@ -333,7 +335,7 @@ export default function Island() {
       void (async () => {
         try {
           const monitor = await currentMonitor();
-          if (monitor) revealMonitorRef.current = { x: monitor.position.x, y: monitor.position.y, width: monitor.size.width, height: monitor.size.height };
+          if (monitor) revealMonitorRef.current = { x: monitor.position.x, y: monitor.position.y, width: monitor.size.width, height: monitor.size.height, scaleFactor: monitor.scaleFactor };
           setAutoHidePhase("hiding");
           const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 280;
           await new Promise<void>((resolve) => window.setTimeout(resolve, delay));
@@ -375,7 +377,7 @@ export default function Island() {
       void (async () => {
         try {
           const monitor = await currentMonitor();
-          if (monitor) revealMonitorRef.current = { x: monitor.position.x, y: monitor.position.y, width: monitor.size.width, height: monitor.size.height };
+          if (monitor) revealMonitorRef.current = { x: monitor.position.x, y: monitor.position.y, width: monitor.size.width, height: monitor.size.height, scaleFactor: monitor.scaleFactor };
           setAutoHidePhase("hiding");
           const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 280;
           await new Promise<void>((resolve) => window.setTimeout(resolve, delay));
@@ -414,7 +416,7 @@ export default function Island() {
       try {
         await placeWindow(compactWindowSize.w, compactWindowSize.h, settings.islandStyle);
         const monitor = await currentMonitor();
-        if (monitor) revealMonitorRef.current = { x: monitor.position.x, y: monitor.position.y, width: monitor.size.width, height: monitor.size.height };
+        if (monitor) revealMonitorRef.current = { x: monitor.position.x, y: monitor.position.y, width: monitor.size.width, height: monitor.size.height, scaleFactor: monitor.scaleFactor };
         if (settings.hideWhenCollapsed) {
           autoHiddenRef.current = true;
           await win.hide();
@@ -581,6 +583,7 @@ export default function Island() {
                   y: monitor.position.y,
                   width: monitor.size.width,
                   height: monitor.size.height,
+                  scaleFactor: monitor.scaleFactor,
                 };
               }
               setAutoHidePhase("hiding");
